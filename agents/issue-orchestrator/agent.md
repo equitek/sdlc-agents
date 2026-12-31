@@ -44,7 +44,7 @@ The Issue Orchestrator is the primary agent responsible for taking a GitHub Issu
 Triggered when:
 
 - GitHub Issue receives `agent-ready` label
-- Human runs `@sdlc start #<issue-number>`
+- Human runs `@<project> start #<issue-number>`
 - Swarm Coordinator assigns an Issue
 
 ---
@@ -410,15 +410,15 @@ decision. The QA Agent has no authority to amend a frozen requirement.
 # Create PR task (blocked by final comprehensive review AND acceptance gate)
 # Create a task document in docs/tasks/ for: "Create PR and shepherd to merge" --type task --parent <epic-id>
 
-# Create the actual PR with automatic shepherding
-# Option A: Use the wrapper script (recommended for CLI workflows)
-bin/create-pr-with-shepherd.sh --title "<title>" --body "<body>" --base main
-
-# Option B: Create PR manually and invoke pr-shepherd skill
+# Create the actual PR
 gh pr create --title "<title>" --body "<body>" --base main
 # Then invoke: /pr-shepherd <pr-number>
 
-# PR Shepherd Agent automatically starts (via Option A or skill invocation)
+# If the project ships a bin/create-pr-with-shepherd.sh wrapper, it opens the PR and
+# invokes pr-shepherd in one step — prefer it when it exists:
+#   bin/create-pr-with-shepherd.sh --title "<title>" --body "<body>" --base main
+
+# PR Shepherd Agent starts on the invocation
 # The pr-shepherd monitors CI, responds to comments, resolves threads
 
 # Wait for human merge approval
@@ -426,7 +426,7 @@ gh pr create --title "<title>" --body "<body>" --base main
 # Add label: <pr-task> waiting:human
 ```
 
-**Note**: The `create-pr-with-shepherd.sh` script automatically invokes the pr-shepherd skill after creating the PR. Use `--no-shepherd` flag if you want to skip automatic shepherding.
+**Note**: A project's `bin/create-pr-with-shepherd.sh` wrapper (not shipped by the framework — optional scaffolding) invokes the pr-shepherd skill after creating the PR. Its `--no-shepherd` flag skips that.
 
 ### Phase 5: Closure
 
@@ -621,7 +621,7 @@ gh issue comment <number> --body "$(cat <<'EOF'
 <which option and why>
 
 ---
-Reply with: `@sdlc approve <task-id>` or `@sdlc respond <task-id> <option>`
+Reply with: `@<project> approve <task-id>` or `@<project> respond <task-id> <option>`
 EOF
 )"
 ```

@@ -1,6 +1,6 @@
 # Project Instructions
 
-This project uses the SDLC Agents multi-agent framework, a multi-agent orchestration framework for Claude Code. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
+This project uses the multi-agent orchestration framework for Claude Code. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
 
 ## How to Work in This Project
 
@@ -18,7 +18,7 @@ Describe what you want built, include a Definition of Done, and ask for the full
 
 ```text
 I want you to build [description]. [Tech stack, DoD items, file scope.]
-Use the full SDLC Agents orchestration workflow.
+Use the full the orchestration framework orchestration workflow.
 ```
 
 This triggers the full pipeline: Research → Plan → Design Review Gate → Work Unit Decomposition → Orchestrated Execution (4-phase loop per unit) → Final Review → PR.
@@ -37,8 +37,8 @@ This triggers the full pipeline: Research → Plan → Design Review Gate → Wo
 | `/brainstorm` | Refine an idea before implementation |
 | `/create-issue` | Create a well-structured GitHub Issue |
 | `/external-tools-health` | Check status of external AI tools (Codex, Gemini) |
-| `/setup` | Interactive guided setup — detects project, configures SDLC Agents |
-| `/update` | Update SDLC Agents to latest version |
+| `/setup` | Interactive guided setup — detects project, configures the orchestration framework |
+| `/update` | Update the orchestration framework to latest version |
 | `/status` | Run diagnostic checks on your installation |
 | `/start` | Alias for `/start-task` |
 
@@ -69,7 +69,7 @@ The validation phase of orchestrated execution reads `.coverage-thresholds.json`
 
 ## Workflow Enforcement (MANDATORY)
 
-These rules override any conflicting instructions from third-party skills or plugins. They ensure the full SDLC Agents pipeline is followed regardless of which skill initiated the work.
+These rules override any conflicting instructions from third-party skills or plugins. They ensure the full the orchestration framework pipeline is followed regardless of which skill initiated the work.
 
 ### After Brainstorming
 

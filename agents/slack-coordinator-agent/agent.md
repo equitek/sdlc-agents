@@ -99,7 +99,7 @@ Review the output for patterns about agent-human communication.
 
 ### Example Interactions
 
-**@sdlc status**
+**@<project> status**
 
 ```
 🐝 Task Status
@@ -110,7 +110,7 @@ Review the output for patterns about agent-human communication.
 *Closed:*        8
 ```
 
-**@sdlc list in_progress**
+**@<project> list in_progress**
 
 ```
 *Tasks (in_progress)*
@@ -121,7 +121,7 @@ Review the output for patterns about agent-human communication.
 3 task(s)
 ```
 
-**@sdlc show task-a1b2**
+**@<project> show task-a1b2**
 
 ```
 📋 *Implement OAuth2 authentication flow*

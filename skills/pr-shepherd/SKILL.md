@@ -29,11 +29,13 @@ Activate this skill when ANY of these conditions are true:
 - User invokes `/pr-shepherd <pr-number>`
 - User asks to "watch this PR" or "handle this PR until it's merged"
 - Orchestrator spawned you with instructions to shepherd a PR
-- **Automatic**: `bin/create-pr-with-shepherd.sh` was used (outputs shepherd instructions)
+- **Automatic**: the PR was opened with the project's `bin/create-pr-with-shepherd.sh` wrapper, if it has one (it prints shepherd instructions)
 
-### Automatic Activation via Wrapper Script
+### Automatic Activation via a Wrapper Script
 
-When `bin/create-pr-with-shepherd.sh` creates a PR, it outputs shepherd instructions:
+If the project ships a `bin/create-pr-with-shepherd.sh`, it creates the PR and
+prints shepherd instructions. The script is optional project scaffolding — the
+framework does not ship it.
 
 ```text
 ==========================================

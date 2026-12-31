@@ -1,11 +1,11 @@
 ---
 name: setup
-description: Interactive project setup — detects your project, configures SDLC Agents, writes project-local files
+description: Interactive project setup — detects your project, configures the orchestration framework, writes project-local files
 ---
 
 # Setup
 
-Interactive setup for the SDLC Agents workflow. Detects your stack, asks targeted questions, writes project-local files, and creates platform-appropriate instruction files and command shims. Run it once per project, and re-run it when the project's stack changes.
+Interactive setup for the multi-agent orchestration workflow. Detects your stack, asks targeted questions, writes project-local files, and creates platform-appropriate instruction files and command shims. Run it once per project, and re-run it when the project's stack changes.
 
 <CRITICAL-REQUIREMENTS>
 Setup MUST produce the mandatory outputs for the active platform. A shell script handles them automatically — you MUST run it.
@@ -15,7 +15,7 @@ After Phase 2 (user questions), determine the correct coverage command from the 
 ```bash
 PLUGIN_ROOT="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-${extensionPath:-}}}"
 if [ -z "$PLUGIN_ROOT" ]; then
-  setup_script="$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache" -path '*/SDLC Agents/*/lib/setup-mandatory-files.sh' -print -quit 2>/dev/null)"
+  setup_script="$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache" -path '*/lib/setup-mandatory-files.sh' -print -quit 2>/dev/null)"
   if [ -n "$setup_script" ]; then
     PLUGIN_ROOT="$(cd "$(dirname "$setup_script")/.." && pwd)"
   fi
@@ -42,7 +42,7 @@ Where:
   - `all` only when the user explicitly asks to configure every supported CLI
 
 The script handles:
-1. **Instruction file** — `AGENTS.md` for Codex, `CLAUDE.md` for Claude, `GEMINI.md` for Gemini, `.opencode/OPENCODE.md` for OpenCode; appends SDLC Agents section (or writes new), skips if already present
+1. **Instruction file** — `AGENTS.md` for Codex, `CLAUDE.md` for Claude, `GEMINI.md` for Gemini, `.opencode/OPENCODE.md` for OpenCode; appends the orchestration section (or writes new), skips if already present
 2. **`.coverage-thresholds.json`** — writes at project root with correct thresholds and command
 3. **Claude command shims** — for Claude/all only, writes `.claude/commands/start-task.md`, `prime.md`, `review-design.md`, `self-reflect.md`, `pr-shepherd.md`, `brainstorm.md`
 
@@ -57,7 +57,7 @@ The script outputs JSON with what was created/skipped/errored. Check that `"stat
 
 Use Glob to check if `docs/project-profile.json` exists.
 
-- **If it exists**: Read it, present the current configuration summary, and ask the user via AskUserQuestion: "You already have a SDLC Agents project profile. Re-run setup (overwrites choices) or skip?" Options: "Re-run setup" / "Skip". If the user skips, stop with: "Setup skipped. Existing configuration unchanged."
+- **If it exists**: Read it, present the current configuration summary, and ask the user via AskUserQuestion: "You already have an orchestration project profile. Re-run setup (overwrites choices) or skip?" Options: "Re-run setup" / "Skip". If the user skips, stop with: "Setup skipped. Existing configuration unchanged."
 - **If it does not exist**: Continue to Project Detection.
 
 ---
@@ -230,7 +230,7 @@ This is the FIRST thing to do after Phase 2. Determine the coverage command, the
 ```bash
 PLUGIN_ROOT="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-${extensionPath:-}}}"
 if [ -z "$PLUGIN_ROOT" ]; then
-  setup_script="$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache" -path '*/SDLC Agents/*/lib/setup-mandatory-files.sh' -print -quit 2>/dev/null)"
+  setup_script="$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache" -path '*/lib/setup-mandatory-files.sh' -print -quit 2>/dev/null)"
   if [ -n "$setup_script" ]; then
     PLUGIN_ROOT="$(cd "$(dirname "$setup_script")/.." && pwd)"
   fi
@@ -281,7 +281,7 @@ Write them to `bin/` in the project. Make executable with `chmod +x`. Skip any t
 #### Node.js Dependency Warning
 
 If Node.js was NOT detected as the project language, print:
-> "Note: Some shell utilities in `bin/` may require Node.js. Core SDLC Agents functionality does not require Node.js."
+> "Note: Some shell utilities in `bin/` may require Node.js. Core orchestration functionality does not require Node.js."
 
 #### Conditional Files
 
@@ -303,7 +303,7 @@ Write `docs/project-profile.json` with all detection results and user choices:
 
 ```json
 {
-  "SDLC Agents_version": "1.0.0",
+  "framework_version": "1.0.0",
   "distribution": "plugin",
   "installed_at": "{current ISO 8601 timestamp}",
   "updated_at": "{current ISO 8601 timestamp}",
@@ -398,7 +398,7 @@ Setup complete! Here's what was configured:
   Visual review:   {Enabled/Disabled}
 
 Mandatory files:
-  ✔ {instruction file} — {written new / appended SDLC Agents section / already had it}
+  ✔ {instruction file} — {written new / appended orchestration section / already had it}
   ✔ .coverage-thresholds.json — {threshold}% coverage, enforcement: `{command}`
   ✔ .claude/commands/   — Claude only: shims for start-task, prime, review-design, self-reflect, pr-shepherd, brainstorm
 
@@ -408,11 +408,11 @@ Other files written:
 You're all set! Run the platform's start command to begin working.
 ```
 
-**Command naming**: When recommending SDLC Agents skills to the user, use `$name` forms (`$start`, `$setup`, `$status`, `$pr-shepherd`) unless the active platform has already created and selected its own command shims.
+**Command naming**: When recommending skills to the user, use `$name` forms (`$start`, `$setup`, `$status`, `$pr-shepherd`) unless the active platform has already created and selected its own command shims.
 
 Offer 1-2 relevant tips based on configuration:
 - If external tools enabled: "Use `$external-tools` to check tool status."
-- If no CI set up: "Consider adding CI later -- SDLC Agents includes a template at `./templates/ci.yml`."
+- If no CI set up: "Consider adding CI later -- the framework includes a template at `./templates/ci.yml`."
 - If visual review enabled: "The visual review skill will screenshot your app during development."
 
 ---
@@ -438,7 +438,7 @@ If `$start` is invoked and `docs/project-profile.json` does not exist, the start
 Before saying "setup complete", run this Bash command to verify the 3 mandatory files:
 
 ```bash
-platform="${PLATFORM:-${CLAUDE_PLUGIN_ROOT:+claude}}"
+platform="${AGENTS_PLATFORM:-${CLAUDE_PLUGIN_ROOT:+claude}}"
 platform="${platform:-${extensionPath:+gemini}}"
 platform="${platform:-${CODEX_HOME:+codex}}"
 platform="${platform:-${PLUGIN_ROOT:+codex}}"
@@ -449,7 +449,7 @@ case "$platform" in
   codex) instruction_file="AGENTS.md" ;;
   *) echo "UNKNOWN PLATFORM: $platform"; exit 1 ;;
 esac
-echo "$instruction_file:"; grep -c "SDLC Agents" "$instruction_file" 2>/dev/null || echo "MISSING"
+echo "$instruction_file:"; grep -c "multi-agent orchestration framework" "$instruction_file" 2>/dev/null || echo "MISSING"
 echo "coverage:"; ls .coverage-thresholds.json 2>/dev/null || echo "MISSING"
 if [ "$platform" = "claude" ]; then
   echo "shims:"; ls .claude/commands/start-task.md .claude/commands/prime.md .claude/commands/brainstorm.md 2>/dev/null || echo "MISSING"

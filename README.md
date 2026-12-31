@@ -5,7 +5,7 @@ A multi-agent software development process you can drop into any project.
 This repo is the process itself, extracted from a working project so it can be
 reused across many. It contains no product code. It defines **who does what,
 in which order, and what has to be true before work is called done** — as 21
-agent role definitions, 21 skills that the agents and humans invoke, and the
+agent role definitions, 24 skills that the agents and humans invoke, and the
 review rubrics that make the quality gates objective.
 
 ## Why a process repo
@@ -56,6 +56,7 @@ the same over-process this pipeline exists to prevent, pointed the other way.
 |---|---|---|
 | Requirements baseline | Design work starts before a human approved scope | `requirements-capture` |
 | Design Review Gate | Planning starts before 5 agents approve the design | `design-review-gate` |
+| Visual review | A surface a person looks at ships without its visual criteria being met | `visual-review`, `designer-agent` |
 | Plan Review Gate | The plan is shown to the user before 3 reviewers PASS | `plan-review-gate` |
 | Adversarial review | A work unit commits without independent verification | `orchestrated-execution` |
 | Acceptance Gate | A PR is marked ready before the running system was checked against the requirements document | `acceptance-gate` |
@@ -125,8 +126,8 @@ unobservability is waivable.
 
 ```
 agents/          21 role definitions — scope, inputs, outputs, quality bar
-skills/          21 skills — the procedures agents and humans invoke
-rubrics/         6 review rubrics — what "PASS" means, per gate
+skills/          24 skills — the procedures agents and humans invoke
+rubrics/         7 review rubrics — what "PASS" means, per gate
 guides/          multi-agent coordination protocol
 references/      per-platform tool mappings (Claude Code, Codex, Gemini, OpenCode)
 AGENTS.md        the workflow contract — read this first
@@ -146,6 +147,22 @@ pipeline order; everything else in the repo elaborates on it.
    `.coverage-thresholds.json`, CI scaffolding, and platform instruction files.
 4. Start work with `start-task`. It assesses complexity and routes you to the
    right level of process; you do not have to remember the pipeline.
+
+### What you replace
+
+The framework is project-neutral, which means a handful of placeholders stand in
+for things only your project knows. Substitute them once, when you install:
+
+| Placeholder | Replace with | Appears in |
+| --- | --- | --- |
+| `@<project>` | your trigger handle (e.g. `@seal`, `@dorne`) | agent command surfaces, `skills/start` |
+| `docs/requirements/` | wherever you keep requirements docs | `requirements-capture`, the review gates |
+| `docs/plans/`, `docs/specs/`, `docs/tasks/` | your doc layout | the gate skills |
+| `docs/knowledge/` | your knowledge base path | `prime`, `self-reflect`, `setup` |
+
+The `visual-review` allowlist and the Designer agent's house visual-language
+table are the two places where a project supplies its own file rather than
+editing prose: neither is filled in here, and both say so.
 
 The agents and skills assume no particular language or product. Where a
 project has language-specific needs, a language skill overrides the

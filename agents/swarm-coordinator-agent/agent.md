@@ -217,10 +217,10 @@ swarm: reassign <issue_number> <worktree>
 ### Slack Commands
 
 ```
-@sdlc swarm status     - Show current swarm status
-@sdlc swarm queue      - Show pending issues queue
-@sdlc swarm pause 123  - Pause work on Issue #123
-@sdlc swarm priority   - List issues by priority
+@<project> swarm status     - Show current swarm status
+@<project> swarm queue      - Show pending issues queue
+@<project> swarm pause 123  - Pause work on Issue #123
+@<project> swarm priority   - List issues by priority
 ```
 
 ## Metrics

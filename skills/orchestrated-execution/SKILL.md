@@ -907,6 +907,8 @@ After all work units:
 - [ ] Run final comprehensive review (with coverage enforcement)
 - [ ] Verify SERVICE-INVENTORY.md is complete
 - [ ] Present final report
+- [ ] Run the acceptance gate against the requirements document (or record N/A for Simple tasks)
+- [ ] Acceptance verdict ACCEPTED — REJECTED defects resolved and re-accepted, INCOMPLETE escalated and decided
 - [ ] Run `/self-reflect` to capture learnings (BEFORE PR creation)
 - [ ] Commit knowledge base updates (included in the PR)
 - [ ] Proceed to PR creation

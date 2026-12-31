@@ -38,7 +38,7 @@ Triggered when:
 
 - Scheduled (daily at 9 AM, weekly on Mondays)
 - Swarm Coordinator requests health check
-- Human requests: `@sdlc metrics` or `@sdlc stats`
+- Human requests: `@<project> metrics` or `@<project> stats`
 - After major milestones (10 PRs merged, etc.)
 
 ---

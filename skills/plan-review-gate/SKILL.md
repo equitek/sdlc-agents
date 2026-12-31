@@ -107,21 +107,24 @@ These rules are **mandatory**. Violating any of them invalidates the review.
 
 ```typescript
 // Spawn all three reviewers in parallel for efficiency
+// `requirementsDoc` is the frozen requirements baseline; it is the authority on
+// scope for every reviewer. Pass it even to the Feasibility and Completeness
+// reviewers so they can tell "out of scope" from "unbuildable".
 const [feasibilityResult, completenessResult, scopeResult] = await Promise.all([
   Task({
     subagent_type: "general-purpose",
     description: "Feasibility review",
-    prompt: feasibilityReviewPrompt(planText, userRequest),
+    prompt: feasibilityReviewPrompt(planText, userRequest, requirementsDoc),
   }),
   Task({
     subagent_type: "general-purpose",
     description: "Completeness review",
-    prompt: completenessReviewPrompt(planText, userRequest),
+    prompt: completenessReviewPrompt(planText, userRequest, requirementsDoc),
   }),
   Task({
     subagent_type: "general-purpose",
     description: "Scope & Alignment review",
-    prompt: scopeAlignmentReviewPrompt(planText, userRequest),
+    prompt: scopeAlignmentReviewPrompt(planText, userRequest, requirementsDoc),
   }),
 ]);
 ```
@@ -204,6 +207,9 @@ Read and follow: ./rubrics/plan-review-rubric-adversarial.md (Feasibility sectio
 ## User's Original Request
 ${userRequest}
 
+## Requirements Baseline (frozen — the authority on scope)
+${requirementsDoc}
+
 ## Plan Under Review
 ${planText}
 
@@ -240,6 +246,9 @@ Read and follow: ./rubrics/plan-review-rubric-adversarial.md (Completeness secti
 ## User's Original Request
 ${userRequest}
 
+## Requirements Baseline (frozen — the authority on what "complete" means)
+${requirementsDoc}
+
 ## Plan Under Review
 ${planText}
 
@@ -247,6 +256,9 @@ ${planText}
 Determine whether this plan fully addresses every aspect of the user's request. Check:
 
 1. **Requirement mapping** — Extract each distinct requirement from the user's request. For each one, find the plan item that addresses it. Missing mapping = BLOCKING FAIL.
+   The **Requirements Baseline** is the authoritative list of requirements; the
+   original request may be terser than the baseline. Every baseline item under
+   `## Behaviour`, `## Constraints`, and `## Done when` must map to a plan item.
 2. **Verification steps** — Each planned change must have a defined way to verify it works (test, assertion, manual check). Missing verification = BLOCKING FAIL.
 3. **Edge cases** — Are error scenarios, empty states, and boundary conditions addressed? Obvious gaps = BLOCKING FAIL.
 4. **Rollback/backward compatibility** — Does the plan consider what happens if changes need to be reverted?
@@ -288,10 +300,13 @@ Determine whether this plan is right-sized for what the user actually asked. Che
 
 1. **Matches user request** — Does the plan solve what was asked? Or does it solve something the planner found more interesting? Divergence = BLOCKING FAIL.
 2. **No scope creep** — Are there features, abstractions, or refactoring beyond what was requested? Unnecessary additions = BLOCKING FAIL.
+3. **No under-scoping** — Are obvious implications of the request omitted? Missing obvious work = BLOCKING FAIL.
+4. **Complexity proportional** — Is the solution complexity proportional to the problem complexity?
+5. **Simpler alternative** — Is there a significantly simpler approach that achieves the same outcome?
 
-**Measure both against the Requirements Baseline, not against your reading of
-the request.** "Beyond what was requested" means beyond the baseline's stated
-behaviour and constraints. Two consequences:
+**Measure items 1 and 2 against the Requirements Baseline, not against your
+reading of the request.** "Beyond what was requested" means beyond the
+baseline's stated behaviour and constraints. Two consequences:
 
 - A plan item that implements something the baseline lists under **Out of
   scope** is scope creep = BLOCKING FAIL, even if it is a real improvement.
@@ -300,9 +315,6 @@ behaviour and constraints. Two consequences:
 
 Do not flag baseline items as creep. The baseline is frozen; reopening it is a
 scope change for the human, not a review finding.
-3. **No under-scoping** — Are obvious implications of the request omitted? Missing obvious work = BLOCKING FAIL.
-4. **Complexity proportional** — Is the solution complexity proportional to the problem complexity?
-5. **Simpler alternative** — Is there a significantly simpler approach that achieves the same outcome?
 
 ## Rules
 - Check EACH criterion. Cite the user's request and plan scope as evidence.
@@ -466,4 +478,4 @@ The plan review gate succeeds when:
 
 Reviewers follow: `./rubrics/plan-review-rubric-adversarial.md`
 
-This adversarial rubric is distinct from `./rubrics/plan-review-rubric.md` (used by the CTO Agent for collaborative plan review). See the rubric file for detailed scoring criteria and evidence requirements.
+This adversarial rubric is distinct from the collaborative plan-review rubric (`rubrics/plan-review-rubric.md`, used by the CTO Agent for non-adversarial plan review). See the rubric file for detailed scoring criteria and evidence requirements.

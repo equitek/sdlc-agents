@@ -1,12 +1,12 @@
 
-## SDLC Agents
+## the orchestration framework
 
-This project uses the SDLC Agents multi-agent framework for multi-agent orchestration. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
+This project uses the the orchestration framework multi-agent framework for multi-agent orchestration. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
 
 ### Workflow
 
 - **Most tasks**: `/start-task` -- primes context, guides scoping, picks the right level of process
-- **Complex features** (multi-file, spec-driven): Describe what you want built with a Definition of Done, then say: `Use the full SDLC Agents orchestration workflow.`
+- **Complex features** (multi-file, spec-driven): Describe what you want built with a Definition of Done, then say: `Use the full the orchestration framework orchestration workflow.`
 
 ### Available Commands
 

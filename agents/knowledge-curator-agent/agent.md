@@ -38,7 +38,7 @@ Triggered when:
 - PR is merged (extract learnings)
 - Epic is closed (summarize discoveries)
 - Weekly schedule (maintenance review)
-- Manual: `@sdlc curate`
+- Manual: `@<project> curate`
 
 ---
 

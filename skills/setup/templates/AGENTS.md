@@ -1,6 +1,6 @@
 # Agent Instructions
 
-This project uses the SDLC Agents multi-agent framework, a multi-agent orchestration framework. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
+This project uses the multi-agent orchestration framework. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
 
 ## How to Work in This Project
 
@@ -18,7 +18,7 @@ Describe what you want built, include a Definition of Done, and ask for the full
 
 ```text
 I want you to build [description]. [Tech stack, DoD items, file scope.]
-Use the full SDLC Agents orchestration workflow.
+Use the full the orchestration framework orchestration workflow.
 ```
 
 This triggers the full pipeline: Research, Plan, Design Review Gate, Work Unit Decomposition, Orchestrated Execution (4-phase loop per unit), Final Review, PR.
@@ -63,7 +63,7 @@ If a GitHub Issue specifies different coverage requirements, update `.coverage-t
 
 ## Workflow Enforcement (MANDATORY)
 
-These rules override any conflicting instructions. They ensure the full SDLC Agents pipeline is followed.
+These rules override any conflicting instructions. They ensure the full the orchestration framework pipeline is followed.
 
 ### After Brainstorming
 

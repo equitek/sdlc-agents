@@ -49,7 +49,7 @@ Check if external AI tools (Codex, Gemini) are available for cost savings and cr
   command -v gemini >/dev/null 2>&1 && echo "gemini: available" || echo "gemini: not found"
   ```
 - **If tools are detected but `docs/external-tools.yaml` does not exist**: Suggest the user enable them:
-  > "External tools (Codex/Gemini) are installed but not configured. Run `mkdir -p docs/ && cp templates/external-tools.yaml docs/` to enable cost-saving delegation."
+  > "External tools (Codex/Gemini) are installed but not configured. Create `docs/external-tools.yaml` to enable cost-saving delegation."
 - **If no tools are detected**: Briefly mention they can be installed:
   > "Optional: Install Codex and Gemini CLIs for cost savings and cross-model review."
 - **If tools are configured and working**: No message needed — proceed silently.
@@ -116,6 +116,18 @@ If the issue lacks DoD items or clear scope, ask the user to clarify before proc
 - For **complex tasks**: An issue is ALWAYS needed. Ask the user:
   > "This is a complex task. Should I create a GitHub Issue to track it?"
 
+**For Complex tasks, write the requirements document before any design work:**
+
+Load `requirements-capture` and write
+`docs/requirements/<date>-<slug>-requirements.md` — user-facing behaviour only,
+no implementation detail. Present the flagged issues (one line each, every one
+with a default) and get human approval, then freeze the document. This is the
+baseline the Design Review Gate, Plan Review Gate, and Acceptance Gate all
+measure against.
+
+Simple tasks skip it: a requirements doc for a one-line fix is over-process
+pointed the other way.
+
 **If the problem is unclear:**
 
 - Route to `superpowers:brainstorming` first to refine the idea into a design
@@ -152,7 +164,7 @@ If user confirms it's a simple task:
 
 If it's a complex task:
 
-- Create a epic: create task document: --title "<task>" --type epic --priority 2`
+- Create an epic: create task document: --title "<task>" --type epic --priority 2`
 - Use the full task completion checklist
 - Consider breaking into smaller tasks as sub-tasks
 - Use extended thinking for planning
@@ -162,13 +174,14 @@ If it's a complex task:
 
 When the task has a spec with Definition of Done items, use the orchestrated execution pattern:
 
-1. **Create implementation plan** — decompose into work units with DoD items, file scopes, dependencies
-2. **Plan Review Gate (BLOCKING)** — submit plan to adversarial review (3 reviewers: Feasibility, Completeness, Scope & Alignment must all PASS). This gate is MANDATORY — do NOT present the plan to the user or begin implementation until all 3 reviewers PASS. See `skills/plan-review-gate/SKILL.md`
-3. **Execute** the 4-phase loop per work unit: IMPLEMENT → VALIDATE → ADVERSARIAL REVIEW → COMMIT
-4. **Final review** after all work units: cross-unit integration check
-5. **Acceptance Gate** — spawn a fresh `qa-agent` to verify the running system against the frozen requirements document. Construction review cannot tell you whether the operator got what they approved. Verdict must be ACCEPTED (with or without waivers). Items inherently unobservable by an agent are waived at requirements approval, never at gate time; blockers are INCOMPLETE, not waivers. See `skills/acceptance-gate/SKILL.md`
-6. **Self-reflect**: Run `/self-reflect` to extract learnings, then commit knowledge base updates
-7. **Create PR** — knowledge base changes are included in the PR
+1. **Requirements capture** — write `docs/requirements/<date>-<slug>-requirements.md` (user-facing behaviour only), present flagged issues with defaults, get human approval, then freeze it. See `skills/requirements-capture/SKILL.md`
+2. **Create implementation plan** — decompose into work units with DoD items, file scopes, dependencies
+3. **Plan Review Gate (BLOCKING)** — submit plan to adversarial review (3 reviewers: Feasibility, Completeness, Scope & Alignment must all PASS). This gate is MANDATORY — do NOT present the plan to the user or begin implementation until all 3 reviewers PASS. See `skills/plan-review-gate/SKILL.md`
+4. **Execute** the 4-phase loop per work unit: IMPLEMENT → VALIDATE → ADVERSARIAL REVIEW → COMMIT
+5. **Final review** after all work units: cross-unit integration check
+6. **Acceptance Gate** — spawn a fresh `qa-agent` to verify the running system against the frozen requirements document. Construction review cannot tell you whether the operator got what they approved. Verdict must be ACCEPTED (with or without waivers). Items inherently unobservable by an agent are waived at requirements approval, never at gate time; blockers are INCOMPLETE, not waivers. See `skills/acceptance-gate/SKILL.md`
+7. **Self-reflect**: Run `/self-reflect` to extract learnings, then commit knowledge base updates
+8. **Create PR** — knowledge base changes are included in the PR
 
 See the `orchestrated-execution` skill for the full pattern. Key principles:
 - **Trust nothing, verify everything**: Run quality gates independently, never trust subagent self-reports
@@ -196,7 +209,7 @@ For complex tasks requiring multiple phases, consider spawning sub-agents:
 If a "simple task" becomes complex during implementation:
 
 - Stop and reassess
-- Create a epic: create task document: --title "<task>" --type epic --priority 2`
+- Create an epic: create task document: --title "<task>" --type epic --priority 2`
 - Switch to full checklist workflow
 - Inform user of complexity change
 - Consider breaking into multiple PRs

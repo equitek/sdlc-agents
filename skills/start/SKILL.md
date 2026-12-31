@@ -1,0 +1,944 @@
+---
+name: start
+description: Use when starting work on any task, or when the user wants to begin tracked development work
+auto_activate: true
+triggers:
+  - "work on issue"
+  - "start issue"
+  - "start task"
+  - "use the orchestration workflow"
+  - "@<project> start"
+  - "agent-ready label"
+---
+
+# Multi-Agent Orchestration Skill
+
+This skill coordinates a swarm of specialized AI agents to autonomously handle GitHub Issues from creation to merged PR.
+
+---
+
+## Quick Start
+
+### Start Work on a GitHub Issue
+
+```bash
+# User triggers via any of:
+@<project> start #123
+start task 123
+/start-task 123
+```
+
+### Check Task Status
+
+```bash
+gh issue list --assignee @me --state open  # Show issues ready to work
+gh issue list --state open                 # Show all open issues
+git log --oneline -10                      # Show recent commits
+make check                                 # Run the project's full gate
+```
+
+---
+
+## Agent Roster
+
+| Agent                     | Role                           | Spawned When                       |
+| ------------------------- | ------------------------------ | ---------------------------------- |
+| **Issue Orchestrator**    | Main coordinator per Issue     | Issue receives `agent-ready` label |
+| **Researcher Agent**      | Codebase exploration           | Orchestrator creates research task |
+| **Architect Agent**       | Implementation planning        | Research complete                  |
+| **Product Manager Agent** | Use case & user benefit review | Design review gate (parallel)      |
+| **Designer Agent**        | Visual design, UX/API review           | Design review gate (parallel)      |
+| **Security Design Agent** | Security threat modeling       | Design review gate (parallel)      |
+| **CTO Agent**             | TDD readiness & plan review    | Design review gate (parallel)      |
+| **Coder Agent**           | TDD implementation             | Design review gate approved        |
+| **Code Review Agent**     | Internal code review           | Implementation complete            |
+| **Security Auditor**      | Security review (code)         | Implementation complete            |
+| **QA Agent**              | Acceptance testing vs. requirements | Final comprehensive review passes (pre-PR); deploy completes (post-deploy) |
+| **Release Engineer Agent** | Safe delivery from merge through production | QA approves PR, PR reaches merge readiness |
+| **PR Shepherd**           | PR lifecycle management        | PR created                         |
+
+See `agents/` directory for detailed agent definitions.
+
+---
+
+## Requirements Capture (Complex Tasks Only)
+
+Before any design work on a Complex task, write the **operator's review
+surface** — the complete user-facing behaviour of the feature, and nothing else:
+
+```
+operator's request
+      ↓
+[1] CAPTURE — docs/requirements/<date>-<slug>-requirements.md
+      ↓
+[2] HUMAN APPROVAL — the ONLY document the human must read (~2 min)
+      ↓  waivers for unobservable items are proposed and granted HERE
+[3] FREEZE — record approval in the doc header
+      ↓
+design phase (agents only) → plan phase (agents only) → execution
+```
+
+The filter for what belongs in the document is one question: *would the operator
+notice, or care, if this were wrong?* If no, it is design detail or someone
+else's bug — it does not go here.
+
+This phase exists because a design document reviewed by agents grows without
+bound: it is the only written statement of intent, so every reviewer finding
+becomes a "requirement" and nothing can be ruled out of scope. A frozen baseline
+written against the *user* rather than the design gives "is this finding in
+scope?" a mechanical answer.
+
+Load the `requirements-capture` skill. Skip it for Simple tasks — bug fixes,
+single-file changes, copy edits, config tweaks.
+
+---
+
+## Design Review Gate
+
+For complex features created via brainstorming, an automatic **Design Review Gate** ensures quality before implementation:
+
+```
+Design Document Created
+        │
+        ▼
+┌─────────────────────────────────────────────────┐
+│           DESIGN REVIEW GATE                     │
+│                                                  │
+│  Spawns in PARALLEL:                            │
+│  • Product Manager Agent (use case, benefit)    │
+│  • Architect Agent (technical architecture)     │
+│  • Designer Agent (visual design, UX/API)       │
+│  • Security Design Agent (threat modeling)      │
+│  • CTO Agent (TDD readiness)                    │
+│                                                  │
+│  ALL FIVE must approve to proceed               │
+└─────────────────────────────────────────────────┘
+        │
+        ├── Any NEEDS_REVISION? → Iterate on design (max 3x)
+        │
+       ALL APPROVED
+        │
+        ▼
+   Create task document → Begin Implementation
+```
+
+### Triggering the Design Review Gate
+
+The gate is automatically triggered when:
+
+- `superpowers:brainstorming` completes and commits a design doc
+- User runs `/review-design <path-to-design.md>`
+
+### Review Criteria by Agent
+
+| Agent           | Focus Areas                                                |
+| --------------- | ---------------------------------------------------------- |
+| Product Manager | Use case clarity, user benefits, scope, success metrics    |
+| Architect       | Service architecture, dependencies, patterns, integration  |
+| Designer        | Visual design, API design, UX flows, developer experience, consistency |
+| Security Design | Threat modeling, auth/authz, data protection, OWASP Top 10 |
+| CTO             | TDD readiness, codebase alignment, completeness, risks     |
+
+### Iteration Protocol
+
+- **Max 3 iterations** before human escalation
+- Each iteration: revise design → re-run all reviewers
+- Escalation options: Override / Defer / Cancel
+
+Every reviewer receives the requirements document as **fixed premises**. A
+finding that contradicts a stated constraint or an out-of-scope item is a
+**CONSTRAINT CORRECTION** (fix the prompt, not the design); a finding that would
+change user-facing behaviour is a **NEW REQUIREMENT** requiring human sign-off,
+defaulted to decline. The orchestrator assigns the bucket — a reviewer may never
+add scope on its own authority.
+
+See the `design-review-gate` skill for full details.
+
+---
+
+## Team Mode Coordination
+
+When multiple Claude Code sessions are active on the same repository (e.g., parallel worktrees), the orchestrator automatically enters **Team Mode**. In Team Mode, agents behave as persistent teammates with context retention across sessions and direct inter-agent messaging for coordination. Mode detection is automatic based on the presence of concurrent sessions.
+
+For the full Team Mode protocol — including message routing, context sharing, and conflict resolution — see `guides/agent-coordination.md`.
+
+---
+
+## Plan Review Gate
+
+After the Architect creates an implementation plan and before it reaches the Design Review Gate, the plan passes through the **Plan Review Gate**. Three adversarial reviewers validate the plan independently:
+
+| Reviewer | Focus |
+| --- | --- |
+| **Feasibility** | Technical viability, dependency risks, resource constraints |
+| **Completeness** | Missing work units, untested edge cases, gaps in Definition of Done |
+| **Scope & Alignment** | Plan stays within issue scope, aligns with codebase conventions |
+
+All 3 must APPROVE before the plan proceeds. See the `plan-review-gate` skill for the full skill definition.
+
+---
+
+## Orchestrated Execution
+
+After design review approval, implementation follows the **4-phase execution loop** per work unit. This replaces the previous linear "implement then review" flow with rigorous independent validation and adversarial review.
+
+### Core Principle
+
+**Trust nothing. Verify everything. Review adversarially.**
+
+### Plan Validation (Pre-Flight)
+
+Before submitting to the Design Review Gate, the orchestrator runs a pre-flight checklist covering architecture, dependency graph, API contracts, security, UI/UX, and external dependencies. This catches structural issues (missing service layer, wrong dependency graph, oversized WUs) before spending agent cycles on review.
+
+### The 4-Phase Loop
+
+For each work unit (a discrete, spec-driven change with DoD items):
+
+1. **IMPLEMENT** — Coding subagent executes against the spec using TDD, with the Project Context Document
+2. **VALIDATE** — Orchestrator independently runs quality gates (tsc, eslint, vitest, coverage enforcement from `.coverage-thresholds.json`). **Never trust subagent self-reports.** Quality gates are **blocking state transitions**, not advisory.
+3. **ADVERSARIAL REVIEW** — Fresh review subagent checks against spec contract. Binary PASS/FAIL with file:line evidence. Uses `adversarial-review-rubric.md`. When external tools are configured, cross-model review ensures the writer is always reviewed by a different AI model (see External Tools section below).
+4. **COMMIT** — Only after adversarial PASS. Updates `SERVICE-INVENTORY.md` and Project Context Document.
+
+On FAIL: fix → re-validate → spawn **fresh** reviewer (max 3 retries → escalate to human). There is NO path from FAIL to COMMIT without passing through the retry loop.
+
+### When to Use Orchestrated Execution
+
+- The task has a **written spec** with enumerable Definition of Done items
+- The implementation involves **multiple work units** (3+ logical changes)
+- You need **independent verification** — subagent self-reports aren't sufficient
+- The changes are **high-stakes** (schema changes, security, new architectural patterns)
+- You want **proactive human checkpoints** at planned review points
+
+### When NOT to Use It
+
+- Single-file bug fixes or copy changes
+- Tasks without a written spec or DoD items
+- Quick prototyping or exploratory work
+- Tasks where the overhead of decomposition exceeds the work itself
+
+For simple tasks, the standard linear flow (implement → code review → PR) works fine.
+
+### Key Concepts
+
+**Work Unit Decomposition**: Break the implementation plan into discrete work units, each with:
+- A spec section and enumerated DoD items
+- A declared file scope (which files it may modify)
+- Dependencies on other work units
+- An optional human checkpoint flag
+
+**Independent Validation**: The orchestrator runs `tsc`, `eslint`, and `vitest` directly — it does NOT ask the coding subagent "did the tests pass?" and accept the answer.
+
+**Adversarial Review**: Fundamentally different from collaborative code review. The reviewer is an independent auditor checking spec compliance, not a helpful colleague suggesting improvements. Binary PASS/FAIL verdict. Evidence required (file:line references).
+
+**Fresh Reviewer Rule**: On re-review after FAIL, a NEW reviewer instance is spawned with no memory of the previous review. This prevents anchoring bias.
+
+**Human Checkpoints**: Planned pauses at critical boundaries (schema changes, security code, first use of new patterns). The orchestrator waits for explicit human approval before continuing.
+
+**Final Comprehensive Review**: After all work units pass, a cross-unit review catches integration issues that per-unit reviews miss.
+
+See `orchestrated-execution` skill for the complete pattern, including work unit structure, parallel execution, recovery protocol, and anti-patterns.
+
+---
+
+## Acceptance Gate
+
+Two reviews verified construction: the Design Review Gate read the design, and
+adversarial review read the diff. Neither asks whether the operator got what
+they approved. That is a different question with a different oracle — the
+running system.
+
+After the final comprehensive review passes and **before** `self-reflect`, spawn
+a **fresh `qa-agent`** to walk the frozen requirements document against a
+reachable system, item by item, quoting the observed output.
+
+```
+Design Review Gate        →  Is this the right design?         (the design doc)
+Adversarial review        →  Does the code meet its contract?  (file:line in diff)
+Acceptance Gate           →  Does the system behave as promised? (observed output)
+```
+
+**The reviewer never reads the diff.** An acceptance reviewer that reads the
+implementation stops being a user and becomes a third code reviewer, passing
+items because the code "looks right." Give it exactly two inputs: the
+requirements document and a reachable system.
+
+| Verdict | Meaning |
+|---|---|
+| **ACCEPTED** | Every item observed to behave as documented |
+| **ACCEPTED (with waivers)** | Every non-waived item PASS; every waiver's named substitute verified |
+| **REJECTED** | One or more item FAIL — defects return to implementation |
+| **INCOMPLETE** | No FAIL, but an item could not be verified; a human must decide |
+
+Items a human waived **at requirements approval** are verified through their
+named substitute — a waiver redirects the check, it does not delete it. An
+unreachable environment or missing credential is a blocker (INCOMPLETE), never a
+waiver. See the `acceptance-gate` skill.
+
+---
+
+## External AI Tools (Optional)
+
+When external AI CLI tools are configured (`docs/external-tools.yaml`), the orchestrator can delegate implementation and review tasks to OpenAI Codex CLI and Google Gemini CLI. This enables cost savings through cheaper models and cross-model adversarial review that eliminates single-model blind spots.
+
+### How It Integrates
+
+External tools slot directly into the existing 4-phase execution loop:
+
+- **Phase 1 (IMPLEMENT)**: The orchestrator may delegate to an external tool instead of spawning a Claude subagent. The tool works in an isolated git worktree.
+- **Phase 2 (VALIDATE)**: Unchanged — the orchestrator independently runs all quality gates regardless of who implemented.
+- **Phase 3 (ADVERSARIAL REVIEW)**: Cross-model review — the writer is always reviewed by a different model (e.g., Codex writes, Gemini + Claude review).
+- **Phase 4 (COMMIT)**: Unchanged — merge worktree branch after all phases pass.
+
+### Escalation Chain
+
+The orchestrator adapts based on tool availability:
+
+| Available Tools | Escalation Chain | Max Attempts |
+|---|---|---|
+| Both Codex + Gemini | A(2) → B(2) → Claude(1) → user | 5 |
+| One tool only | Tool(2) → Claude(1) → user | 3 |
+| No tools | Claude → user (existing behavior) | unchanged |
+
+Each escalated model receives the previous model's branch as a reference. See the `external-tools` skill for the full skill definition.
+
+### Health Check
+
+```bash
+/external-tools-health
+```
+
+Checks installation, authentication, and reachability of all configured adapters.
+
+---
+
+## Visual Review
+
+The `visual-review` skill enables agents to screenshot **allowlisted app routes** using Playwright for visual inspection. This bridges the gap where agents cannot see rendered output. It is not a general web-page screenshot tool: capture is bounded to a fixed route allowlist, with no scripting and no interaction.
+
+### Usage
+
+The skill is triggered when tasks involve visual output (web UIs, Reveal.js presentations, landing pages, email templates). It captures screenshots at configurable viewport sizes, and agents analyze them for layout, typography, colors, spacing, and content issues.
+
+### Prerequisites
+
+```bash
+npx playwright install chromium
+```
+
+For remote/headless environments, open the captured files directly — do **not** start an HTTP server on the review path, which would serve screenshots of the harness UI to every interface.
+
+See the `visual-review` skill for the complete workflow.
+
+---
+
+## Workflow Overview
+
+```
+[Complex tasks only] Operator's request
+        │
+        ▼
+┌─────────────────────────────────────┐
+│   Requirements Capture              │
+│   User-facing behaviour only        │
+│   → HUMAN APPROVAL (~2 min) → freeze│
+└─────────────────────────────────────┘
+        │
+        ▼
+GitHub Issue #123 (agent-ready label)
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Issue Orchestrator             │
+│  Creates epic, delegates work  │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Research Phase                 │
+│  Researcher Agent explores codebase  │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Planning Phase                 │
+│  Architect Agent creates plan        │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Plan Review Gate               │
+│  3 adversarial reviewers:            │
+│  Feasibility, Completeness,         │
+│  Scope & Alignment                   │
+│  ALL 3 must approve                  │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│   External Dependency Detection      │
+│   Scans spec for API keys/creds     │
+│   Prompts user to configure them    │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│   Plan Validation (Pre-Flight)       │
+│   Architecture, deps, API contracts  │
+│   Security, UI/UX, external deps    │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    DESIGN REVIEW GATE (PARALLEL)                          │
+│                                                                           │
+│  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌───────┐            │
+│  │   PM    │ │ Architect│ │ Designer │ │ Security │ │  CTO  │            │
+│  │(users)  │ │  (tech)  │ │(UX/API)  │ │(threats) │ │ (TDD) │            │
+│  └─────────┘ └──────────┘ └──────────┘ └──────────┘ └───────┘            │
+│                                                                           │
+│  ALL FIVE must approve (max 3 iterations)                                 │
+└──────────────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Work Unit Decomposition        │
+│  Break plan into work units w/ DoD   │
+│  Build dependency graph              │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌───────────────────────────────────────────────────────────────┐
+│           ORCHESTRATED EXECUTION LOOP (per work unit)          │
+│                                                                │
+│   ┌──────────┐    ┌──────────┐    ┌──────────────┐   ┌──────┐ │
+│   │IMPLEMENT │───→│ VALIDATE │───→│  ADVERSARIAL │──→│COMMIT│ │
+│   │(Coder)   │    │(Orchest.)│    │   REVIEW     │   │      │ │
+│   └──────────┘    └──────────┘    └──────┬───────┘   └──────┘ │
+│        ▲                                 │ FAIL                │
+│        └─────────────────────────────────┘                     │
+│                                                                │
+│   Trust nothing. Verify everything. Review adversarially.      │
+└───────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│   Final Comprehensive Review         │
+│   Cross-unit integration check       │
+│   Full test suite + type check       │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│   Acceptance Gate                    │
+│   Fresh qa-agent walks the frozen    │
+│   requirements doc against the       │
+│   running system. Never reads diff.  │
+│   ACCEPTED / REJECTED / INCOMPLETE   │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│   PR Creation (Auto-Shepherd)        │
+│   → Auto-invokes pr-shepherd skill   │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       PR Shepherd (Automatic)        │
+│  Monitors CI, handles reviews,       │
+│  resolves threads automatically      │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Human Approval & Merge         │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Release Engineer                │
+│  Pre-merge verify → merge → CI →     │
+│  deploy → post-deploy QA → release   │
+└─────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────┐
+│       Close Epic & Extract Learnings │
+└─────────────────────────────────────┘
+```
+
+### GTG (Good-To-Go) Merge Gate
+
+GTG is the final merge gate. It consolidates CI status, comment classification, and thread resolution into a single deterministic check. Agents should use it as the primary readiness signal:
+
+```bash
+# Check if PR is ready to merge
+gtg <PR_NUMBER> --format json \
+  --exclude-checks "Merge Ready (gtg)" \
+  --exclude-checks "CodeRabbit" \
+  --exclude-checks "Cursor Bugbot" \
+  --exclude-checks "claude"
+```
+
+**Statuses**: `READY` (merge), `ACTION_REQUIRED` (fix comments), `UNRESOLVED_THREADS` (resolve threads), `CI_FAILING` (fix CI). The `action_items` array tells agents exactly what to fix.
+
+**GTG reports, agents act**: GTG does not resolve threads or fix code. After addressing feedback, agents must resolve threads themselves via the GraphQL mutation documented in `handle-pr-comments.md` (Section 3: Resolving Review Threads). GTG will report `READY` on the next check once threads are resolved.
+
+If the CI check is stale: `gh workflow run gtg.yml -f pr_number=<PR_NUMBER>`
+
+### PR Review Cycles
+
+After the PR is created (with a proper title and body):
+
+1. **Start pr-shepherd** using `/pr-shepherd <pr-number>`
+2. **PR Shepherd monitors**: CI status, review comments, thread resolution
+3. **Auto-fixes**: Lint, type errors, test failures in your code
+4. **Reports when ready**: All CI green, all threads resolved
+
+A project may ship a `bin/create-pr-with-shepherd.sh` wrapper that opens the PR and
+prints the shepherd instructions in one step. If the project has one, use it;
+if not, create the PR and invoke `/pr-shepherd` yourself.
+
+---
+
+## Task Document Reference
+
+### Issue Management
+
+Task documents are markdown files in `docs/tasks/`. Each document has
+YAML front matter with status, labels, and dependencies.
+
+```bash
+# Create a task document for a GitHub Issue
+# Write to: docs/tasks/<issue-number>-<slug>.md
+# Include: title, issue link, status, DoD, file scope
+
+# Update task status by editing the markdown file
+# Change the "status:" field to: open, in_progress, blocked, or completed
+
+# Mark task complete by updating status and adding a completion note
+# Add "Completed: <reason>" at the bottom of the task document
+```
+
+### Task Discovery
+
+```bash
+# List task documents
+ls docs/tasks/*.md
+
+# Find tasks by status
+grep -l "status: in_progress" docs/tasks/*.md
+grep -l "status: blocked" docs/tasks/*.md
+grep -l "status: open" docs/tasks/*.md
+
+# Show a task document
+cat docs/tasks/<task-file>.md
+```
+
+### Labels for Custom States
+
+Labels are tracked in the task document's YAML front matter:
+
+```yaml
+# In docs/tasks/<task>.md front matter:
+labels:
+  - waiting:human        # Waiting for human input
+  - waiting:ci           # Waiting for CI
+  - agent:failed         # Agent failed, needs intervention
+  - review:iteration-1   # Review iteration tracking
+```
+
+### Sync Operations
+
+Task documents are plain markdown files in `docs/tasks/` and are synced
+via git like any other file — no special sync command needed.
+
+---
+
+## Starting Work on an Issue
+
+### Step 1: Verify Issue is Ready
+
+```bash
+# Check Issue has agent-ready label
+gh issue view 123 --json labels | jq '.labels[].name' | grep agent-ready
+```
+
+### Step 2: Create Task Document
+
+```bash
+# Get Issue details
+ISSUE=$(gh issue view 123 --json title,body,number)
+
+# # Create task document linked to Issue
+# Create a task document in docs/tasks/ for: "$(echo $ISSUE | jq -r .title)" --type epic --issue 123 --json
+```
+
+### Step 3: Post Acknowledgment
+
+```bash
+gh issue comment 123 --body "🤖 Agent claiming this issue. epic created."
+```
+
+### Step 4: Spawn Issue Orchestrator
+
+Use the Task tool to spawn the Issue Orchestrator agent:
+
+```typescript
+Task({
+  subagent_type: "general-purpose",
+  description: "Issue Orchestrator for #123",
+  prompt: `You are the ISSUE ORCHESTRATOR agent.
+
+Read the agent definition at:
+agents/issue-orchestrator/agent.md
+
+Your task:
+- Epic ID: <epic-id>
+- GitHub Issue: #123
+- Begin the orchestration workflow
+
+Follow the workflow phases exactly as specified.`,
+});
+```
+
+---
+
+## Human Escalation Protocol
+
+### When to Escalate
+
+1. **Ambiguous Requirements**: Issue lacks clarity
+2. **Conflicting Constraints**: Can't satisfy all requirements
+3. **Risk Decision**: Security or data concerns
+4. **Blocked > 1 Hour**: External dependency needed
+5. **3 Failed Iterations**: Agent can't resolve issue
+
+### How to Escalate
+
+```bash
+# Mark task as waiting
+# Update task status: <task-id> --status blocked
+# Add label: <task-id> waiting:human
+
+# Post to GitHub Issue
+gh issue comment <number> --body "$(cat <<'EOF'
+## 🤖 Agent Request: <type>
+
+**Task**: <task-id>
+**Question**: <clear question>
+
+### Options
+1. **Option A**: <description>
+2. **Option B**: <description>
+
+### Agent Recommendation
+<recommendation>
+
+---
+Reply: `@<project> approve <task-id>` or `@<project> respond <task-id> <option>`
+EOF
+)"
+```
+
+### Human Response Patterns
+
+```bash
+# Approve a blocked task
+@<project> approve task-abc123
+
+# Respond with choice
+@<project> respond task-abc123 "Use option A"
+
+# Request changes
+@<project> request-changes task-abc123 "Need more error handling"
+
+# Defer to later
+@<project> defer task-abc123 "Discuss in Monday standup"
+```
+
+---
+
+## Agent Spawning Patterns
+
+### Sequential Spawning
+
+```typescript
+// Spawn Researcher first
+const researchResult = await Task({
+  subagent_type: "general-purpose",
+  description: "Research for issue #123",
+  prompt: researcherPrompt,
+});
+
+// Then spawn Architect with research output
+const planResult = await Task({
+  subagent_type: "general-purpose",
+  description: "Planning for issue #123",
+  prompt: architectPrompt + researchResult,
+});
+```
+
+### Parallel Spawning
+
+```typescript
+// Spawn Code Review and Security Audit in parallel
+const [reviewResult, securityResult] = await Promise.all([
+  Task({
+    subagent_type: "general-purpose",
+    description: "Code review for #123",
+    prompt: codeReviewPrompt,
+  }),
+  Task({
+    subagent_type: "general-purpose",
+    description: "Security audit for #123",
+    prompt: securityAuditPrompt,
+  }),
+]);
+```
+
+---
+
+## Knowledge Integration
+
+### CRITICAL: Prime Before Starting Work
+
+**ALL agents MUST prime their context before starting ANY work.** This prevents bad assumptions and ensures alignment with established patterns.
+
+```bash
+# General prime (loads critical rules + gotchas)
+read docs/knowledge/ files
+
+# Prime for specific files you'll modify
+read docs/knowledge/ files --files "src/lib/services/*.ts" "src/api/routes/*.ts"
+
+# Prime for specific topic
+read docs/knowledge/ files --keywords "authentication" "jwt"
+
+# Prime for work type
+read docs/knowledge/ and docs/plans/ for planning context     # Before planning
+read docs/knowledge/ for implementation context  # Before coding
+read docs/knowledge/ for review context       # Before reviewing
+read docs/knowledge/ for research context     # Before exploring
+
+# Combined (most thorough)
+read docs/knowledge/ files --files "<files>" --keywords "<topic>" --work-type <type>
+```
+
+The prime command outputs relevant facts categorized as:
+
+- **MUST FOLLOW**: Critical rules (NEVER/ALWAYS/MUST statements)
+- **GOTCHAS**: Common pitfalls to avoid
+- **PATTERNS**: Best practices for this codebase
+- **DECISIONS**: Architectural choices
+
+### After Completing Work
+
+Run self-reflection to extract learnings:
+
+```bash
+# Fetch recent PR comments (GitHub PR integration)
+GITHUB_TOKEN=$(gh auth token) npx tsx scripts/fetch-pr-comments.ts --days 7
+
+# Use self-reflect skill to evaluate and add learnings
+/self-reflect
+
+# Compact closed issues (semantic summarization via the project's knowledge plugin)
+summarize completed work
+```
+
+Or spawn Knowledge Curator agent:
+
+```typescript
+Task({
+  subagent_type: "general-purpose",
+  description: "Extract learnings from epic",
+  prompt: `Review completed epic <epic-id> and extract learnings.
+
+FIRST: Run \`read docs/knowledge/ for review context\` to load context.
+
+Then analyze:
+- What patterns were used?
+- What gotchas were discovered?
+- What should future agents know?
+
+Use the knowledge capture service to store learnings.`,
+});
+```
+
+---
+
+## Recursive Orchestration
+
+For large epics, orchestrators can spawn sub-orchestrators. The pattern:
+
+```text
+Epic (Issue Orchestrator)
+├── Sub-Epic A (Sub-Orchestrator)
+│   ├── Task A1
+│   └── Task A2
+├── Sub-Epic B (Sub-Orchestrator)
+│   ├── Task B1
+│   └── Task B2
+└── Integration Task (blocked by A + B)
+```
+
+**When to decompose**: If an epic has more than 5-7 tasks or spans multiple domains (e.g., frontend + backend + schema), split into sub-epics.
+
+```bash
+# Create sub-epics under parent epic
+# Create a task document in docs/tasks/ for: "Sub-Epic: API layer" --type epic --parent <parent-epic-id>
+# Create a task document in docs/tasks/ for: "Sub-Epic: UI components" --type epic --parent <parent-epic-id>
+
+# Each sub-epic gets its own orchestrator
+# The parent orchestrator coordinates completion
+```
+
+Each sub-epic's orchestrator follows the same workflow (research → plan → review → implement → PR) independently. The parent orchestrator monitors progress and coordinates the final integration.
+
+---
+
+## Success Criteria Checklist
+
+Before closing an epic, verify ALL:
+
+- [ ] Plan validation (pre-flight) passed before design review
+- [ ] External dependencies identified and user prompted for credentials
+- [ ] Work units decomposed with DoD items and file scopes
+- [ ] Each work unit passed the 4-phase execution loop
+- [ ] All quality gates enforced as blocking state transitions (no advisory skips)
+- [ ] Coverage thresholds met per `.coverage-thresholds.json`
+- [ ] All adversarial reviews resulted in PASS (with fresh reviewer on re-review)
+- [ ] `SERVICE-INVENTORY.md` updated with all new services/factories/modules
+- [ ] Project Context Document maintained and passed to each coder subagent
+- [ ] Final comprehensive review completed (cross-unit integration)
+- [ ] All human checkpoints acknowledged
+- [ ] All tasks under epic are closed
+- [ ] PR is created and linked to GitHub Issue
+- [ ] All CI checks are passing
+- [ ] All PR comments are addressed
+- [ ] All PR threads are resolved
+- [ ] Human has approved merge
+- [ ] PR is merged to main
+- [ ] GitHub Issue is closed
+- [ ] Learnings extracted to knowledge base
+
+---
+
+## Troubleshooting
+
+### Task Stuck in Progress
+
+```bash
+# Check task status
+# Show task: task-id> --json
+
+# Check for orphaned agent
+# If agent failed, reset and retry
+# Update task status: <task-id> --status open
+# Remove label: <task-id> agent:failed
+```
+
+### Circular Dependencies
+
+```bash
+# Run doctor to detect
+run health check
+
+# If found, restructure dependencies
+remove dependency: # <task1> <task2>
+```
+
+### Task Sync Issues
+
+```bash
+# Check sync status
+# Sync: --status
+
+# Force export
+export tasks
+
+# Pull from main
+# Sync: --from-main
+```
+
+---
+
+## Directory Structure
+
+```
+agents/                         # 21 role definitions — scope, inputs, outputs, quality bar
+├── issue-orchestrator/agent.md # Main coordinator (runs the 4-phase loop)
+├── swarm-coordinator-agent/agent.md # Runs several issues in parallel
+├── researcher-agent/agent.md   # Codebase exploration, prior-art research
+├── architect-agent/agent.md    # Implementation planning
+├── product-manager-agent/agent.md # Use case & user benefit review
+├── designer-agent/agent.md     # Visual design, UX/API review — the 8 visual passes
+├── security-design-agent/agent.md # Security threat modeling
+├── cto-agent/agent.md          # TDD readiness review
+├── coder-agent/agent.md        # TDD implementation
+├── code-review-agent/agent.md  # Internal review (collaborative + adversarial)
+├── security-auditor-agent/agent.md # Security review (implementation)
+├── qa-agent/agent.md           # Acceptance testing against the requirements doc
+├── release-engineer-agent/agent.md # Merge → deploy → verify → release
+├── pr-shepherd-agent/agent.md  # PR lifecycle management
+└── todo-manager/agent.md       # TODO.md maintenance
+
+skills/                         # Procedures the agents and humans invoke
+├── start/                      # This skill — swarm, gates, escalation
+├── start-task/                 # Complexity assessment and routing
+├── status/                     # Installation diagnostic
+├── prime/                      # Load relevant knowledge before starting
+├── requirements-capture/       # Frozen scope baseline, written before design
+├── brainstorming-extension/    # Hooks brainstorming to the review gate
+├── design-review-gate/         # Design review gate orchestrator
+├── plan-review-gate/           # 3 adversarial reviewers validate plans
+├── orchestrated-execution/     # 4-phase execution loop; carries the adversarial rubric
+├── acceptance-gate/            # Verify the running system against the baseline
+│   ├── example/worked-example.md
+│   └── rubrics/acceptance-review-rubric.md
+├── external-tools/             # External AI tool delegation
+│   ├── adapters/{_common,codex,gemini}.sh
+│   └── rubrics/external-tool-review-rubric.md
+├── external-tools-health/
+├── create-issue/
+├── handling-pr-comments/
+├── pr-shepherd/
+├── ci-fix/                     # Diagnose CI failures cheaply
+├── visual-review/              # Playwright screenshot review (bounded allowlist)
+├── handoff/                    # Resumable handoff document
+├── self-reflect/               # Extract learnings after a merge
+├── todo-md-maintenance/
+├── setup/                      # Interactive guided setup
+│   ├── bin/                    # estimate-cost, external-tools-verify, pr-comments-*
+│   ├── knowledge/              # *.jsonl seeds written to docs/knowledge/
+│   └── templates/              # CLAUDE.md, AGENTS.md, ci.yml, …
+├── haskell-coder/              # Language skills — worked examples of the pattern
+└── haskell-reviewer/
+
+rubrics/                        # What "PASS" means, per gate
+├── plan-review-rubric.md
+├── code-review-rubric.md
+├── adversarial-review-rubric.md
+├── security-review-rubric.md
+├── release-engineering-rubric.md
+├── visual-design-rubric.md     # C0–C10 — used by the Designer Agent
+└── acceptance-review-rubric.md
+
+guides/
+└── agent-coordination.md       # Team Mode, inter-agent messaging
+
+references/                     # Per-platform tool mappings
+├── codex-tools.md
+├── cursor-tools.md
+├── opencode-tools.md
+└── platform-adaptation.md
+
+docs/                           # Project documentation (in the consuming project)
+├── tasks/                      # Task documents (markdown)
+├── requirements/               # Frozen requirements documents (one per Complex feature)
+│   └── <date>-<slug>-requirements.md
+└── knowledge/                  # Curated learnings
+    └── *.jsonl
+```
+

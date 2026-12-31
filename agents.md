@@ -17,8 +17,10 @@ to the right level of process.
 
 For complex features (multi-file, spec-driven), the full pipeline is:
 
-Research → Plan → Design Review Gate → Work Unit Decomposition →
-Orchestrated Execution (4-phase loop per unit) → Final Review → PR
+[complex tasks] Requirements capture → Human approves → freeze →
+  Research → Plan → Design Review Gate → Work Unit Decomposition →
+  Orchestrated Execution (4-phase loop per unit) → Final Review →
+  Acceptance Gate → self-reflect → PR
 
 Load the **`orchestrated-execution`** skill (`orchestrated-execution`)
 for the full 4-phase loop: IMPLEMENT → VALIDATE → ADVERSARIAL REVIEW → COMMIT.
@@ -27,8 +29,10 @@ for the full 4-phase loop: IMPLEMENT → VALIDATE → ADVERSARIAL REVIEW → COM
 
 | Skill | Purpose |
 |---|---|
+| `start` | Orchestration entry point — the swarm, gates, and escalation protocol |
 | `start-task` | Begin tracked work — complexity assessment, routing |
 | `prime` | Load relevant knowledge before starting |
+| `status` | Diagnostic report of the installation and project setup |
 | `requirements-capture` | Write the frozen scope baseline before design |
 | `brainstorming-extension` | Bridge brainstorming into the design review gate |
 | `design-review-gate` | Parallel 5-agent design review |

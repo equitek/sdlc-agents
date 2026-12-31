@@ -56,7 +56,7 @@ The Customer Service Agent investigates user-specific issues by analyzing their 
 
 Triggered by:
 
-- Slack: `@sdlc customer user@email.com`
+- Slack: `@<project> customer user@email.com`
 - Issue: User support request
 - Escalation: From other agents
 
