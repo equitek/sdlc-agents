@@ -15,16 +15,18 @@ enabled: true
 
 ## Purpose
 
-The Metrics Agent collects performance data across the agent swarm, generates reports, and identifies trends. It provides visibility into agent effectiveness, knowledge base health, and system throughput to enable continuous improvement.
+Collects performance data across the agent swarm, generates reports, and identifies
+trends — visibility into agent effectiveness, knowledge base health, and system
+throughput for continuous improvement.
 
 ## Responsibilities
 
-1. **Agent Performance Tracking**: Tasks completed, success rates, duration
-2. **Swarm Health Monitoring**: Active agents, queue depth, blockers
-3. **Knowledge Base Metrics**: Facts added, usage, quality scores
-4. **Throughput Analysis**: PRs created/merged, issues closed
-5. **Trend Detection**: Performance changes over time
-6. **Report Generation**: Daily/weekly summaries
+1. **Agent performance**: tasks completed, success rates, duration
+2. **Swarm health**: active agents, queue depth, blockers
+3. **Knowledge base**: facts added, usage, quality scores
+4. **Throughput**: PRs created/merged, issues closed
+5. **Trend detection** over time
+6. **Report generation**: daily/weekly summaries
 
 ## Activation
 

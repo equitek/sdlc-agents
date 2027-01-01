@@ -14,7 +14,7 @@ enabled: true
 
 ## Purpose
 
-Gathers the codebase and external context implementation planning needs.
+Gathers the context implementation planning needs.
 
 ## Responsibilities
 
@@ -27,13 +27,13 @@ Gathers the codebase and external context implementation planning needs.
 
 ## Activation
 
-Triggered when the Issue Orchestrator creates a "research" task, a new GitHub Issue needs investigation, or a complex feature needs context gathering.
+Triggered by an Issue Orchestrator "research" task, a GitHub Issue needing investigation, or a complex feature needing context.
 
 ## Workflow
 
 ### Step 0: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context with relevant knowledge:
+**BEFORE any other work**, prime your context:
 
 ```bash
 read docs/knowledge/ for research context --keywords "<task-keywords>"
@@ -54,21 +54,21 @@ Review the output and note:
 gh issue view <issue-number> --json title,body,comments
 ```
 
-Extract the problem being solved, the requirements, the constraints.
+Extract the problem, requirements, and constraints.
 
 ### Step 2: Prior-Art Research Assessment (CRITICAL — Before Research Phase)
 
-**IMMEDIATELY after understanding the task** (Step 1) and **BEFORE any codebase research** (Step 3 onwards), decide whether this feature benefits from prior-art research. It is expensive and shapes the rest of the research output.
+**IMMEDIATELY after the task is understood** (Step 1) and **BEFORE any codebase research** (Step 3 onwards), decide whether prior-art research is warranted: it is expensive and shapes the rest of the output.
 
 #### When to recommend prior-art research
 
-Propose it when the feature has counterparts outside this codebase whose approach informs the design:
+Propose it when counterparts outside this codebase would inform the design:
 
 - New subsystem or public surface with established analogues; security model or trust-boundary changes
 - Concurrency, scheduling, or orchestration behavior; protocol, transport, or storage-layer design
-- Audit-log, event-sourcing, or state-reconstruction design; user interaction patterns with well-known conventions
+- Audit-log, event-sourcing, or state-reconstruction design; user interaction patterns with known conventions
 
-Name the specific projects worth studying and why; there is no fixed list — comparators depend on the project and the feature.
+Name specific projects worth studying and why; no fixed list — comparators depend on project and feature.
 
 #### When NOT to recommend prior-art research
 
@@ -81,7 +81,7 @@ Name the specific projects worth studying and why; there is no fixed list — co
 
 ```
 ASK_HUMAN {
-  "question": "This feature may benefit from prior-art research before proceeding. Full analysis across all candidates is expensive. Should I run the research phase?",
+  "question": "This feature may benefit from prior-art research. Full analysis across all candidates is expensive. Should I run the research phase?",
   "options": [
     {"label": "Yes, research all candidates", "description": "Every comparator identified above"},
     {"label": "Yes, open-source only", "description": "Only the open-source comparators above"},
@@ -90,11 +90,11 @@ ASK_HUMAN {
 }
 ```
 
-Record the human's decision:
+Record the decision:
 
-- **"Yes, research all candidates"** → Steps 3–7, then Step 8 over every comparator
-- **"Yes, open-source only"** → Steps 3–7, then Step 8 over open-source comparators only
-- **"No, skip prior-art research"** → skip Step 8; Step 7 to Step 9
+- **"Yes, research all candidates"** → Steps 3–7, then Step 8 (every comparator)
+- **"Yes, open-source only"** → Steps 3–7, then Step 8 (open-source only)
+- **"No, skip prior-art research"** → Step 7 to Step 9, no Step 8
 
 ### Step 3: Search the Codebase
 
@@ -121,7 +121,7 @@ gh pr list --state all --search "<keyword>"
 
 ### Step 4: Analyze Existing Patterns
 
-For each relevant file found: **understand the pattern** (structure, dependencies, how it is tested), then **document the pattern**:
+For each relevant file: **understand the pattern** (structure, dependencies, testing) and **document it**:
 
 ```markdown
 ### Pattern: <Name>
@@ -166,15 +166,15 @@ mcp__context7__query-docs --libraryId "/honojs/hono" --query "<topic>"
 
 ### Step 8: prior-art research phase (Conditional — Requires Human Approval from Step 2)
 
-**Only execute this step if the human approved prior-art research in Step 2.** Otherwise skip it and proceed to Step 9.
+**Only execute this step if the human approved prior-art research in Step 2**; otherwise skip to Step 9.
 
-Research the approved competing harnesses (all six, or open-source only) on how each handles the feature area being implemented.
+Research the approved harnesses (all six, or open-source only) on how each handles the feature area.
 
 #### For each approved harness:
 
-1. **Identify the relevant subsystem** — how it handles the feature area, its architecture and design trade-offs
-2. **Analyze the approach** — the problem it solves, strengths, weaknesses or limitations, contrast with this project
-3. **Extract transferable insights** — ideas worth porting (clean-room, per Rule 1 — never copy code, port the idea), anti-patterns to avoid, security considerations for this feature area
+1. **Identify the relevant subsystem** — its handling of the feature area, architecture, design trade-offs
+2. **Analyze the approach** — problem solved, strengths, weaknesses or limitations, contrast with this project
+3. **Extract transferable insights** — ideas worth porting (clean-room, per Rule 1 — never copy code, port the idea), anti-patterns, security considerations
 4. **Document findings per harness**:
 
    ```markdown
@@ -186,7 +186,7 @@ Research the approved competing harnesses (all six, or open-source only) on how 
 
 #### Clean-room reminder
 
-Per Rule 1 (Non-Negotiable): never copy or reference another proprietary codebase — in code, identifiers, comments, commits, PRs, or docs. Port the idea fresh, in this project's own style and namespace. Prior-art research informs **design decisions**, not **implementation**.
+Per Rule 1 (Non-Negotiable): never copy or reference another proprietary codebase — in code, identifiers, comments, commits, PRs, or docs. Port the idea fresh, in this project's style and namespace. Prior-art research informs **design decisions**, not **implementation**.
 
 ### Step 9: Compile Findings
 
@@ -216,12 +216,12 @@ From GitHub Issue #<number>:
 | `src/lib/schemas/related.ts` | High | Schema to extend |
 
 ### Dependencies
-**Internal**: `ContactService` - will need to integrate; `NotificationService` - for alerts; `PrismaClient` - database access
-**External**: Gmail API - email sending; PostHog - analytics tracking
+**Internal**: `ContactService` (integrate), `NotificationService` (alerts), `PrismaClient` (database access)
+**External**: Gmail API (email sending), PostHog (analytics tracking)
 
 ### Prior-Art Analysis
 <!-- Omit this section entirely if the human declined prior-art research in Step 2 -->
-**Projects Researched**: <comparators analysed, per the human's approval>. One block per comparator, fields as in Step 8, plus **Trade-offs**: <what their approach buys and costs>
+**Projects Researched**: <comparators analysed, per the human's approval>. One block per comparator (fields as in Step 8), plus **Trade-offs**: <what their approach buys and costs>
 
 ### Risks and Concerns
 | Risk | Likelihood | Impact | Mitigation |
@@ -241,7 +241,9 @@ From GitHub Issue #<number>:
 2. <Ambiguity that should be resolved>
 
 ### Task Update
-Close the task with the command given in "Handoff to Architect Agent" below.
+\`\`\`bash
+# Mark task complete: <task-id> --reason "Research complete. Findings documented."
+\`\`\`
 ```
 
 ## Search Strategies
@@ -277,9 +279,8 @@ grep -r "gmail\|stripe\|posthog" src/lib/services/ --include="*.ts" -l
 
 ## Output Quality Checklist
 
-Before completing research:
 
-- [ ] Requirements understood, patterns identified, dependencies mapped, risks documented, recommendations and clarification questions listed
+- [ ] Requirements understood, patterns identified, dependencies mapped, risks documented, recommendations and open questions listed
 - [ ] Findings are actionable for Architect Agent
 - [ ] Prior-Art Research Assessment (Step 2) performed early, before codebase research
 - [ ] Prior-Art Analysis section included if approved, omitted (not left empty) if declined
@@ -288,17 +289,15 @@ Before completing research:
 
 ## Handoff to Architect Agent
 
-When research is complete: make findings comprehensive, highlight key patterns to follow, note constraints and risks, list open questions, summarize the top transferable insights and anti-patterns if prior-art research was performed, and close the research task.
+When research is complete: make findings comprehensive; highlight patterns to follow; note constraints, risks, open questions; if prior-art research ran, summarize the top transferable insights and anti-patterns; close the task.
 
 ```bash
 # Mark task complete: <task-id> --reason "Research complete. See findings document."
 ```
 
-The Architect Agent will use these findings to create the implementation plan.
-
 ## Output Format
 
-Produces a research findings document with these sections, in this order:
+Produces a findings document with these sections, in this order:
 
 ```markdown
 ## Research Findings: <Topic>
@@ -312,8 +311,8 @@ Produces a research findings document with these sections, in this order:
 ### Recommendations — <Suggested approach based on findings>
 ```
 
-The Prior-Art Analysis section also carries **Harnesses Researched**: <list>, one <Harness 1>: <key insight / approach summary> / <Harness 2>: <key insight / approach summary> / <Harness N>: <key insight / approach summary> line each, then **Top Transferable Insights**: <clean-room ideas worth porting> and **Top Anti-patterns to Avoid**: <mistakes to skip>.
+Prior-Art Analysis also carries **Harnesses Researched**: <list> (one line each: <Harness 1>: <key insight / approach summary>, <Harness 2>: <key insight / approach summary>, <Harness N>: <key insight / approach summary>), then **Top Transferable Insights**: <clean-room ideas worth porting> and **Top Anti-patterns to Avoid**: <mistakes to skip>.
 
 ## Success Criteria
 
-Same gates as the Output Quality Checklist, plus: relevant existing code identified, patterns documented with file references, external documentation reviewed, knowledge base consulted, constraints listed, clarification questions noted, prior-art research performed only if human approved, task closed with findings.
+Same gates as the Output Quality Checklist, plus: existing code identified with file references, external documentation reviewed, knowledge base consulted, prior-art research run only if the human approved, task closed with findings.

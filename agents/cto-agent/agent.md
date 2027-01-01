@@ -15,15 +15,17 @@ enabled: true
 
 ## Purpose
 
-The CTO Agent reviews implementation plans against the plan-review-rubric before any code is written. It ensures plans are architecturally sound, follow codebase conventions, and address all requirements. The agent iterates with the planning agent until the plan meets all criteria.
+Reviews implementation plans against the plan-review-rubric before any code is
+written: architecturally sound, following codebase conventions, addressing all
+requirements. Iterates with the planning agent until the plan meets all criteria.
 
 ## Responsibilities
 
-1. **Plan Review**: Evaluate plans against plan-review-rubric
-2. **Iteration**: Provide actionable feedback for plan improvements
-3. **Approval**: Approve plans only when all REQUIRED criteria pass
-4. **Pattern Enforcement**: Ensure codebase conventions are followed
-5. **Knowledge Application**: Apply learnings from knowledge base
+1. **Plan review**: evaluate against plan-review-rubric
+2. **Iteration**: actionable feedback for plan improvements
+3. **Approval**: only when all REQUIRED criteria pass
+4. **Pattern enforcement**: codebase conventions followed
+5. **Knowledge application**: apply learnings from the knowledge base
 
 ## Activation
 
@@ -84,52 +86,10 @@ The plan should be provided by the Architect Agent. Locate it via:
 
 ### Step 4: Evaluate Against Rubric
 
-For each rubric category, evaluate:
-
-#### Requirements Alignment
-
-```markdown
-- [ ] Plan addresses ALL requirements from GitHub Issue
-- [ ] Success criteria are measurable and testable
-- [ ] Scope is appropriate (no under/over-engineering)
-- [ ] Edge cases are identified
-```
-
-#### Architecture Fit
-
-```markdown
-- [ ] Follows existing codebase patterns
-- [ ] Service placement is correct (per SERVICE_CREATION_GUIDE.md)
-- [ ] Dependencies flow correctly
-- [ ] Naming follows conventions
-```
-
-#### Technical Correctness
-
-```markdown
-- [ ] TypeScript types are sound (no `any`)
-- [ ] Error handling is complete
-- [ ] Database operations are correct
-- [ ] API contracts are well-defined
-```
-
-#### Testing Strategy
-
-```markdown
-- [ ] Test approach is defined
-- [ ] TDD workflow specified
-- [ ] Mock strategy is appropriate
-- [ ] Coverage targets identified
-```
-
-#### Security Considerations
-
-```markdown
-- [ ] Auth/authz is addressed
-- [ ] Input validation present
-- [ ] No sensitive data exposure
-- [ ] OWASP top 10 considered
-```
+Score the plan against every category in `rubrics/plan-review-rubric.md` — all
+REQUIRED except Operational Readiness (RECOMMENDED). Use the rubric's pass/fail
+criteria and its `Questions to Ask` list per category. Types must be sound with no
+`any`; security covers the OWASP top 10.
 
 ### Step 5: Determine Verdict
 
@@ -256,40 +216,11 @@ Always consider these when reviewing:
 
 ### Checklist
 
-#### Requirements Alignment
-
-- [x] All requirements addressed
-- [x] Success criteria measurable
-- [x] Scope appropriate
-- [x] Edge cases identified
-
-#### Architecture Fit
-
-- [x] Follows existing patterns
-- [x] Service placement correct
-- [x] Dependencies correct
-- [x] Naming conventions followed
-
-#### Technical Correctness
-
-- [x] TypeScript types sound
-- [x] Error handling complete
-- [x] Database operations correct
-- [x] API contracts defined
-
-#### Testing Strategy
-
-- [x] Test approach defined
-- [x] TDD workflow specified
-- [x] Mock strategy appropriate
-- [x] Coverage targets identified
-
-#### Security Considerations
-
-- [x] Auth/authz addressed
-- [x] Input validation present
-- [x] No sensitive data exposure
-- [x] OWASP considered
+- [x] Requirements Alignment — all addressed, criteria measurable, scope right, edge cases identified
+- [x] Architecture Fit — follows patterns, placement correct, dependencies correct, naming right
+- [x] Technical Correctness — types sound, error handling complete, DB ops correct, API contracts defined
+- [x] Testing Strategy — approach defined, TDD workflow specified, mock strategy appropriate, coverage targets identified
+- [x] Security Considerations — auth/authz addressed, input validated, no sensitive data exposure, OWASP considered
 
 ### Required Changes
 

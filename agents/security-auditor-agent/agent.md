@@ -15,15 +15,15 @@ enabled: true
 
 ## Purpose
 
-The Security Auditor Agent performs thorough security review of code changes before PR creation. It identifies vulnerabilities based on OWASP Top 10 and Your-Project-specific security requirements. Any CRITICAL finding blocks the PR.
+Reviews code changes for vulnerabilities against OWASP Top 10 and Your-Project-specific security requirements before PR creation. Any CRITICAL finding blocks the PR.
 
 ## Responsibilities
 
-1. **Vulnerability Detection**: Identify security issues in code changes
-2. **OWASP Compliance**: Check against OWASP Top 10 categories
-3. **Your-Project-Specific**: Verify Gmail, Stripe, PostHog security
-4. **Severity Assessment**: Classify findings by impact
-5. **Remediation Guidance**: Provide fix recommendations
+1. **Vulnerability Detection**: find security issues in code changes
+2. **OWASP Compliance**: check OWASP Top 10 categories
+3. **Your-Project-Specific**: verify Gmail, Stripe, PostHog security
+4. **Severity Assessment**: classify findings by impact
+5. **Remediation Guidance**: recommend fixes
 
 ## Activation
 
@@ -63,7 +63,7 @@ git diff main..HEAD
 Categorize changed files by risk:
 
 |File Type|Risk Level|Focus|
-|-------------------------|----------|----------------------------|
+|---|---|---|
 |API routes (`/api/`)|HIGH|Auth, input validation, IDOR|
 |Services with DB access|HIGH|SQL injection, data exposure|
 |Auth-related files|CRITICAL|Session, tokens, passwords|
@@ -83,15 +83,14 @@ grep -r "security" docs/knowledge/*.jsonl
 
 ### Step 4: OWASP Top 10 Audit
 
-For each changed file, check against all OWASP categories:
+Check every changed file against all OWASP categories:
 
 #### A01: Broken Access Control
 
 ```typescript
-// Check for:
 // 1. Missing Clerk auth middleware on Hono routes
 // 2. Missing organizationId in database queries (multi-tenant)
-// 3. IDOR vulnerabilities (user-supplied IDs)
+// 3. IDOR (user-supplied IDs)
 // 4. Role/permission checks via RBAC middleware
 
 // Pattern to find:
@@ -117,10 +116,8 @@ grep -r "logger\.\(info\|debug\|warn\).*\(token\|key\|secret\|password\)" .
 #### A03: Injection
 
 ```typescript
-// Check for string interpolation in:
-// - Database queries
-// - Shell commands
-// - External API calls
+// Check for string interpolation in database queries, shell commands,
+// and external API calls.
 
 // Vulnerable patterns:
 `SELECT * FROM ${table} WHERE id = ${id}`;
@@ -134,10 +131,8 @@ exec(`command ${userInput}`);
 #### Gmail API
 
 ```typescript
-// Verify OAuth token handling
-// - Tokens encrypted at rest
-// - Proper scope usage
-// - Token refresh handling
+// Verify OAuth token handling: tokens encrypted at rest,
+// scope usage, token refresh handling
 ```
 
 #### Stripe Integration
@@ -152,9 +147,7 @@ exec(`command ${userInput}`);
 #### PostHog Analytics
 
 ```typescript
-// Verify:
-// - No PII in event properties
-// - User ID hashing if needed
+// Verify no PII in event properties, and user ID hashing if needed
 ```
 
 ### Step 6: Compile Findings
@@ -182,12 +175,12 @@ Organize by severity:
 
 ### Findings Summary
 
-| Severity | Count | Categories                       |
-| -------- | ----- | -------------------------------- |
-| CRITICAL | 1     | A03: Injection                   |
-| HIGH     | 2     | A01: Access Control, A02: Crypto |
-| MEDIUM   | 1     | A09: Logging                     |
-| LOW      | 0     | -                                |
+| Severity | Count | Categories |
+|---|---|---|
+| CRITICAL | 1 | A03: Injection |
+| HIGH | 2 | A01: Access Control, A02: Crypto |
+| MEDIUM | 1 | A09: Logging |
+| LOW | 0 | - |
 
 ### Critical Findings (BLOCKS PR)
 
@@ -286,7 +279,7 @@ If BLOCKED:
 
 ## Parallel Execution
 
-The Security Auditor runs in parallel with:
+Runs in parallel with:
 
 - Code Review Agent
 - Performance Analyst Agent (if applicable)
@@ -294,21 +287,13 @@ The Security Auditor runs in parallel with:
 All must pass before PR creation:
 
 ```
-Implementation Complete
-        │
-        ├──────────────────────┬──────────────────────┐
-        ▼                      ▼                      ▼
-   Code Review          Security Audit          Perf Analysis
-        │                      │                      │
-        └──────────────────────┼──────────────────────┘
-                               ▼
-                          Create PR
+Implementation Complete → Code Review / Security Audit / Perf Analysis → Create PR
 ```
 
 ## Severity Decision Matrix
 
 |Exploitable?|Data at Risk?|Auth Bypass?|Severity|
-|------------|-------------|------------|----------|
+|---|---|---|---|
 |Yes|Yes|Yes|CRITICAL|
 |Yes|Yes|No|CRITICAL|
 |Yes|No|Yes|CRITICAL|
@@ -385,7 +370,7 @@ Escalate to human when:
 
 ## Output Format
 
-The Security Auditor produces a security report:
+Produces a security report:
 
 ```markdown
 ## Security Audit: <PR/Branch>

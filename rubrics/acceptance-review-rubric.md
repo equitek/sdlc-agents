@@ -34,18 +34,18 @@ Every document item is a check; nothing skipped, nothing added outside it.
 |---|---|---|
 |**PASS**|Observed to behave as the document states|Actual output, quoted|
 |**FAIL**|Observed to behave differently|Expected vs. found, both quoted|
-|**UNVERIFIABLE**|Could not reach or exercise the behaviour|Evidence of the attempt + what would be needed|
-|**WAIVED**|Human waived at approval time; substitute verified instead|Substitute run and its result|
+|**UNVERIFIABLE**|Could not reach the behaviour|Evidence of the attempt + what would be needed|
+|**WAIVED**|Human waived at approval time; substitute verified instead|Substitute run and result|
 
-`UNVERIFIABLE` is not a soft FAIL or soft PASS: the check could not be performed, and is reported so a human can decide. It requires **evidence of the attempt** — the command you ran, the access you lacked.
+`UNVERIFIABLE` is not a soft FAIL or soft PASS: it is reported so a human can decide, and requires **evidence of the attempt** — the command you ran, the access you lacked.
 
 Rejected UNVERIFIABLE forms — FAILs in disguise:
 
 - "Tests cover this" — construction, not observation
 - "The implementation looks correct" — you were not supposed to look
-- "Not tested due to time" — run it, or report the blocker
+- "Not tested due to time" — run it or report the blocker
 - "Requires credentials I don't have" — name which, and ask
-- "Acceptance isn't possible for this kind of task" — approval-time human decision, not gate-time
+- "Acceptance isn't possible for this kind of task" — an approval-time human decision
 
 `WAIVED` is not a fourth escape: only when the item already carries a waiver annotation in the requirements document, granted by the human at approval. **A reviewer can never create a waiver.** Otherwise the verdict is UNVERIFIABLE and the finding is the missing waiver request.
 
@@ -62,14 +62,14 @@ No ACCEPTED with caveats: one unobserved item is INCOMPLETE. A waiver is not a c
 
 ## Waivers
 
-Some behaviour is unobservable by an agent. Waivers exist under four rules, all must hold:
+Waivers exist for behaviour an agent cannot observe — under four rules, all must hold:
 
 |#|Rule|Why|
 |---|---|---|
 |1|**Granted at approval time**, never at gate time|Gate time means sunk cost and an agent that wants to be done; the decision precedes the incentive.|
 |2|**Per item**, never per gate|One unobservable item does not waive the other sixteen. All waived = mis-assessed task, not a gate decision.|
 |3|**A substitute, not an absence**|Every waiver names standing evidence: a test, a benchmark, a human checklist, a production signal.|
-|4|**The substitute is verified** at gate time|A waiver redirects work, it does not delete it.|
+|4|**The substitute is verified** at gate time|A waiver redirects work, not deletes it.|
 
 ### What qualifies
 
@@ -80,13 +80,13 @@ Some behaviour is unobservable by an agent. Waivers exist under four rules, all 
 |Long duration (30-day uptime, week-long soak)|"Requires the full suite, too slow" — run the suite|
 |Human judgement (prose quality, legibility)|"The agent found it confusing" — not a category|
 |Legal/compliance (signature, filing)|"Only observable in production" — point the agent at production|
-|Destructive at scale (replica loss)|"Expensive to test" — negotiate the substitute, don't waive|
+|Destructive at scale (replica loss)|"Expensive to test" — negotiate a substitute, don't waive|
 
 **Each right-hand entry is a solvable blocker dressed as an impossibility** — accepting one degrades the gate to a formality.
 
 ### Recording
 
-On the item in the requirements document, granted by the human at approval, with a named substitute:
+Recorded on the item in the requirements document, granted by the human at approval, with a named substitute:
 
 ```markdown
 2. **WAIVED (2026-03-04, Mighty)** — "Stays responsive with 10k-message tabs."
@@ -97,14 +97,14 @@ Header carries the count: `**Waivers**: 1 of 5 (Done when #2)`. Waived items go 
 
 ## Evidence requirements
 
-Every verdict requires cited, quoted evidence — **the actual output, not a description of it.**
+Every verdict requires cited, quoted evidence — **the actual output, not a description.**
 
 ### PASS
 
 ```markdown
 **Item**: "`/last b` shows tab b's last message."
 **Verdict**: PASS
-**Evidence**: ran `bin/chat send "/last b"` against local instance (commit `a1b2c3d`); observed:
+**Evidence**: ran `bin/chat send "/last b"` on local instance (commit `a1b2c3d`); observed:
   ```
   b: the deploy finished at 14:02
   ```
@@ -214,7 +214,7 @@ Items in document: N
 
 If C is large relative to N the environment is not ready: INCOMPLETE, not a partial pass.
 
-If D is large relative to N (more than a third), the document holds behaviour nobody can check — report a requirements defect even on an ACCEPTED verdict.
+If D is large relative to N (more than a third) the document holds uncheckable behaviour — report a requirements defect even on an ACCEPTED verdict.
 
 ## Findings that are not acceptance failures
 
@@ -223,10 +223,10 @@ Three findings that are **not** the system failing a requirement. Classify expli
 |Finding|Meaning|Action|
 |---|---|---|
 |**REQUIREMENT DEFECT**|The document states something wrong, contradictory, or unbuildable|Report for human decision; mark the item UNVERIFIABLE with reason — not FAIL, not PASS|
-|**DOC GAP**|The document is silent on behaviour you observed|Report as observation. Never a FAIL — silence is not a promise|
+|**DOC GAP**|The document is silent on observed behaviour|Report as observation. Never a FAIL — silence is not a promise|
 |**PRE-EXISTING**|A real defect, not this feature's, hit incidentally|File it (one line). Does not affect the verdict|
 
-A REQUIREMENT DEFECT found here is a win — report it apart from the gate verdict.
+A REQUIREMENT DEFECT found here is a win — report it apart from the verdict.
 
 ## Output format
 
@@ -285,15 +285,15 @@ The UNVERIFIABLE item needs a human decision.
 
 ## Reviewer conduct rules
 
-1. **Be a user, not a reviewer.** No diff, no plan, no DoD list; anything not in the requirements document is not your business.
+1. **Be a user, not a reviewer.** No diff, no plan, no DoD list; anything outside the requirements document is not your business.
 2. **Run it or report the blocker.** Never infer behaviour from source, tests, or commits.
 3. **Quote, don't summarise.** Actual output in a code block, every time.
 4. **Match literally.** Near-misses are FAILs.
 5. **Provoke the constraints.** Negative invariants need active attempts.
 6. **One observation, one item.**
-7. **UNVERIFIABLE is not an escape hatch.** It requires evidence of an attempt and what would unblock it.
+7. **UNVERIFIABLE is not an escape hatch.** It needs evidence of an attempt and what would unblock it.
 8. **Do not fix anything.** Read-only: you report, implementation fixes.
-9. **Do not iterate.** No review loop: FAILs go back as defects and acceptance is re-run. Do not negotiate with the implementer.
+9. **Do not iterate.** No review loop: FAILs go back as defects and acceptance is re-run. Never negotiate with the implementer.
 
 ## Proportionality
 

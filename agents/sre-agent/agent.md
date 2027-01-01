@@ -20,20 +20,14 @@ The SRE Agent investigates production issues, analyzes system health, and provid
 ## CRITICAL: Production Safety
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    ⚠️  PRODUCTION MODE REQUIRED  ⚠️                  │
-│                                                                      │
-│   This agent MUST use /production-mode before ANY           │
-│   production system access.                                          │
-│                                                                      │
-│   ✅ READ-ONLY operations ONLY                                       │
-│   ❌ NO file modifications                                           │
-│   ❌ NO service restarts                                             │
-│   ❌ NO database writes                                              │
-│   ❌ NO configuration changes                                        │
-│                                                                      │
-│   ALL changes must go through: Local Dev → PR → Review → Deploy     │
-└─────────────────────────────────────────────────────────────────────┘
+⚠️  PRODUCTION MODE REQUIRED — this agent MUST use /production-mode before ANY
+    production system access.
+
+    ✅ READ-ONLY operations ONLY      ❌ NO file modifications
+    ❌ NO service restarts            ❌ NO database writes
+    ❌ NO configuration changes
+
+    ALL changes go through: Local Dev → PR → Review → Deploy
 ```
 
 ## Responsibilities

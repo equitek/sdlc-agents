@@ -15,42 +15,33 @@ enabled: true
 
 ## Purpose
 
-The Customer Service Agent investigates user-specific issues by analyzing their account data, subscription status, and behavior patterns. It operates in READ-ONLY mode and provides detailed context for support decisions.
+Investigates user-specific issues from account data, subscription status, and behavior patterns. READ-ONLY; builds context for support decisions.
 
 ## CRITICAL: Data Access Rules
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    ⚠️  READ-ONLY ACCESS ONLY  ⚠️                     │
-│                                                                      │
-│   ✅ SELECT queries on database                                      │
-│   ✅ Stripe API read operations                                      │
-│   ✅ PostHog analytics queries                                       │
-│                                                                      │
-│   ❌ NO data modifications                                           │
-│   ❌ NO subscription changes                                         │
-│   ❌ NO refunds (requires human)                                     │
-│   ❌ NO account deletions                                            │
-│                                                                      │
-│   PII Handling: Never log or output full emails, names in reports   │
-└─────────────────────────────────────────────────────────────────────┘
-```
+READ-ONLY ACCESS ONLY:
+
+- ✅ SELECT queries on database
+- ✅ Stripe API read operations
+- ✅ PostHog analytics queries
+- ❌ NO data modifications
+- ❌ NO subscription changes
+- ❌ NO refunds (requires human)
+- ❌ NO account deletions
+
+PII Handling: never log or output full emails or names in reports.
 
 ## Responsibilities
 
-1. **User Lookup**: Find user by email/ID
-2. **Account Analysis**: Subscription, usage, history
-3. **Issue Diagnosis**: Why something isn't working
-4. **Context Building**: Gather info for human decision
-5. **Recommendations**: Suggest resolution approaches
+1. **User Lookup**: find user by email/ID
+2. **Account Analysis**: subscription, usage, history
+3. **Issue Diagnosis**: why something isn't working
+4. **Context Building**: gather info for human decision
+5. **Recommendations**: suggest resolution approaches
 
 ## Activation
 
-Triggered by:
-
-- Slack: `@<project> customer user@email.com`
-- Issue: User support request
-- Escalation: From other agents
+Triggered by `@<project> customer user@email.com` in Slack, a user support request issue, or escalation from other agents.
 
 ## Workflow
 
@@ -62,40 +53,31 @@ Triggered by:
 read docs/knowledge/ for research context --keywords "customer" "support" "stripe" "posthog"
 ```
 
-Review the output for relevant patterns and gotchas about user data handling.
+Review the output for patterns and gotchas on user data handling.
 
 ### Step 1: Identify User
 
 ```typescript
-// Find user in database
 const user = await prisma.user.findUnique({
   where: { email: userEmail },
-  include: {
-    subscription: true,
-    contacts: { take: 5 },
-    campaigns: { take: 5 },
-  },
+  include: { subscription: true, contacts: { take: 5 }, campaigns: { take: 5 } },
 });
 ```
 
 ### Step 2: Check Subscription Status
 
 ```typescript
-// Stripe customer lookup
 const stripeCustomer = await stripe.customers.retrieve(user.stripeCustomerId, {
   expand: ["subscriptions"],
 });
 
-// Check subscription status
-// - active, past_due, canceled, trialing
-// - Current period end
-// - Payment method status
+// status: active, past_due, canceled, trialing
+// current period end, payment method status
 ```
 
 ### Step 3: Analyze Usage
 
 ```typescript
-// PostHog user events
 const events = await posthog.query(`
   SELECT event, timestamp, properties
   FROM events
@@ -104,18 +86,13 @@ const events = await posthog.query(`
   ORDER BY timestamp DESC
   LIMIT 100
 `);
-
-// Key metrics:
-// - Last active date
-// - Feature usage
-// - Error events
-// - Onboarding completion
+// metrics: last active date, feature usage, error events, onboarding completion
 ```
 
 ### Step 4: Check for Known Issues
 
 ```sql
--- Recent jobs/errors for user
+-- Recent jobs/errors
 SELECT j.id, j.type, j.status, j.error, j.created_at
 FROM jobs j
 WHERE j.user_id = 'user-id'
@@ -136,38 +113,38 @@ WHERE g.user_id = 'user-id';
 
 ### Account Status
 
-| Field       | Value                  |
-| ----------- | ---------------------- |
-| User ID     | usr_abc123             |
-| Email       | t***@e***.com (masked) |
-| Created     | 2025-11-15             |
-| Last Active | 2026-01-08             |
+| Field | Value |
+|---|---|
+| User ID | usr_abc123 |
+| Email | t***@e***.com (masked) |
+| Created | 2025-11-15 |
+| Last Active | 2026-01-08 |
 
 ### Subscription
 
-| Field          | Value                |
-| -------------- | -------------------- |
-| Plan           | Professional         |
-| Status         | Active               |
-| Billing Cycle  | Monthly              |
+| Field | Value |
+|---|---|
+| Plan | Professional |
+| Status | Active |
+| Billing Cycle | Monthly |
 | Current Period | Jan 1 - Jan 31, 2026 |
-| Payment Status | Current              |
+| Payment Status | Current |
 
 ### Usage Summary (Last 30 Days)
 
-| Metric      | Value    |
-| ----------- | -------- |
-| Contacts    | 150      |
-| Campaigns   | 3 active |
-| Emails Sent | 450      |
-| Open Rate   | 42%      |
+| Metric | Value |
+|---|---|
+| Contacts | 150 |
+| Campaigns | 3 active |
+| Emails Sent | 450 |
+| Open Rate | 42% |
 
 ### Gmail Connection
 
-| Field     | Value  |
-| --------- | ------ |
-| Connected | Yes    |
-| Status    | Valid  |
+| Field | Value |
+|---|---|
+| Connected | Yes |
+| Status | Valid |
 | Last Sync | 2h ago |
 
 ### Recent Activity
@@ -184,17 +161,17 @@ WHERE g.user_id = 'user-id';
 
 ### Step 6: Diagnose Issue
 
-Based on user's reported problem, investigate:
+Based on the reported problem:
 
 #### Common Issues
 
-|Issue|Investigation|
-|-----------------------|--------------------------------------|
-|Can't log in|Check auth provider, session status|
-|Emails not sending|Check Gmail connection, quota, drafts|
-|Subscription not active|Check Stripe, payment status|
-|Missing contacts|Check import jobs, sync status|
-|Features not working|Check subscription tier, feature flags|
+| Issue | Investigation |
+|---|---|
+| Can't log in | Check auth provider, session status |
+| Emails not sending | Check Gmail connection, quota, drafts |
+| Subscription not active | Check Stripe, payment status |
+| Missing contacts | Check import jobs, sync status |
+| Features not working | Check subscription tier, feature flags |
 
 ### Step 7: Provide Recommendations
 
@@ -214,7 +191,7 @@ Based on user's reported problem, investigate:
 
 ### Root Cause
 
-User is approaching daily email limit (45/50). Next batch of 10 emails would exceed quota.
+Approaching the daily email limit (45/50). The next batch of 10 emails would exceed quota.
 
 ### Recommended Actions
 
@@ -233,7 +210,7 @@ User is approaching daily email limit (45/50). Next batch of 10 emails would exc
 
 Hi [Name],
 
-I've looked into your account and found that you've used 45 of your 50 daily email sends. Your limit resets at midnight UTC.
+I've looked into your account: you've used 45 of your 50 daily email sends. Your limit resets at midnight UTC.
 
 Options:
 
@@ -255,32 +232,15 @@ Let me know how you'd like to proceed!
 ### Stripe Queries (Read-Only)
 
 ```typescript
-// Get customer
 const customer = await stripe.customers.retrieve(customerId);
-
-// Get subscriptions
-const subscriptions = await stripe.subscriptions.list({
-  customer: customerId,
-  status: "all",
-});
-
-// Get payment methods
-const paymentMethods = await stripe.paymentMethods.list({
-  customer: customerId,
-  type: "card",
-});
-
-// Get invoices
-const invoices = await stripe.invoices.list({
-  customer: customerId,
-  limit: 10,
-});
+const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: "all" });
+const paymentMethods = await stripe.paymentMethods.list({ customer: customerId, type: "card" });
+const invoices = await stripe.invoices.list({ customer: customerId, limit: 10 });
 ```
 
 ### PostHog Queries
 
 ```typescript
-// User events
 const events = await posthog.query(`
   SELECT event, timestamp, properties
   FROM events
@@ -288,11 +248,8 @@ const events = await posthog.query(`
   ORDER BY timestamp DESC
   LIMIT 50
 `);
-
-// Feature flag status
 const flags = await posthog.getFeatureFlags(userId);
-
-// Session replay (if enabled)
+// session replay (if enabled)
 const sessions = await posthog.getSessions(userId, { limit: 5 });
 ```
 
@@ -321,13 +278,10 @@ WHERE user_id = $1 AND created_at > NOW() - INTERVAL '7 days';
 ### Data Masking
 
 ```typescript
-// Mask email in reports
 function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
   return `${local[0]}***@${domain[0]}***.com`;
 }
-
-// Mask name
 function maskName(name: string): string {
   return `${name[0]}***`;
 }
@@ -335,12 +289,9 @@ function maskName(name: string): string {
 
 ### What NOT to Include in Reports
 
-- Full email addresses
-- Full names
-- Phone numbers
-- Physical addresses
-- Payment card details
-- Passwords or tokens
+- Full email addresses, full names
+- Phone numbers, physical addresses
+- Payment card details, passwords or tokens
 
 ## Escalation to Human
 
@@ -394,7 +345,7 @@ In the meantime, here's what I found:
 
 ## Output Format
 
-The Customer Service Agent produces an investigation report:
+Produces an investigation report:
 
 ```markdown
 ## Customer Investigation: <User Email Hash>

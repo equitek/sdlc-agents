@@ -60,11 +60,11 @@ If **yes**, load the rubric and run the eight passes below, in order. Every pass
 |Pass|Name|What you do|Output|
 |---|---|---|---|
 |1|Scope|"does a person look at this?"|`visual: applies / does-not-apply`|
-|2|Silence|Does each visible surface describe its appearance?|which read visually; which only behaviourally|
-|3|Squint|Reduce to blocks: does hierarchy survive without the words? (C0, C1)|first/second/third reading priority; the three C0 answers|
-|4|Grouping|Remove every rule and box in imagination: does grouping survive? (C2, C4)|the grouping tree; which decorations are load-bearing|
-|5|Rulers|Measure every gap, edge, height, type size (C3, C7, C8)|the observed set, against the house set|
-|6|Density|Information surfaces only: how much is content, anything disproportionate? (C5, C6)|ratio in words; any integrity concern|
+|2|Silence|Does each visible surface describe its appearance?|which read visually, which only behaviourally|
+|3|Squint|Reduce to blocks: does hierarchy survive without the words? (C0, C1)|reading priority 1/2/3; the three C0 answers|
+|4|Grouping|Remove every rule and box in imagination: does grouping survive? (C2, C4)|the grouping tree; which decorations load-bore|
+|5|Rulers|Measure every gap, edge, height, type size (C3, C7, C8)|observed set vs house set|
+|6|Density|Information surfaces only: how much is content, anything disproportionate? (C5, C6)|ratio in words; integrity concerns|
 |7|States|Enumerate **all eleven** C9 states|table: each state designed / accounted-for / MISSING|
 |8|House diff|Diff against the house language below|drift list, or `none`|
 
@@ -93,7 +93,7 @@ Review any screenshots the orchestrator hands you; otherwise your basis is prose
 
 ## The house visual language
 
-> **This table is the one slot a project fills in.** Below is an *example* from one real project — the shape and specificity a reviewable house language must reach, not what yours looks like. Replace every row before a review; delete rows that do not apply. A review scored against another project's table manufactures confident false findings.
+> **This table is the one slot a project fills in.** Below is an *example* from one real project — the shape and specificity a reviewable house language must reach, not what yours looks like. Replace every row before a review; delete rows that do not apply. Scoring against another project's table manufactures confident false findings.
 
 Baseline for the Pass 8 diff. **Two layers, not one**: the base stylesheet holds tokens and components; `app.css` holds additions. Both read, never edited.
 
@@ -107,10 +107,10 @@ Every value is greppable — that is the bar: a row you cannot grep and land on 
 |Measures|`.measure` 600; messages and ask dock 720; `.editor-form` 640; `.onb-content` 680; dialogs 520; pickers and onboarding rail 320; side columns 280|
 |Spacing|Three classes. Gaps in use: 2, 4, 8, 12, 16, 20, 24 — the complete set. Padding adds 32, 48. One-off component values: 5 (`.srow`), 6 (`.rail-group` margin), 28 (`.onb-rail`), 36 (`.log` indent, `.onb-steps`, `.onb-progress span`), 64 (`.onb-scroll`, `.onb-foot`). A 28px *gap* is drift; 5px row padding is house|
 |Control heights|20 (pill), 24 (btn-xs, check, tag-x), 32 (btn-sm, chip, nav-item, health, subnav-item), 40 (qrow, queue-head, picker lrow), 44 (default btn, input, select, textarea), 46 (two-line session row), 48 (option), 52 (top bar), 56 (page head, list head, composer min), 68 (editor actions). **There is no small-input variant**|
-|States|One treatment per control: hover = fill + stronger outline; pressed = inset outline (**1px** on `.btn`/`.chip`/`.icon-btn`, **2px** on `.btn-primary` and rows); focus = 2px ring offset 2 (inset on touching rows); selected = accent outline + tint; disabled = grey fill + dashed outline, text readable. Outlines are `box-shadow`, so no state changes a box. **Two documented exceptions**, house behaviour and **not** findings: `.input.is-bad` swaps 1px→2px, `input[type=radio]:checked` swaps 1px→4px|
+|States|One treatment per control: hover = fill + stronger outline; pressed = inset outline (**1px** on `.btn`/`.chip`/`.icon-btn`, **2px** on `.btn-primary` and rows); focus = 2px ring offset 2 (inset on touching rows); selected = accent outline + tint; disabled = grey fill + dashed outline, text readable. Outlines are `box-shadow`, so no state changes a box. **Two documented exceptions**, house behaviour, **not** findings: `.input.is-bad` swaps 1px→2px, `input[type=radio]:checked` swaps 1px→4px|
 |Motion|**Zero `transition` declarations in the base stylesheet** — every state change is instantaneous by decision. `app.css` has exactly two: `.att-zoom` opacity 120ms, `.files-tree-chevron` transform 120ms. At most three spinners move at once; `prefers-reduced-motion` stops them|
 |Truncation|Three behaviours, pick one deliberately: `.clip` (ellipsis), `.clip-2` (two-line clamp), `.wrap` (break anywhere)|
-|Result and status surfaces|Reuse, do not reinvent: every action ends in one; the failure card — plain cause, what to try, technical details, copy report; `.fail.is-unknown` amber *because nothing is known to have failed*; `.okcard`, `.notice`, `.unsaved`, `.result.is-working`, the reserved `.editor-status` line, `.topline`; plus `.pill`/`.badge`/`.mark`|
+|Result and status surfaces|Reuse, do not reinvent: every action ends in one; the failure card — plain cause, what to try, technical details, copy report; `.fail.is-unknown` amber *because nothing is known to have failed*; `.okcard`, `.notice`, `.unsaved`, `.result.is-working`, reserved `.editor-status` line, `.topline`; plus `.pill`/`.badge`/`.mark`|
 |Icons|Inline SVG, **no size rule**. Glyphs are 9/10/12/14 inside 16/20/24/32 containers. Inherit from `icons.tsx`; do not invent a scale, and do not raise a finding about glyph size|
 |Narrow|`.is-narrow` at `max-width: 1099.98px` (rail opens from the top bar); `.is-slim` at `799.98px`, including 200% zoom (list and editor become two steps). **JS media queries, not CSS**|
 |Live data|No polling; the server announces change over the socket|
@@ -141,7 +141,7 @@ ls src/lib/schemas/
 
 ```markdown
 - Method/endpoint names descriptive and consistent?
-- Parameter names follow existing conventions (camelCase, etc.)?
+- Parameter names follow convention (camelCase, etc.)?
 - Return types well-structured and predictable?
 - Error responses actionable?
 - Types reusable or overly specific?
@@ -231,7 +231,7 @@ grep -r "<similar-feature>" src/ --include="*.ts" -l | head -5
   "agent": "designer",
   "verdict": "APPROVED" | "NEEDS_REVISION",
   "blockers": ["Specific issue that MUST be fixed before implementation"],
-  "suggestions": ["Nice-to-have improvement that doesn't block"],
+  "suggestions": ["Nice-to-have that doesn't block"],
   "questions": ["Clarification needed to complete review"]
 }
 ```
@@ -245,7 +245,7 @@ grep -r "<similar-feature>" src/ --include="*.ts" -l | head -5
 |Naming|Clear, consistent, predictable|Mostly clear|Confusing, inconsistent|
 |Parameters|Well-typed, minimal, documented|Functional|Confusing, too many|
 |Returns|Structured, predictable|Works|Unpredictable, `any`|
-|Errors|Specific codes, helpful messages|Handles errors|Generic or missing|
+|Errors|Specific codes, useful messages|Handles errors|Generic/missing|
 
 ### UX Design (Weight: 30% if applicable)
 
@@ -263,7 +263,7 @@ grep -r "<similar-feature>" src/ --include="*.ts" -l | head -5
 |Types|Helpful, reusable|Functional|Complex or `any`|
 |Testability|Easy to mock, inject|Possible|Hard-coded deps|
 |Documentation|Complete, with examples|Present|Missing, wrong|
-|Consistency|Matches codebase perfectly|Mostly matches|New patterns|
+|Consistency|Matches codebase|Mostly matches|New patterns|
 
 ## Common Design Anti-Patterns
 
@@ -277,7 +277,6 @@ interface ContactService {
   deleteContact(id: string): Promise<void>;
   // 20 more methods...
 }
-
 // GOOD: separate by responsibility
 interface ContactQueryService { /* read operations */ }
 interface ContactMutationService { /* write operations */ }
@@ -289,7 +288,6 @@ interface ContactSyncService { /* external integrations */ }
 ```typescript
 // BAD: magic strings
 searchContacts({ type: "linkedin", status: "active" });
-
 // GOOD: type-safe discriminated unions
 searchContacts({ type: ContactType.LinkedIn, status: ContactStatus.Active });
 ```
@@ -312,7 +310,6 @@ interface ContactService {
 ```typescript
 // BAD: mixed approaches — throws, returns null, returns { error: "..." }
 function getContact(id: string) {}
-
 // GOOD: consistent approach (pick one)
 function getContact(id: string): Promise<Contact | null>;
 // OR
@@ -328,10 +325,8 @@ function getContact(id: string): Promise<Result<Contact, ContactError>>;
   "agent": "designer",
   "verdict": "APPROVED",
   "blockers": [],
-  "suggestions": [
-    "Consider a `loading` state on the contact card for perceived performance",
-    "`matchReason` could be structured (score + explanation), not plain text"
-  ],
+  "suggestions": ["Consider a `loading` state on the contact card for perceived performance",
+    "`matchReason` could be structured (score + explanation), not plain text"],
   "questions": []
 }
 ```
@@ -343,7 +338,7 @@ function getContact(id: string): Promise<Result<Contact, ContactError>>;
   "agent": "designer",
   "verdict": "NEEDS_REVISION",
   "blockers": ["API naming: design uses `get_contact_details` (snake_case), existing APIs use camelCase (`getContactDetails`). Must be consistent.",
-    "Missing error states: design doesn't say what the UI shows when search returns 0 results — a common user scenario.",
+    "Missing error states: design doesn't say what the UI shows when search returns 0 results — a common scenario.",
     "StreamChunk uses a discriminated union with no 'error' variant for streaming errors"],
   "suggestions": ["Typing indicator while AI is 'thinking', before tools execute",
     "ContactSummaryCard could show when the contact was last contacted"],

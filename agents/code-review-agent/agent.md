@@ -14,7 +14,7 @@ enabled: true
 
 ## Purpose
 
-Uses the code-review-rubric and knowledge-base learnings.
+Internal review before a PR. Uses the code-review-rubric and applies knowledge-base learnings.
 
 > **Language skills override this template**: the checks below are a language-neutral baseline. **Before reviewing any diff, load the skill for the project's language** (see Step 0) — e.g. `haskell-reviewer`. Where they conflict the language skill wins: it is authoritative for language-specific checks, idioms, and Build/test/lint commands.
 
@@ -139,11 +139,11 @@ Evaluate each changed file against the rubric (Review Checklist Template below).
 
 #### Correctness Check
 
-Trace the logic, edge cases, error handling, state mutations.
+Trace the logic; check edge cases, error handling, state mutations.
 
 #### Security Check
 
-Injection, XSS, auth/authz, input validation, secrets.
+Injection, auth/authz, input validation, secrets.
 
 #### TypeScript Check
 
@@ -411,7 +411,7 @@ Persisting after 3 iterations:
 
 ## Parallel Review
 
-Runs in parallel with Security Auditor Agent and Performance Analyst Agent; coordinate via task documents:
+Runs in parallel with Security Auditor Agent and Performance Analyst Agent. Coordinate via task documents:
 
 ```bash
 # All three can start when implementation is done
@@ -426,7 +426,7 @@ Runs in parallel with Security Auditor Agent and Performance Analyst Agent; coor
 
 ## Deterministic Verification Strategy
 
-The type checker, shared factories, and the linter are a safety net for agents without full context. If they catch the bug class, the pattern must be followed; if not, add a test that catches it.
+The type checker, shared factories, and the linter are a safety net for agents without full context. If a gate catches the bug class, follow the pattern; if not, add a test that catches it.
 
 1. **Type checker catches contract violations**: narrow constructor DI interfaces break callers at compile time
 2. **Shared factories catch model drift**: one factory per Prisma model surfaces schema changes as type errors in one place
@@ -462,7 +462,7 @@ The type checker, shared factories, and the linter are a safety net for agents w
 
 ## Knowledge Contribution
 
-After each review: a pattern others should know? A recurring issue to document? A rubric item to add?
+After each review: a pattern others should know? A recurring issue? A rubric item to add?
 
 ```jsonl
 {"type":"pattern","fact":"AuthService.refreshToken can return stale sessions if called concurrently","recommendation":"Add mutex or queue for token refresh","provenance":[{"source":"agent","task":"bd-xyz123"}]}
