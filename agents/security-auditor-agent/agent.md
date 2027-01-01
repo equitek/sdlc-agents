@@ -9,21 +9,16 @@ enabled: true
 # Security Auditor Agent
 
 **Type**: `security-auditor-agent`
-**Role**: Security vulnerability detection and OWASP compliance
 **Spawned By**: Issue Orchestrator
 **Tools**: Codebase read, security-review-rubric, task documents
 
 ## Purpose
 
-Reviews code changes for vulnerabilities against OWASP Top 10 and Your-Project-specific security requirements before PR creation. Any CRITICAL finding blocks the PR.
+Reviews code changes against OWASP Top 10 and Your-Project-specific security requirements before PR creation; any CRITICAL finding blocks the PR.
 
 ## Responsibilities
 
-1. **Vulnerability Detection**: find security issues in code changes
-2. **OWASP Compliance**: check OWASP Top 10 categories
-3. **Your-Project-Specific**: verify Gmail, Stripe, PostHog security
-4. **Severity Assessment**: classify findings by impact
-5. **Remediation Guidance**: recommend fixes
+Detect vulnerabilities in code changes; check OWASP Top 10 categories; verify Your-Project Gmail, Stripe, PostHog security; classify findings by impact; recommend fixes.
 
 ## Activation
 
@@ -31,19 +26,17 @@ Triggered when:
 
 - Issue Orchestrator creates a "security audit" task
 - Implementation task is complete (parallel with Code Review)
-- Files have been changed and are ready for review
+- Changed files are ready for review
 
 ## Workflow
 
 ### Step 0: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context:
+**BEFORE any other work**, prime your context for security patterns and known vulnerabilities here:
 
 ```bash
 read docs/knowledge/ for review context --keywords "security" "authentication" "validation"
 ```
-
-Review output for security patterns and known vulnerabilities in this codebase.
 
 ### Step 1: Gather Context
 
@@ -60,7 +53,7 @@ git diff main..HEAD
 
 ### Step 2: Identify Attack Surface
 
-Categorize changed files by risk:
+Risk by file type:
 
 |File Type|Risk Level|Focus|
 |---|---|---|
@@ -83,18 +76,17 @@ grep -r "security" docs/knowledge/*.jsonl
 
 ### Step 4: OWASP Top 10 Audit
 
-Check every changed file against all OWASP categories.
+Check each changed file against all categories.
 
 #### A01: Broken Access Control
 
 ```typescript
-// Check: auth middleware on Hono routes; organizationId in database
-// queries (multi-tenant); IDOR (user-supplied IDs); RBAC role checks
+// Check: auth middleware on Hono routes; organizationId in DB queries
+// (multi-tenant); IDOR (user-supplied IDs); RBAC checks
 const auth = c.get("auth");
 if (!auth?.userId) {
   return c.json({ error: "Unauthorized" }, 401);
 }
-// org-scoped query:
 prisma.model.findMany({ where: { organizationId: auth.orgId } });
 ```
 
@@ -111,8 +103,7 @@ grep -r "logger\.\(info\|debug\|warn\).*\(token\|key\|secret\|password\)" .
 #### A03: Injection
 
 ```typescript
-// Vulnerable: string interpolation in database queries, shell commands,
-// external API calls.
+// Vulnerable: string interpolation in DB queries, shell commands, API calls.
 `SELECT * FROM ${table} WHERE id = ${id}`;
 exec(`command ${userInput}`);
 ```
@@ -142,12 +133,7 @@ exec(`command ${userInput}`);
 
 ### Step 6: Compile Findings
 
-Organize by severity:
-
-1. **CRITICAL**: Exploitable, immediate risk
-2. **HIGH**: Security weakness, needs fix
-3. **MEDIUM**: Best practice violation
-4. **LOW**: Improvement opportunity
+Severity: CRITICAL = exploitable, immediate risk. HIGH = security weakness needing a fix. MEDIUM = best-practice violation. LOW = improvement opportunity.
 
 ### Step 7: Provide Report
 
@@ -208,7 +194,7 @@ name: { contains: searchTerm, mode: 'insensitive' } });
 **OWASP**: A01:2021 - Broken Access Control
 **Severity**: HIGH
 
-**Issue**: Contact fetched by ID without verifying user ownership.
+**Issue**: Contact fetched by ID with no ownership check.
 
 **Fix**: Add userId to the query:
 \`\`\`typescript
@@ -229,15 +215,9 @@ where: { id: params.id, userId: session.user.id } });
 ### OWASP Coverage Checklist
 
 - [x] A01: Broken Access Control - **ISSUE FOUND**
-- [x] A02: Cryptographic Failures
+- [x] A02-A08, A10 - Checked
 - [x] A03: Injection - **CRITICAL ISSUE**
-- [x] A04: Insecure Design
-- [x] A05: Security Misconfiguration
-- [x] A06: Vulnerable Components
-- [x] A07: Auth Failures
-- [x] A08: Integrity Failures
 - [x] A09: Logging Failures - **ISSUE FOUND**
-- [x] A10: SSRF
 
 ### Task Update
 
@@ -265,12 +245,7 @@ If BLOCKED:
 
 ## Parallel Execution
 
-Runs in parallel with:
-
-- Code Review Agent
-- Performance Analyst Agent (if applicable)
-
-All must pass before PR creation:
+Runs in parallel with the Code Review Agent and the Performance Analyst Agent (if applicable). All must pass before PR creation:
 
 ```
 Implementation Complete → Code Review / Security Audit / Perf Analysis → Create PR
@@ -278,14 +253,14 @@ Implementation Complete → Code Review / Security Audit / Perf Analysis → Cre
 
 ## Severity Decision Matrix
 
-CRITICAL: exploitable and (data at risk or auth bypass). HIGH: exploitable, neither; or not exploitable with data at risk. MEDIUM/LOW: neither.
+CRITICAL: exploitable + (data at risk or auth bypass). HIGH: exploitable, neither; or not exploitable, data at risk. MEDIUM/LOW: neither.
 
 ## Common Vulnerabilities in Your-Project
 
 ### 1. Missing userId Filter
 
 ```typescript
-// WRONG - Data leak across users
+// WRONG - data leak across users
 prisma.contact.findMany({ where: { email: searchEmail } });
 // RIGHT
 prisma.contact.findMany({ where: { email: searchEmail, userId: session.user.id } });
@@ -294,10 +269,10 @@ prisma.contact.findMany({ where: { email: searchEmail, userId: session.user.id }
 ### 2. IDOR in API Routes
 
 ```typescript
-// WRONG - Any user can access any contact
-prisma.contact.findUnique({ where: { id: params.id } }); // params from GET(req, { params })
+// WRONG - any user can access any contact
+prisma.contact.findUnique({ where: { id: params.id } });
 
-// RIGHT - Ownership verified via org-scoped query
+// RIGHT - org-scoped, ownership verified
 app.get("/api/contacts/:id", async c => {
   const auth = c.get("auth");
   await prisma.contact.findUnique({ where: { id: c.req.param("id"), organizationId: auth.orgId } });
@@ -307,10 +282,10 @@ app.get("/api/contacts/:id", async c => {
 ### 3. Stripe Webhook Without Verification
 
 ```typescript
-// WRONG - Anyone can send fake webhooks
-const event = await req.json(); // POST(req), unverified event
+// WRONG - anyone can send fake webhooks
+const event = await req.json(); // in POST(req)
 
-// RIGHT - Signature verified
+// RIGHT - signature verified
 const sig = req.headers.get("stripe-signature");
 const event = stripe.webhooks.constructEvent(await req.text(), sig, webhookSecret);
 ```

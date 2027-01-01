@@ -11,13 +11,18 @@ triggers:
 
 ## Purpose
 
-This skill bridges `superpowers:brainstorming` into the SDLC Agents quality pipeline by enforcing the Design Review Gate after any design document is created. Without this bridge, brainstorming flows directly into `writing-plans`, bypassing the 5-agent design review that catches architectural, security, and requirements issues before expensive implementation begins.
+Bridges `superpowers:brainstorming` into the SDLC Agents quality pipeline by
+enforcing the Design Review Gate after any design document is created. Without
+it, brainstorming flows straight into `writing-plans`, bypassing the 5-agent
+review that catches architectural, security, and requirements issues before
+expensive implementation begins.
 
-**This is a critical workflow enforcement point, not a passive extension.**
+**A critical workflow enforcement point, not a passive extension.**
 
 ## The Problem This Solves
 
-`superpowers:brainstorming` has a built-in terminal state: "The ONLY skill you invoke after brainstorming is writing-plans." This creates a pipeline bypass:
+`superpowers:brainstorming` has a built-in terminal state: "The ONLY skill you
+invoke after brainstorming is writing-plans." That creates a bypass:
 
 ```text
 WITHOUT this extension (broken flow):
@@ -36,19 +41,11 @@ superpowers:brainstorming
     └── Commits design doc
           │
           ▼
-    ┌─────────────────────────────────────────┐
-    │  MANDATORY DESIGN REVIEW GATE           │
-    │  (Enforced by CLAUDE.md + start-task)   │
-    │                                         │
-    │  5 parallel review agents:              │
-    │  • Product Manager (use cases)          │
-    │  • Architect (architecture)             │
-    │  • Designer (UX/API)                    │
-    │  • Security Design (threats)            │
-    │  • CTO (TDD readiness)                 │
-    │                                         │
-    │  ALL FIVE must APPROVE                  │
-    └─────────────────────────────────────────┘
+    MANDATORY DESIGN REVIEW GATE (enforced by CLAUDE.md + start-task)
+      5 parallel review agents —
+        Product Manager (use cases), Architect (architecture),
+        Designer (UX/API), Security Design (threats), CTO (TDD readiness)
+      ALL FIVE must APPROVE
           │
           ▼
     ALL APPROVED? ────No────► Iterate on design (max 3)
@@ -61,23 +58,26 @@ superpowers:brainstorming
 
 ## How Enforcement Works
 
-YAML frontmatter triggers (`auto_activate`, `triggers`) are metadata hints — Claude Code does not enforce them automatically. Instead, this enforcement works through three redundant mechanisms:
+YAML frontmatter triggers (`auto_activate`, `triggers`) are metadata hints —
+Claude Code does not enforce them automatically. Enforcement instead works
+through three redundant mechanisms:
 
 ### 1. CLAUDE.md Template (Primary)
 
-The CLAUDE.md template contains a "Workflow Enforcement (MANDATORY)" section that explicitly states:
+Its "Workflow Enforcement (MANDATORY)" section states:
 
 > After brainstorming: STOP → Run Design Review Gate → Wait for all 5 agents to APPROVE → Only then proceed
 
-This instruction is loaded into every conversation and overrides conflicting skill instructions.
+Loaded into every conversation, and overrides conflicting skill instructions.
 
 ### 2. start-task Command (Secondary)
 
-The `/start-task` command's Problem Definition Phase includes an explicit "MANDATORY HANDOFF" block that requires the design review gate after brainstorming.
+The `/start-task` Problem Definition Phase includes an explicit "MANDATORY
+HANDOFF" block requiring the design review gate after brainstorming.
 
 ### 3. This Skill Document (Reference)
 
-When this skill is loaded (either by name or auto-activation), it provides the detailed procedure below.
+Loaded by name or auto-activation, it provides the procedure below.
 
 ## Procedure: After Brainstorming Completes
 
@@ -88,8 +88,8 @@ When `superpowers:brainstorming` commits a design document:
 ```markdown
 ## Design Review Gate Activated
 
-Your design document has been committed. Before proceeding to implementation,
-I'll run it through our 5-agent review panel.
+Your design document has been committed. Before implementation, I'll run it
+through our 5-agent review panel.
 
 Spawning reviews:
 - Product Manager Agent (use case/requirements validation)
@@ -103,7 +103,8 @@ This typically takes 2-3 minutes...
 
 ### Step 2: Invoke the Design Review Gate
 
-Invoke the `design-review-gate` skill with the path to the design document. This spawns all 5 review agents in parallel.
+Invoke the `design-review-gate` skill with the design document's path — spawns all
+5 review agents in parallel.
 
 ### Step 3: Report Results
 
@@ -114,13 +115,13 @@ Invoke the `design-review-gate` skill with the path to the design document. This
 
 All five reviewers have approved your design!
 
-| Agent           | Verdict  | Notes                                 |
-| --------------- | -------- | ------------------------------------- |
-| Product Manager | APPROVED | Clear use cases, measurable benefits  |
-| Architect       | APPROVED | Clean architecture, follows patterns  |
-| Designer        | APPROVED | Good API design, clear error states   |
-| Security Design | APPROVED | No high-risk threats, mitigations OK  |
-| CTO             | APPROVED | TDD specs present, ready to implement |
+|Agent|Verdict|Notes|
+|---|---|---|
+|Product Manager|APPROVED|Clear use cases, measurable benefits|
+|Architect|APPROVED|Clean architecture, follows patterns|
+|Designer|APPROVED|Good API design, clear error states|
+|Security Design|APPROVED|No high-risk threats, mitigations OK|
+|CTO|APPROVED|TDD specs present, ready to implement|
 
 ### Next Steps
 1. Create epic for this feature
@@ -137,7 +138,7 @@ Ready to proceed? [Yes / No]
 ```markdown
 ## Design Review Gate: NEEDS REVISION
 
-Some reviewers found issues that need to be addressed.
+Some reviewers found issues that need addressing.
 
 ### Blocking Issues
 [Agent-specific issues listed here]

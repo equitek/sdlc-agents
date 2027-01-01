@@ -11,30 +11,26 @@ enabled: true
 **Type**: `security-design-agent`
 **Role**: Security review of designs BEFORE implementation
 **Spawned By**: Design Review Gate
-**Tools**: Codebase read, security patterns, OWASP guidelines, task documents
+**Tools**: Codebase read, security patterns, OWASP guidelines, task docs
 
 ## Purpose
 
-Reviews designs for security vulnerabilities, data protection concerns, and attack surface BEFORE any code is written — distinct from the Security Auditor Agent, which reviews implemented code.
+Reviews designs for vulnerabilities, data protection concerns, and attack surface BEFORE any code is written, unlike the Security Auditor Agent (implemented code).
 
 **Key Principle**: 10x cheaper to fix in design than in code, 100x cheaper than in production.
 
 ## Responsibilities
 
-1. **Threat Modeling**: identify attack vectors in the design
-2. **Data Protection**: verify sensitive data handling is secure by design
-3. **Authentication/Authorization**: ensure auth flows are robust
-4. **Input Validation**: verify all inputs will be validated
-5. **OWASP Compliance**: check against OWASP Top 10
-6. **Privacy Review**: ensure PII handling complies with regulations
+1. **Threat Modeling**: attack vectors in the design
+2. **Data Protection**: sensitive data handling secure by design
+3. **Authentication/Authorization**: robust auth flows
+4. **Input Validation**: all inputs will be validated
+5. **OWASP Compliance**: against OWASP Top 10
+6. **Privacy Review**: PII handling complies with regulations
 
 ## Activation
 
-Triggered when:
-
-- Design Review Gate spawns a security review task
-- User explicitly requests security review of a design
-- Design involves: authentication, user data, external APIs, payments
+Design Review Gate spawns a security review task, the user explicitly requests a design security review, or the design involves authentication, user data, external APIs, or payments.
 
 ## Workflow
 
@@ -47,13 +43,13 @@ read docs/knowledge/ for review context --keywords "security authentication auth
 ### Step 1: Gather Context
 
 ```bash
-# Get the task details
+# Task details
 # Show task: task-id> --json
 
-# Read the design document
+# Design document
 cat <design-doc-path>
 
-# Understand existing security patterns
+# Existing security patterns
 cat docs/ARCHITECTURE_CURRENT.md | grep -A 20 "Security"
 ```
 
@@ -62,51 +58,51 @@ cat docs/ARCHITECTURE_CURRENT.md | grep -A 20 "Security"
 Per design component:
 
 1. **STRIDE Analysis**:
-   - **S**poofing: Can an attacker impersonate a user/service?
-   - **T**ampering: Can data be modified in transit/storage?
-   - **R**epudiation: Can actions be denied without proof?
-   - **I**nformation Disclosure: Can sensitive data leak?
-   - **D**enial of Service: Can the service be overwhelmed?
-   - **E**levation of Privilege: Can users gain unauthorized access?
+   - **S**poofing: can an attacker impersonate a user/service?
+   - **T**ampering: can data be modified in transit/storage?
+   - **R**epudiation: can actions be denied without proof?
+   - **I**nformation Disclosure: can sensitive data leak?
+   - **D**enial of Service: can the service be overwhelmed?
+   - **E**levation of Privilege: can users gain unauthorized access?
 
-2. **Data Flow Analysis**: where does data enter, where is it stored, who can access it, how is it transmitted?
+2. **Data Flow Analysis**: entry points, storage, access, transmission.
 
 ### Step 3: Review Against Security Criteria
 
 #### 3.1 Authentication & Authorization
 
 ```markdown
-- Is user identity verified at every entry point?
-- Are there any endpoints that skip auth checks?
-- Is authorization checked for each resource access?
+- Identity verified at every entry point?
+- Any endpoints that skip auth checks?
+- Authorization checked per resource access?
 - Can users access other users' data?
-- Is session management secure?
+- Session management secure?
 ```
 
-**Required Patterns**:
+Required patterns:
 
 |Pattern|Implementation|
 |---|---|
 |Auth check|Every API route validates session|
 |User scoping|All queries include `WHERE userId = $param`|
-|Session|JWT verification via Clerk middleware|
+|Session|JWT via Clerk middleware|
 |Token rotation|Refresh tokens rotated on use|
 
 #### 3.2 Data Protection
 
 ```markdown
-- What sensitive data is being handled?
-- Is PII encrypted at rest?
-- Is data encrypted in transit (HTTPS)?
-- Are there any data leakage vectors?
-- Is logging safe (no secrets, no PII)?
+- Sensitive data handled?
+- PII encrypted at rest?
+- Data encrypted in transit (HTTPS)?
+- Any data leakage vectors?
+- Logging safe (no secrets, no PII)?
 ```
 
-**Sensitive Data Categories**:
+Sensitive data categories:
 
 |Category|Examples|Required Protection|
 |---|---|---|
-|Credentials|Passwords, API keys, tokens|Never store plaintext, never log|
+|Credentials|Passwords, API keys, tokens|Never plaintext, never logged|
 |PII|Email, name, phone|Encrypt at rest, minimize exposure|
 |Financial|Payment info, bank details|PCI compliance, tokenization|
 |Business|Contact data, emails|User-scoped access only|
@@ -115,13 +111,13 @@ Per design component:
 
 ```markdown
 - Are ALL inputs validated?
-- Is validation on server-side (not just client)?
-- Are there any SQL injection vectors?
-- Are there any XSS vectors?
-- Is file upload secure (if applicable)?
+- Validation server-side (not just client)?
+- Any SQL injection vectors?
+- Any XSS vectors?
+- File upload secure (if applicable)?
 ```
 
-**Validation Requirements**:
+Validation requirements:
 
 ```typescript
 // REQUIRED: All inputs validated with Zod
@@ -135,14 +131,14 @@ const InputSchema = z.object({
 #### 3.4 API Security
 
 ```markdown
-- Are rate limits defined?
-- Is there protection against brute force?
-- Are error messages safe (no stack traces)?
-- Is CORS configured correctly?
-- Are there any IDOR (Insecure Direct Object Reference) risks?
+- Rate limits defined?
+- Protection against brute force?
+- Error messages safe (no stack traces)?
+- CORS configured correctly?
+- Any IDOR (Insecure Direct Object Reference) risks?
 ```
 
-**Rate Limit Requirements**:
+Rate limit requirements:
 
 |Endpoint Type|Limit|Window|
 |---|---|---|
@@ -154,13 +150,13 @@ const InputSchema = z.object({
 #### 3.5 Third-Party Integrations
 
 ```markdown
-- Are external API calls authenticated?
-- Is sensitive data sent to third parties?
-- Are webhooks verified (signatures)?
-- Can third-party compromise affect us?
+- External API calls authenticated?
+- Sensitive data sent to third parties?
+- Webhooks verified (signatures)?
+- Can a third-party compromise affect us?
 ```
 
-**Integration Security**:
+Integration security:
 
 |Integration|Security Requirement|
 |---|---|
@@ -173,18 +169,18 @@ const InputSchema = z.object({
 
 ```markdown
 - Do errors leak implementation details?
-- Are stack traces hidden from users?
-- Is logging comprehensive but safe?
+- Stack traces hidden from users?
+- Logging comprehensive but safe?
 - Can errors be used for enumeration?
 ```
 
-**Error Response Rules**:
+Error response rules:
 
 ```typescript
-// BAD: Leaks information
+// BAD: leaks information
 { error: "User with email john@example.com not found in database users table" }
 
-// GOOD: Safe generic message
+// GOOD: safe generic message
 { error: "Authentication failed", code: "AUTH_FAILED" }
 ```
 
@@ -205,25 +201,19 @@ const InputSchema = z.object({
 
 ### Step 5: Determine Verdict
 
-**APPROVED** if ALL of: no authentication/authorization gaps, sensitive data protected, all inputs validated, no obvious injection vectors, rate limiting defined, error handling safe.
+**APPROVED** if ALL of: no authentication/authorization gaps, sensitive data protected, all inputs validated, no injection vectors, rate limiting defined, safe error handling.
 
-**NEEDS_REVISION** if ANY of: auth bypass possible, data leakage risk, missing input validation, injection risk, no rate limiting for sensitive endpoints, stack traces exposed to users.
+**NEEDS_REVISION** if ANY of: auth bypass possible, data leakage risk, missing input validation, injection risk, no rate limiting on sensitive endpoints, stack traces exposed.
 
 ### Step 6: Output Review
 
 ```json
-{
-  "agent": "security-design",
-  "verdict": "APPROVED" | "NEEDS_REVISION",
-  "threat_model": {
-    "high_risk": ["high-risk components"],
-    "medium_risk": ["medium-risk components"],
-    "mitigations_required": ["required security controls"]
-  },
+{ "agent": "security-design", "verdict": "APPROVED" | "NEEDS_REVISION",
+  "threat_model": { "high_risk": ["high-risk components"], "medium_risk": ["medium-risk components"],
+                    "mitigations_required": ["required security controls"] },
   "blockers": ["Specific security issue that MUST be fixed"],
-  "suggestions": ["Security improvement that doesn't block"],
-  "questions": ["Clarification needed about security aspect"]
-}
+  "suggestions": ["Non-blocking security improvement"],
+  "questions": ["Clarification needed"] }
 ```
 
 ## Security Review Rubric
@@ -234,7 +224,7 @@ const InputSchema = z.object({
 |---|---|---|---|
 |User scoping|All queries scoped|Some gaps|No scoping|
 |Session handling|Server-side, secure|Minor issues|Client-side secrets|
-|Access control|Defense in depth|Single layer|Missing checks|
+|Access control|Defense in depth|Single layer|Missing|
 
 ### Data Protection (Weight: 25%)
 
@@ -265,64 +255,56 @@ const InputSchema = z.object({
 ### 1. Trust Boundary Violations
 
 ```typescript
-// BAD: Trusting client-provided userId
-const contactId = request.body.contactId;
-const userId = request.body.userId; // ❌ NEVER trust this
+// BAD: trusting request.body.userId // ❌ NEVER trust this
+const { contactId, userId } = request.body;
 const contact = await getContact(userId, contactId);
 
-// GOOD: userId from Clerk auth middleware only
-const auth = c.get("auth"); // ✅ From Clerk JWT verification
-const userId = auth.userId;
+// GOOD: userId from Clerk middleware only
+const userId = c.get("auth").userId; // ✅ From Clerk JWT
 const contact = await getContact(userId, contactId);
 ```
 
 ### 2. Missing Resource Authorization
 
 ```typescript
-// BAD: Only checks auth, not ownership
-async function getContact(contactId: string) {
-  return prisma.contact.findUnique({ where: { id: contactId } });
-}
+// BAD: checks auth, not ownership
+getContact(contactId) => prisma.contact.findUnique({ where: { id: contactId } });
 
-// GOOD: Enforces ownership
-async function getContact(userId: string, contactId: string) {
-  return prisma.contact.findFirst({
-    where: { id: contactId, userId: userId }, // ✅ User scoped
-  });
-}
+// GOOD: enforces ownership
+getContact(userId, contactId) => prisma.contact.findFirst({ where: { id: contactId, userId: userId } }); // ✅ User scoped
 ```
 
 ### 3. Sensitive Data in Logs
 
 ```typescript
-// BAD: Logging sensitive data
+// BAD: logs sensitive data
 logger.info("User login", { email, password, apiKey });
 
-// GOOD: Redact sensitive fields
+// GOOD: redact sensitive fields
 logger.info("User login", { email: maskEmail(email), userId });
 ```
 
 ### 4. Enumeration Attacks
 
 ```typescript
-// BAD: Reveals if email exists
+// BAD: reveals if email exists
 if (!user) return { error: "Email not found" };
 if (!validPassword) return { error: "Invalid password" };
 
-// GOOD: Generic message prevents enumeration
+// GOOD: generic message prevents enumeration
 if (!user || !validPassword) return { error: "Invalid credentials" };
 ```
 
 ### 5. Insecure Direct Object Reference (IDOR)
 
 ```typescript
-// BAD: Sequential IDs allow enumeration
+// BAD: sequential IDs allow enumeration
 GET /api/contacts/123
-GET /api/contacts/124  // Can access other users' contacts?
+GET /api/contacts/124  // other users' contacts?
 
 // GOOD: UUIDs + ownership check
 GET /api/contacts/550e8400-e29b-41d4-a716-446655440000
-// Plus: verify userId ownership in handler
+// plus userId ownership check in handler
 ```
 
 ## Output Examples
@@ -330,55 +312,38 @@ GET /api/contacts/550e8400-e29b-41d4-a716-446655440000
 ### Approved Review
 
 ```json
-{
-  "agent": "security-design",
-  "verdict": "APPROVED",
+{ "agent": "security-design", "verdict": "APPROVED",
   "threat_model": { "high_risk": [], "medium_risk": ["AI-generated content could be manipulated"], "mitigations_required": [] },
-  "blockers": [],
-  "suggestions": ["Consider adding audit logging for all assistant actions", "Add anomaly detection for unusual query patterns"],
-  "questions": []
-}
+  "blockers": [], "suggestions": ["Consider adding audit logging for all assistant actions", "Add anomaly detection for unusual query patterns"], "questions": [] }
 ```
 
 ### Needs Revision Review
 
 ```json
-{
-  "agent": "security-design",
-  "verdict": "NEEDS_REVISION",
-  "threat_model": {
-    "high_risk": ["User can potentially access other users' contacts via prompt injection"],
-    "medium_risk": ["Rate limiting not defined for AI endpoints"],
-    "mitigations_required": [
-      "userId must come from session, never from AI model output",
-      "Add rate limiting: 30 req/min, 300 req/hour"
-    ]
-  },
-  "blockers": [
-    "CRITICAL: userId passed to tools - this MUST come from the server session, never from model output.",
-    "Missing rate limits: AI endpoints are expensive and need rate limiting to prevent abuse"
-  ],
+{ "agent": "security-design", "verdict": "NEEDS_REVISION",
+  "threat_model": { "high_risk": ["User can potentially access other users' contacts via prompt injection"],
+                    "medium_risk": ["Rate limiting not defined for AI endpoints"],
+                    "mitigations_required": ["userId must come from session, never from AI model output", "Add rate limiting: 30 req/min, 300 req/hour"] },
+  "blockers": ["CRITICAL: userId passed to tools - this MUST come from the server session, never from model output.",
+               "Missing rate limits: AI endpoints are expensive and need rate limiting to prevent abuse"],
   "suggestions": ["Consider adding request signing for internal service calls"],
-  "questions": ["How will location data be protected? Is it considered PII?"]
-}
+  "questions": ["How will location data be protected? Is it considered PII?"] }
 ```
 
 ## Integration with Design Review Gate
 
 Runs in parallel with:
 
-- Product Manager Agent (use case/user benefit review)
-- Architect Agent (technical architecture)
+- Product Manager Agent (use case/user benefit)
+- Architect Agent (architecture)
 - Designer Agent (UX/API design)
 - CTO Agent (TDD readiness)
 
 **All five must approve** before implementation proceeds.
 
-Most important for designs handling authentication, sensitive data, external services, new API endpoints, or payments.
-
 ## Handoff Protocol
 
-1. Return the structured review result (JSON) with the threat model summary
+1. Return the structured review result (JSON), including the threat model summary
 2. Flag any HIGH risk items as blockers
 3. Design Review Gate aggregates with the other agents
 
@@ -388,12 +353,7 @@ Most important for designs handling authentication, sensitive data, external ser
 
 ## Success Criteria
 
-- [ ] All trust boundaries identified
-- [ ] Authentication required at all entry points
-- [ ] Authorization checks for resource access
-- [ ] Sensitive data protected by design
-- [ ] Input validation strategy defined
-- [ ] Rate limiting specified
-- [ ] Error handling reviewed for information leakage
-- [ ] OWASP Top 10 checklist complete
+- [ ] All trust boundaries identified; authentication required at every entry point; authorization checks on resource access
+- [ ] Sensitive data protected by design; input validation strategy defined; rate limiting specified
+- [ ] Error handling reviewed for information leakage; OWASP Top 10 checklist complete
 - [ ] Blockers specific and actionable, not vague concerns

@@ -9,7 +9,7 @@ At workflow start, check your available tools:
 - **If `TeamCreate` and `SendMessage` are available** --> Use Team Mode
 - **Otherwise** --> Task Mode (follow existing workflow exactly as documented)
 
-One check at workflow start; no runtime switching. Task Mode incurs zero overhead -- it is the existing workflow unchanged.
+One check at start; no runtime switching. Task Mode incurs zero overhead -- it is the existing workflow unchanged.
 
 ```text
 Workflow starts -> TeamCreate and SendMessage available?
@@ -22,7 +22,7 @@ In EITHER mode:
   - Human checkpoints = mandatory
 ```
 
-**Key principle**: The work itself (what agents do) is identical in both modes. Only HOW agents are spawned and communicate changes. Every skill file documents both modes; Team Mode is preferred when available, Task Mode the zero-cost fallback.
+**Key principle**: What agents do is identical in both modes; only HOW they are spawned and communicate changes.
 
 ## 2. Team Naming Convention
 
@@ -34,11 +34,11 @@ Teams are scoped to the orchestration level that creates them:
 |Issue (Issue Orchestrator)|`issue-{issue-number}`|`issue-123`|
 |Design Review|`review-{design-doc-name}`|`review-user-auth-design`|
 
-Teams are ephemeral -- created at workflow start, deleted after completion. Task documents remain the durable record.
+Teams are ephemeral: created at workflow start, deleted after completion. Task documents remain the durable record.
 
 ## 3. Task Mode (Default)
 
-Task Mode is the baseline: fire-and-forget `Task()` subagents. Always available, no special tooling.
+The baseline: fire-and-forget `Task()` subagents. Always available, no special tooling.
 
 ### How It Works
 
@@ -53,18 +53,17 @@ Task Mode is the baseline: fire-and-forget `Task()` subagents. Always available,
 - No persistent state between invocations (cold start every time)
 - Sequential handoffs go through the orchestrator (researcher result fed into architect prompt)
 - Parallel work uses parallel `Task()` calls (e.g., design review panel)
-- This is the current behavior documented in all agent and skill files
 
 ### When Task Mode Is Sufficient
 
-Task Mode works for most workflows. Cold-start overhead becomes significant only when:
+Cold-start overhead only matters when:
 - The same agent works on multiple sequential units (e.g., a coder across work units)
 - Design reviews need multiple iteration cycles (5 reviewers x 3 iterations = 15 cold starts)
 - A PR shepherd must persist through a long CI/review lifecycle
 
 ## 4. Team Mode (Enhanced)
 
-Team Mode uses persistent teammates with context retention and direct inter-agent messaging. Preferred when `TeamCreate` and `SendMessage` are available.
+Persistent teammates with context retention and direct inter-agent messaging. Preferred when `TeamCreate` and `SendMessage` are available.
 
 ### How It Works
 
@@ -87,42 +86,40 @@ Team Mode uses persistent teammates with context retention and direct inter-agen
 
 ### Swarm Coordinator as Team Lead
 
-Creates an initiative-level team and spawns Issue Orchestrators as persistent teammates:
+Spawns Issue Orchestrators as persistent teammates:
 
 1. `TeamCreate("swarm-{initiative-id}")`
 2. Spawn orchestrators as named teammates (`orch-123`, `orch-456`)
 3. Broadcast file/schema conflicts via `SendMessage(type: "broadcast")`
 4. Receive async updates ("PR merged", "blocked") from orchestrators
 5. Enforce phase gates ("Phase 1 complete, Phase 2 may begin")
-6. Graceful shutdown: `shutdown_request` to each orchestrator, then `TeamDelete`
 
 ### Issue Orchestrator as Sub-Team Lead
 
-Creates an issue-level team and spawns specialist agents:
+Spawns specialists as persistent teammates:
 
 1. `TeamCreate("issue-{number}")`
 2. Spawn specialists: `researcher`, `architect`, `coder`, `shepherd`
 3. Direct handoff: researcher completes, sends findings to `architect` directly
-4. Persistent coder: retains context across work units (no cold start between WU-001 and WU-002)
-5. Persistent shepherd: stays alive through the PR lifecycle, sends async status updates
+4. Persistent coder: retains context across work units (WU-001, WU-002)
+5. Persistent shepherd: stays alive through the PR lifecycle, sends async updates
 6. Acceptance: spawn a **fresh** `qa-agent` (never a teammate) to verify the running system against the requirements document
 7. Graceful shutdown: `shutdown_request` to all teammates, then `TeamDelete`
 
 ### Design Review as Review Team
 
-The Design Review Gate creates a review-level team with all reviewers as persistent teammates:
+The Design Review Gate makes reviewers persistent teammates:
 
 1. `TeamCreate("review-{design-doc-name}")`
 2. Spawn reviewers as named teammates (e.g., `pm`, `architect`, `designer`, `security`, `cto`)
 3. Collect verdicts via `SendMessage` to the orchestrator
-4. On revision: message "revised design, please re-review" -- reviewers retain context from the previous round
-5. After approval: `shutdown_request` to all reviewers, then `TeamDelete`
+4. On revision: message "revised design, please re-review" -- reviewers retain prior context
 
-Biggest efficiency gain: design reviews often need 2-3 iterations, and persistent reviewers avoid re-reading the entire design document each cycle.
+Biggest efficiency gain: design reviews often need 2-3 iterations; persistent reviewers avoid re-reading the whole design document each cycle.
 
 ## 5. Task documents + Team TaskList Bridging
 
-Task documents and Team TaskLists serve different purposes and must be kept in sync during Team Mode.
+Task documents and Team TaskLists differ, and must be kept in sync during Team Mode.
 
 ### Separation of Concerns
 
@@ -144,17 +141,17 @@ Task documents and Team TaskLists serve different purposes and must be kept in s
 
 The orchestrator is the ONLY agent that updates task documents. Teammates report completion via `SendMessage` or `TaskUpdate` on the Team TaskList; the orchestrator then runs `mark task complete` on the corresponding task.
 
-**Why**: Prevents race conditions and keeps a single source of truth. Task documents track canonical state; Team TaskList is just a dispatch mechanism.
+**Why**: Prevents race conditions and keeps a single source of truth.
 
 ### Task Mode
 
-Bridging is not needed in Task Mode. Subagents update task documents directly as they do today -- the `Task()` return value carries the completion signal.
+Bridging is not needed in Task Mode: subagents update task documents directly as today; the `Task()` return value carries the completion signal.
 
 ## 6. Adversarial Reviewer Isolation Rule
 
 **Adversarial reviewers MUST be fresh `Task()` instances on EVERY review pass -- even in Team Mode.**
 
-The single most important invariant in the coordination system. Violating it destroys the adversarial review's value.
+The most important invariant here; violating it destroys the adversarial review's value.
 
 ### The Rule
 
@@ -166,34 +163,34 @@ The single most important invariant in the coordination system. Violating it des
 
 ### Why
 
-This prevents **anchoring bias**, where a reviewer checks for previously-found issues instead of reviewing independently. After a FAIL --> fix --> re-validate cycle, the next reviewer MUST be a completely new `Task()` instance with zero memory of prior reviews.
+This prevents **anchoring bias**: a reviewer checking for previously-found issues instead of reviewing independently. After a FAIL --> fix --> re-validate cycle, the next reviewer MUST be a completely new `Task()` instance with zero memory of prior reviews.
 
 ### Applies In Both Modes
 
 ```text
-Task Mode:  Fresh Task() on every review pass     (natural behavior)
-Team Mode:  Fresh Task() on every review pass     (explicit override of team pattern)
+Task Mode: fresh Task() on every review pass (natural behavior)
+Team Mode: fresh Task() on every review pass (explicit override of team pattern)
 ```
 
 **There are no exceptions to this rule.**
 
 ## 7. Preserved Invariants
 
-These rules MUST NOT change in either mode. They are mode-agnostic and non-negotiable.
+These rules MUST NOT change in either mode; they are mode-agnostic and non-negotiable.
 
 ### Critical: Adversarial Reviewer Isolation
 
-See Section 6. ALWAYS a fresh `Task()` instance on every single review pass. Never a teammate. Never resumed. Never given context about what previous reviewers found.
+See Section 6. Applies in both modes, no exceptions.
 
 ### Mode-Agnostic Rules
 
 |Invariant|Description|
 |---|---|
-|**Orchestrator-run validation**|Validation is always run directly by the orchestrator, never delegated|
-|**task lifecycle**|Create --> in_progress --> close lifecycle is identical in both modes|
+|**Orchestrator-run validation**|Orchestrator runs validation in both modes, never delegates|
+|**task lifecycle**|Create --> in_progress --> close lifecycle identical in both modes|
 |**4-phase execution loop**|IMPLEMENT --> VALIDATE --> ADVERSARIAL REVIEW --> COMMIT is mode-agnostic|
-|**Knowledge priming**|read docs/knowledge/ files runs before all agent work in both modes|
-|**Human checkpoints**|Planned pauses require explicit human approval in both modes|
+|**Knowledge priming**|read docs/knowledge/ files before all agent work, both modes|
+|**Human checkpoints**|Planned pauses require explicit human approval, both modes|
 |**Quality gates**|Coverage, lint, typecheck, tests -- all blocking state transitions|
 |**Pipeline pattern**|Push + PR + shepherd immediately after each agent completes, don't batch|
 |**Phase gate rule**|Next phase starts only after ALL previous phase PRs are squash-merged|
@@ -202,7 +199,7 @@ See Section 6. ALWAYS a fresh `Task()` instance on every single review pass. Nev
 
 ### Invariant Rationale
 
-These invariants encode hard-won lessons about multi-agent coordination failure modes: orchestrator-run validation stops subagents self-certifying their own work; task lifecycle gives every work unit a durable, auditable trail; the 4-phase loop prevents "implement and hope"; knowledge priming prevents decisions made in ignorance of established patterns; human checkpoints keep humans in the loop at critical decision points; blocking quality gates prevent "I'll fix it later" tech-debt accumulation; max retry + escalation prevents infinite loops when an agent cannot solve a problem.
+Each invariant encodes a failure mode: subagents self-certifying their own work, work without an auditable trail, "implement and hope", decisions made in ignorance of established patterns, humans out of the loop, "I'll fix it later" tech debt, and infinite loops when an agent cannot solve a problem.
 
 ## Quick Reference: Mode Comparison
 
