@@ -411,6 +411,21 @@ This is especially important when:
 - The fix could have side effects that need to be verified
 - Multiple plausible explanations exist for the observed behavior
 
+### A reported observation outranks a static read
+
+When a user reports behaviour they actually saw — a screenshot, a run, the
+product on their device — and the code reads as though it cannot happen, **the
+code reading is what's suspect.** "The code looks correct" is a hypothesis, not
+a finding. Find why the two disagree: a stale build, a second code path, layout
+math that does not do what it reads as, an environment difference. Do not
+declare the report wrong.
+
+And **"already fixed" is not a verdict you can reach by reading the source.** It
+needs an artifact: a test that asserts the property and was observed to fail
+first, a screenshot, or a run. A test *named* for the property is not the test —
+check what it asserts. If you cannot produce one, say "I can't verify this" and
+leave it open rather than closing it.
+
 ---
 
 ## File Organization

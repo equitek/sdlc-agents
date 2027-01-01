@@ -147,4 +147,16 @@ orchestration pipeline is followed regardless of which skill initiated the work.
   debug/logging statements or diagnostic tests first to confirm your
   understanding of the actual problem before writing the implementation. Do not
   implement based on assumptions — instrument, observe, then fix.
+- **A reported observation outranks a static read**: A user's on-device
+  observation is evidence. When a user reports behaviour they saw — on device, in
+  the running product, in production — and the code reads as though it cannot
+  happen, **the code reading is what's suspect.** "The code looks correct" is a
+  hypothesis, not a finding. Find the disagreement (a stale build, a second code
+  path, layout math, an environment difference) rather than declaring the report
+  wrong.
+- **"Already fixed" needs a rendered artifact**: A verdict of "no defect" or
+  "already fixed on main" requires evidence from outside the source — a test that
+  asserts the property and was observed to fail first, a screenshot, or a run. A
+  test *named* for the property is not the test. If you cannot produce one, say
+  "I can't verify this" — do not close the item.
 

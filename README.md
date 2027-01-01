@@ -184,6 +184,13 @@ requirements, not implementation preferences:
 - **Humans write the rules; agents write the code.** Issues, design docs, and
   human-facing prose are authored by people. This repo is the exception that
   proves it: it is written in the imperative because it is the ruleset.
+- **A reported observation outranks a static read.** A user who saw the
+  behaviour happen has evidence; code that reads as though it cannot happen is a
+  hypothesis. When they disagree, the reading is what's suspect.
+- **"Already fixed" needs a rendered artifact.** A test that asserts the property
+  and was seen to fail first, a screenshot, or a run. A test *named* for the
+  property is not that test, and a static read is not that artifact. Without one,
+  the answer is "I can't verify this" — not a closed item.
 
 ## Status
 

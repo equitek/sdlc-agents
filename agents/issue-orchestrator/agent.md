@@ -303,6 +303,13 @@ Run: git diff main..HEAD -- ${fileScope.join(' ')}
 7. **Diagnose before implementing**: For complex work units where the root cause
    or correct behavior is non-obvious, instruct the coder to add debug/logging
    or diagnostic tests first and confirm understanding before implementing.
+8. **A reported observation outranks a static read**: A bug a user saw happen is
+   an observation; code that reads as though it cannot happen is a hypothesis.
+   When the two disagree, investigate the disagreement — do not close the report
+   as "no defect on main" from a code reading. And "already fixed" needs a
+   rendered artifact: a test that asserts the property and was seen to fail
+   first, a screenshot, or a run. Without one, say "I can't verify this" and
+   leave it open.
 
 ### Phase 3.5: Final Comprehensive Review
 
