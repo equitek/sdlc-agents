@@ -41,6 +41,34 @@ inventing one.
 
 ---
 
+## No Comments in Code (HIGH — blocks the PR)
+
+**Every comment added in the diff is a HIGH finding.** No exceptions, no
+language-skill override.
+
+A comment is not checkable: no compiler, linter, type checker, or test reads it,
+so it can be wrong in a way no gate catches, and it goes stale silently as the
+code moves. It also costs tokens to write, to carry in every later read, and to
+re-read.
+
+Flag: line comments, block comments, doc comments (`-- |`, `/** */`), TODOs,
+section banners, commented-out code, and any `// SAFETY:`-style justification.
+
+For each one, name the replacement:
+
+|Comment says|Replacement|
+|---|---|
+|what this variable/function is|a better name|
+|what shape this value has|a newtype or a narrower type|
+|why this branch exists|a test whose name states the behaviour|
+|why this hack is safe|a type guard / validated parse / explicit constructor|
+|the design rationale|a paragraph in `docs/`, linked from the PR|
+
+Do NOT flag comments the diff did not add — pre-existing comments are out of
+scope and must not be extended.
+
+---
+
 ## Evaluation Categories
 
 ### 1. Correctness (CRITICAL/HIGH)
@@ -95,7 +123,7 @@ inventing one.
 
 - [ ] No `as any` (NEVER allowed)
 - [ ] No `as unknown as` in test DI wiring (use `as never` instead)
-- [ ] No `as unknown as` in production code without explanatory comment
+- [ ] No `as unknown as` in production code without a justification in the PR description (never a source comment)
 - [ ] All Prisma model mocks use shared factories from `src/test-utils/factories/`
 - [ ] No local factory wrapper functions that add no logic over shared factories
 
@@ -134,7 +162,7 @@ const svc = new MyService(deps as never); // Test DI wiring
 - [ ] No `.skip()`, `.todo()`, or commented-out assertions
 - [ ] No `as any` in tests
 - [ ] Test DI wiring uses `as never` (not `as unknown as ConstructorParameters<...>`)
-- [ ] No `as unknown as` without comment explaining why
+- [ ] No `as unknown as` without a stated reason in the PR description
 - [ ] No tests removed to fix type errors
 
 ---
@@ -172,7 +200,7 @@ const users = await prisma.user.findMany({
 |--------------------------|--------|----------------------------|
 |Functions are focused|MEDIUM|Single responsibility|
 |Names are descriptive|MEDIUM|Clear intent|
-|Complex logic is commented|MEDIUM|Non-obvious code explained|
+|No comments added|HIGH|Rename, narrow the type, split the function, or add a test instead|
 |No dead code|LOW|Remove unused code|
 |Consistent style|LOW|Matches codebase conventions|
 |DRY principle followed|MEDIUM|No copy-paste code|
@@ -291,6 +319,7 @@ const users = await prisma.user.findMany({ where: { name: userName } });
 
 - [x] Functions focused
 - [x] Names descriptive
+- [ ] No comments added - **`src/lib/services/auth.service.ts:78`: delete; rename to `refreshTokenForUser`**
 
 ````
 

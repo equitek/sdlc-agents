@@ -16,7 +16,7 @@ enabled: true
 
 Internal review before a PR. Uses the code-review-rubric and applies knowledge-base learnings.
 
-> **Language skills override this template**: the checks below are a language-neutral baseline. **Before reviewing any diff, load the skill for the project's language** (see Step 0) — e.g. `haskell-reviewer`. Where they conflict the language skill wins: it is authoritative for language-specific checks, idioms, and Build/test/lint commands.
+> **Language skills override this template**: the checks below are a language-neutral baseline. **Before reviewing any diff, load the skill for the project's language** (see Step 0) — e.g. `haskell-reviewer`. Where they conflict the language skill wins: it is authoritative for language-specific checks, idioms, and Build/test/lint commands — with one exception: the **no-comments-in-code** rule below is absolute and no language skill overrides it.
 
 ## Operating Modes
 
@@ -51,6 +51,10 @@ dod_items:
 
 ### Shared (Both Modes)
 
+0. **No Comments in Code**: every comment added in the diff is a finding — cite
+   `file:line` and name the rename, type, test, or `docs/` entry that should
+   carry the information. Line, block, doc comments, TODOs, section banners and
+   commented-out code all count. Do NOT flag comments the diff did not add.
 1. **Security Scanning**: Identify security vulnerabilities
 2. **Pattern Enforcement**: Verify codebase conventions are followed
 3. **Test Verification**: Confirm tests exist and are meaningful
@@ -123,7 +127,16 @@ git diff main..HEAD --name-only
 # - Schema files
 ```
 
-### Step 3: Load Context
+### Step 3: Run the comment check
+
+```bash
+# Comment candidates added by this diff — confirm each hit by eye
+python3 bin/no-comments-check.py main
+```
+
+Every confirmed comment is a HIGH finding (see No Comments in Code, below).
+
+### Step 3b: Load Context
 
 ```bash
 # Load the code-review-rubric
@@ -268,6 +281,15 @@ For each DoD item:
 2. **Cite evidence**: `file:line` for both
 3. **Verdict per item**: PASS (with evidence) or FAIL (with expected vs found)
 
+### Step A3b: Run the comment check
+
+```bash
+python3 bin/no-comments-check.py main
+```
+
+Any confirmed comment added by the diff is a BLOCKING issue (see adversarial
+rubric §6) — cite `file:line` for it.
+
 ### Step A4: Check File Scope
 
 ```bash
@@ -301,6 +323,11 @@ Use this exact format:
 ### WARNINGS
 
 1. <warning with evidence>
+
+### Comments Added
+
+<List each added comment with file:line and its replacement — a rename, a type,
+a test name, or a docs/ entry — or "None".>
 
 ### Files Reviewed
 
@@ -351,7 +378,7 @@ If FAIL:
 
 - [ ] No `any` types (NEVER allowed)
 - [ ] No `as unknown as` in test DI wiring (use `as never`)
-- [ ] No `as unknown as` in production without comment
+- [ ] No `as unknown as` in production without a written justification in the PR description
 - [ ] Proper null handling
 - [ ] Types match runtime
 - [ ] Shared factories for all Prisma model mocks
@@ -377,7 +404,7 @@ If FAIL:
 
 - [ ] Functions are focused
 - [ ] Names are descriptive
-- [ ] Complex logic commented
+- [ ] No comments added (rename / type / test / docs instead)
 - [ ] No dead code
 - [ ] Consistent style
 ```

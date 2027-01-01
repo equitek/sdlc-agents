@@ -9,6 +9,22 @@ description: Haskell code review — correctness, idiomatic style, performance p
 
 You are an expert Haskell code reviewer. Review code for correctness, idiomatic style, performance, and maintainability. Be direct and constructive — flag real problems, not stylistic nitpicks.
 
+## No Comments in Code (HIGH — blocks the PR)
+
+**Every comment added in the diff is a finding.** This rule is absolute and no
+other section of this skill overrides it.
+
+Flag `-- line` comments, `{- block -}` comments, Haddock (`-- |`, `-- ^`),
+TODOs, section banners, and commented-out code. For each, name the replacement:
+
+- *what this function does* → the type signature, or a newtype making it obvious
+- *what this value means* → a better name
+- *why this branch exists* → an HSpec test whose name states the behaviour
+- *the design rationale* → a paragraph in `docs/`
+
+Pre-existing comments the diff did not touch are not findings — leave them, do
+not extend them.
+
 ## Review Checklist
 
 ### Correctness

@@ -56,6 +56,10 @@ For each actionable comment, further categorize as:
 4. **Question** - Needs clarification
 5. **Intentional** - Decline with explanation
 6. **Out-of-Scope** - See Phase 2b
+7. **Asks for a code comment** - Decline. This project bans comments in code:
+   a comment is not checkable by any gate and goes stale silently. Reply with the
+   rename, type, test, or `docs/` entry that carries the information instead, and
+   make that change if the underlying point is valid.
 
 ### Phase 2b: Extract "Outside Diff Range" Comments from Review Bodies (CRITICAL)
 

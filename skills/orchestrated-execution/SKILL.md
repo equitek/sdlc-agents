@@ -198,6 +198,10 @@ ${projectContext}
 - NEVER use git push --force
 - NEVER suppress linter/type errors with eslint-disable, @ts-ignore, or as any
 - NEVER skip tests or claim "tests pass" without actually running them
+- NEVER write a comment in code — no line comment, block comment, doc comment
+  (`-- |`, `/** */`), TODO, section banner, or commented-out code. Make the code
+  say it (rename, newtype, narrower type, smaller function) or write a test
+  whose name states the behaviour. Prose goes in `docs/`.
 ```
 
 **Phase 1 output:** List of changed files and new tests.
@@ -230,6 +234,11 @@ fi
 git diff --name-only | while read file; do
   echo "$file" # Check each file is within the work unit's declared scope
 done
+
+# 6. No comments in code (BLOCKING — see agents.md)
+# Candidate finder: confirm each hit, then require the comment be deleted and
+# the information carried by a name, a type, a test name, or a docs/ entry.
+python3 bin/no-comments-check.py main
 ```
 
 **Phase 2 outcomes:**
@@ -237,6 +246,8 @@ done
 - **All gates pass** → Phase 3
 - **Any gate fails** → Phase 1 (coding subagent fixes it)
 - **File scope violated** → Phase 1 (subagent reverts out-of-scope changes)
+- **A comment was added** → Phase 1 (it is deleted and the information moved to a
+  name, a type, a test name, or `docs/`)
 
 ### Phase 3: ADVERSARIAL REVIEW
 
@@ -281,6 +292,12 @@ Run: git diff main..HEAD -- ${fileScope.join(' ')}
 - Any single BLOCKING issue means overall FAIL.
 - You have NO context from previous reviews. Judge fresh.
 - Do NOT suggest improvements. Only report PASS or FAIL with evidence.
+- NEVER write a comment in code — no line comment, block comment, doc comment
+  (`-- |`, `/** */`), TODO, section banner, or commented-out code. Make the code
+  say it (rename, newtype, narrower type, smaller function) or write a test
+  whose name states the behaviour. Prose goes in `docs/`.
+  Any comment in the diff is BLOCKING — cite `file:line` and name the rename,
+  type, test, or `docs/` entry that should carry the information.
 ```
 
 **Phase 3 outcomes:**

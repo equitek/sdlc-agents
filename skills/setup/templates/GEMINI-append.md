@@ -54,3 +54,7 @@ thresholds, and spec-driven development.
   skills must check it.
 - **Subagents** -> NEVER use `--no-verify`, NEVER `git push --force` without
   approval, NEVER self-certify, ALWAYS follow TDD, STAY within file scope
+- **No comments in code** -> never write a line, block, or doc comment, TODO, or
+  section banner. A comment is not checkable by any gate and goes stale silently.
+  Rename, narrow the type, split the function, or write a test that states the
+  behaviour; prose goes in `docs/`. Reviewers flag every comment added in a diff.

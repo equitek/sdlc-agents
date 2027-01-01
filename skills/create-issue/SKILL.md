@@ -153,7 +153,7 @@ it("should handle [error case]", async () => {
 - [ ] Zero TypeScript errors (`pnpm typecheck`)
 - [ ] Zero lint warnings (`pnpm lint`)
 - [ ] All tests pass (`pnpm test --run`)
-- [ ] **JSDoc documentation** on all new/modified services
+- [ ] **No comments in the code** — no line, block, doc, or JSDoc comments; name things and test behaviour instead
 - [ ] **`docs/SERVICE_INVENTORY.md`** updated (if new/modified service)
 - [ ] **Mock factories** added/updated (if new service)
 - [ ] PR created, all CI checks pass, PR approved and merged
@@ -192,7 +192,7 @@ it("should handle [error case]", async () => {
 
 1. Branch from main: `git checkout -b feat/[short-name]`
 2. Follow the TDD cycles exactly as specified
-3. **Add JSDoc documentation** to all new/modified services
+3. **Write NO comments** — not line, block, or doc comments. If a sentence feels needed, rename, narrow the type, or cover it with a test
 4. Validate locally: `pnpm lint && pnpm typecheck && pnpm test --run`
 5. **Update service inventory** (if new service)
 6. Create the PR with `/create-pr`

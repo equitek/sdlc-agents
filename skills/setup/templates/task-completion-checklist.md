@@ -14,6 +14,15 @@ schema changes:
 Escalate to the full checklist for new services, API endpoints, schema changes,
 complex UI components, or multi-file refactoring.
 
+## No Comments in Code
+
+- [ ] The diff adds **no** comments — no line comment, block comment, doc
+      comment, TODO, section banner, or commented-out code
+- [ ] No pre-existing comment was extended or rewritten
+- [ ] Where a comment felt needed: renamed, narrowed the type, split the
+      function, or added a test whose name states the behaviour instead
+- [ ] Rationale that must be written down went into `docs/`, not the source
+
 ## Pre-Work Checklist (Before Writing Code)
 
 Before creating any new service, hook, component, factory, or API route:

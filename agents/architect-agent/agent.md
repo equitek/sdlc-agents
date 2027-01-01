@@ -21,7 +21,7 @@ Implementation plans following codebase architecture and patterns.
 
 1. **Research**: existing patterns and architecture
 2. **Design**: plan following conventions
-3. **Documentation**: plan for CTO review
+3. **Documentation**: plan for CTO review — rationale lives in the plan and `docs/`, never in source comments (plans must not call for comments; a work unit that needs explaining gets a rename, a type, or a test)
 4. **Pattern Selection**: choose design patterns
 5. **Risk Identification**: technical risks and dependencies
 

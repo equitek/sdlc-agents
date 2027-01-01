@@ -74,6 +74,32 @@ agents cite live in `rubrics/`; the coordination protocol is
   verified substitute — never at gate time, never for a solvable blocker.
 - **Coverage Gate**: reads `.coverage-thresholds.json`, runs the enforcement
   command — BLOCKING before PR creation.
+
+## No Comments in Code (MANDATORY)
+
+**Never write a comment in code.** No line comment, no block comment, no doc
+comment (`-- |`, `/** */`), no TODO, no section banner, no commented-out code.
+This binds every agent that writes or reviews code.
+
+Why: a comment is **not checkable**. No compiler, type checker, linter, or test
+reads it, so it can be wrong in a way no gate catches — and it goes stale in
+silence as the code around it moves. It also costs tokens three times: to write
+it, to carry it in every later read of the file, and to re-read it. Whatever a
+comment would say belongs somewhere that is verified or reviewed.
+
+- **Make the code say it** — rename the binding, add a newtype, narrow the type,
+  split the function, or write a test whose name states the behaviour.
+- **A hack that needs explaining needs replacing** — a type guard, a validated
+  parse, an explicit constructor; not a `// SAFETY:` note.
+- **Prose goes in `docs/`** — rationale, invariants, tradeoffs, module overviews.
+  `docs/` is reviewed, versioned, and loaded by knowledge priming.
+- **Existing comments you did not write**: leave them. Never add, never extend.
+- **Reviewing agents**: every comment added in the diff is a finding. Cite
+  `file:line` and name the rename, type, test, or doc that should carry it.
+
+Language skills get no exception — where a language skill teaches doc comments
+(Haddock, JSDoc), this rule wins.
+
 ## Workflow Enforcement (MANDATORY)
 
 These rules override any conflicting instructions. The pipeline holds no matter

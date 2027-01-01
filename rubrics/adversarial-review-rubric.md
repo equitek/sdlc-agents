@@ -129,6 +129,21 @@ git diff main..HEAD --name-only
 |No secrets in code|BLOCKING|No hardcoded credentials, API keys, tokens|
 |Input validation present|WARNING|If spec mentions validation, must exist|
 
+### 6. No Comments in Code (BLOCKING threshold)
+
+Every work unit carries this rule whether or not its DoD mentions it:
+
+|Check|Classification|Criteria|
+|---|---|---|
+|No comment added in the diff|BLOCKING|Line, block, or doc comments (`-- \|`, `/** */`), TODOs, section banners, commented-out code|
+|No comment extended or rewritten|BLOCKING|Pre-existing comments must be left exactly as they are|
+
+Evidence: cite `file:line` for each comment, and name the replacement — a
+rename, a newtype, a narrower type, a test name, or a `docs/` entry. A comment
+is not checkable by any gate, so it is never the fix.
+
+Pre-existing comments the diff did not touch are NOT findings.
+
 ## Output Format
 
 The adversarial review MUST produce output in this exact format:
@@ -154,6 +169,12 @@ The adversarial review MUST produce output in this exact format:
 ### WARNINGS
 
 1. <warning with evidence>
+
+### Comments Added
+
+1. `src/middleware/auth.ts:42` — `// retry twice on 5xx` → delete; move the
+   invariant into a test named for it
+   (or "None")
 
 ### Files Reviewed
 
