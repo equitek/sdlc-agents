@@ -8,11 +8,11 @@
 type App = ReaderT AppConfig (ExceptT AppError (StateT AppState IO))
 
 runApp :: AppConfig -> AppState -> App a -> IO (Either AppError (a, AppState))
-runApp config initState action = 
+runApp config initState action =
   runStateT (runExceptT (runReaderT action config)) initState
 
 -- Automatic lifting with mtl constraints
-fetchUser :: (MonadReader AppConfig m, MonadError AppError m, MonadIO m) 
+fetchUser :: (MonadReader AppConfig m, MonadError AppError m, MonadIO m)
           => UserId -> m User
 fetchUser userId = do
   dbConn <- asks configDbConnection
@@ -30,7 +30,7 @@ type WebM = ReaderT Request (ExceptT HttpError (WriterT [LogMessage] IO))
 -- Parser with backtracking
 type Parser = StateT ParseState (ExceptT ParseError (Writer [Warning]))
 
--- STM-based concurrent computation  
+-- STM-based concurrent computation
 type ConcurrentApp = ReaderT Config (ExceptT AppError STM)
 ```
 
@@ -47,9 +47,9 @@ instance MonadUser App where
   getUser userId = do
     conn <- asks dbConnection
     liftIO $ Database.queryUser conn userId
-    
+
   saveUser user = do
-    conn <- asks dbConnection  
+    conn <- asks dbConnection
     liftIO $ Database.insertUser conn user
 
 -- Easy to test with pure instances
@@ -74,7 +74,7 @@ getState = do
   stateRef <- asks appState
   liftIO $ readIORef stateRef
 
-modifyState :: (State -> State) -> App ()  
+modifyState :: (State -> State) -> App ()
 modifyState f = do
   stateRef <- asks appState
   liftIO $ modifyIORef stateRef f
@@ -101,7 +101,7 @@ loadConfig env = do
 class HasDatabase env where
   databaseConfig :: env -> DatabaseConfig
 
-class HasLogging env where  
+class HasLogging env where
   loggingConfig :: env -> LogConfig
 
 instance HasDatabase AppConfig where
@@ -125,7 +125,7 @@ connectDb = do
 
 data UserAction a
   = GetUser UserId (User -> a)
-  | SaveUser User a  
+  | SaveUser User a
   | DeleteUser UserId a
   deriving Functor
 
@@ -153,7 +153,7 @@ interpretIO = iterM $ \case
     user <- liftIO $ queryUser conn userId
     next user
   SaveUser user next -> do
-    conn <- ask  
+    conn <- ask
     liftIO $ insertUser conn user
     next
   DeleteUser userId next -> do
@@ -179,7 +179,7 @@ interpretPure = iterM $ \case
 import Polysemy
 
 data UserEffect m a where
-  GetUser :: UserId -> UserEffect m (Maybe User)  
+  GetUser :: UserId -> UserEffect m (Maybe User)
   SaveUser :: User -> UserEffect m ()
 
 makeSem ''UserEffect  -- Generates smart constructors
@@ -198,7 +198,7 @@ runUserDb config = interpret $ \case
   GetUser userId -> embed $ queryUserDb config userId
   SaveUser user -> embed $ saveUserDb config user
 
--- Pure interpreter  
+-- Pure interpreter
 runUserPure :: Sem (UserEffect : r) a -> Sem r a
 runUserPure = interpret $ \case
   GetUser userId -> pure Nothing  -- simplified
@@ -214,11 +214,11 @@ import Control.Lens
 
 data Address = Address
   { _street :: Text
-  , _city :: Text  
+  , _city :: Text
   , _country :: Text
   } deriving (Show, Eq)
 
-data Person = Person  
+data Person = Person
   { _name :: Text
   , _age :: Int
   , _address :: Address
@@ -228,12 +228,12 @@ makeLenses ''Address
 makeLenses ''Person
 
 -- Deep updates without nested record syntax
-updateCity :: Text -> Person -> Person  
+updateCity :: Text -> Person -> Person
 updateCity newCity = address . city .~ newCity
 
 -- Multiple updates
 movePerson :: Text -> Text -> Person -> Person
-movePerson newStreet newCity = 
+movePerson newStreet newCity =
   (address . street .~ newStreet) . (address . city .~ newCity)
 
 -- Traversals over structures
@@ -250,7 +250,7 @@ makePrisms ''Result  -- Generates _Success and _Failure prisms
 -- Pattern matching with prisms
 processResult :: Result Int -> Text
 processResult result = case result of
-  r | Just value <- r ^? _Success -> "Got: " <> show value  
+  r | Just value <- r ^? _Success -> "Got: " <> show value
   r | Just err <- r ^? _Failure -> "Error: " <> err
   _ -> "Unknown"  -- Won't happen but exhaustiveness checker
 
@@ -266,12 +266,12 @@ userNameIso :: Iso' User Text
 userNameIso = iso getUserName (\name -> User name)
 
 -- Lens for computed properties
-ageBracket :: Lens' Person Text  
+ageBracket :: Lens' Person Text
 ageBracket = lens getAgeBracket setAgeBracket
   where
     getAgeBracket person
       | person ^. age < 18 = "Minor"
-      | person ^. age < 65 = "Adult"  
+      | person ^. age < 65 = "Adult"
       | otherwise = "Senior"
     setAgeBracket person bracket = person  -- Read-only in practice
 ```
@@ -318,17 +318,17 @@ class SingI (f :: Format) where
   sing :: SFormat f
 
 instance SingI 'JSON where sing = SJSON
-instance SingI 'XML where sing = SXML  
+instance SingI 'XML where sing = SXML
 instance SingI 'YAML where sing = SYAML
 
 -- Format-specific encoding
 encode :: SingI f => SFormat f -> Value -> ByteString
 encode SJSON = Aeson.encode
-encode SXML = xmlEncode  
+encode SXML = xmlEncode
 encode SYAML = Yaml.encode
 
 -- Type determines runtime behavior
-encodeAs :: forall f. SingI f => Value -> ByteString  
+encodeAs :: forall f. SingI f => Value -> ByteString
 encodeAs = encode (sing @f)
 ```
 
@@ -374,31 +374,31 @@ instance Semigroup e => Applicative (Validation e) where
   pure = Success
   Success f <*> Success a = Success (f a)
   Success _ <*> Failure es = Failure es
-  Failure es <*> Success _ = Failure es  
+  Failure es <*> Success _ = Failure es
   Failure es1 <*> Failure es2 = Failure (es1 <> es2)
 
 -- Validate all fields
 validateUser :: Text -> Text -> Int -> Validation ValidationError User
-validateUser email name age = User 
+validateUser email name age = User
   <$> validateEmail email
-  <*> validateName name  
+  <*> validateName name
   <*> validateAge age
   where
     validateEmail e | "@" `Text.isInfixOf` e = Success e
                    | otherwise = Failure [EmailInvalid]
-    
+
     validateName n | Text.length n >= 2 = Success n
                   | otherwise = Failure [NameTooShort]
-    
+
     validateAge a | a >= 0 = Success a
                  | otherwise = Failure [AgeTooLow]
 ```
 
 ### Exception Hierarchy
 ```haskell
-data AppException 
+data AppException
   = DatabaseException DatabaseError
-  | ValidationException ValidationError  
+  | ValidationException ValidationError
   | NetworkException NetworkError
   deriving stock (Show, Generic)
   deriving anyclass (Exception)
@@ -430,10 +430,10 @@ transfer :: Account -> Account -> Int -> STM ()
 transfer from to amount = do
   fromBalance <- readTVar (balance from)
   toBalance <- readTVar (balance to)
-  
-  when (fromBalance < amount) $ 
+
+  when (fromBalance < amount) $
     throwSTM InsufficientFunds
-    
+
   writeTVar (balance from) (fromBalance - amount)
   writeTVar (balance to) (toBalance + amount)
 

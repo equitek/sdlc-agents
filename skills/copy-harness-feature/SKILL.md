@@ -1,17 +1,6 @@
 ---
 name: copy-harness-feature
-description: >
-  Research how other top-tier LLM agent harnesses implement a feature, then
-  adapt it for this project. Spawns the harness-researcher agent to study
-  existing implementations, consolidates findings into a design
-  doc, and routes through the design review gate. Use this skill whenever the
-  task is to add a feature to this project that likely exists in other
-  harnesses — cron jobs, background tasks, MCP support, diff review,
-  subagent orchestration, git integration, web browsing, file watching,
-  persistent memory, skill systems, or anything where studying prior art
-  would inform the design. Even if the user doesn't say "copy" or "research
-  other harnesses," use this skill when the feature is well-known in the
-  harness ecosystem and this project doesn't have it yet.
+description: "Research how other LLM agent harnesses implement a feature, then adapt it for this project — spawns harness-researcher, consolidates findings, routes through the design review gate. Use for any well-known harness feature this project lacks: cron jobs, background tasks, MCP, diff review, subagent orchestration, git integration, web browsing, file watching, persistent memory, skill systems, and anything where prior art would inform the design — even if the user never says \"copy\" or \"research\"."
 ---
 
 # Copy Harness Feature
@@ -209,8 +198,6 @@ After design approval, create an implementation plan:
    - Subagent-driven (parallel sub-agents)
    - Single-session implementation
 5. Hand off to the chosen execution path
-
----
 
 ## Project-specific recipe
 

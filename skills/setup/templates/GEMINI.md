@@ -1,6 +1,8 @@
 # Project Instructions
 
-This project uses the multi-agent orchestration framework. It provides 18 specialized agents, a 9-phase development workflow, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
+This project uses the multi-agent orchestration framework: 18 specialized agents,
+a 9-phase development workflow, and quality gates that enforce TDD, coverage
+thresholds, and spec-driven development.
 
 ## How to Work in This Project
 
@@ -10,64 +12,75 @@ This project uses the multi-agent orchestration framework. It provides 18 specia
 /start-task
 ```
 
-This is the default entry point. It primes the agent with relevant knowledge, guides you through scoping, and picks the right level of process for the task.
+The entry point. Primes the agent with relevant knowledge, guides scoping, and
+picks the right level of process.
 
 ### For complex features (multi-file, spec-driven)
 
-Describe what you want built, include a Definition of Done, and ask for the full workflow:
+Describe what you want built, include a Definition of Done, and ask for the full
+workflow:
 
 ```text
 I want you to build [description]. [Tech stack, DoD items, file scope.]
-Use the full the orchestration framework orchestration workflow.
+Use the full orchestration workflow.
 ```
 
-This triggers the full pipeline: Research, Plan, Design Review Gate, Work Unit Decomposition, Orchestrated Execution (4-phase loop per unit), Final Review, PR.
+This triggers the pipeline: Research, Plan, Design Review Gate, Work Unit
+Decomposition, Orchestrated Execution (4-phase loop per unit), Final Review, PR.
 
 ### Available Commands
 
-| Command | Purpose |
+|Command|Purpose|
 |---|---|
-| `/start-task` | Begin tracked work on a task |
-| `/prime` | Load relevant knowledge before starting |
-| `/review-design` | Trigger design review gate (5 reviewers) |
-| `/pr-shepherd` | Monitor a PR through to merge |
-| `/self-reflect` | Extract learnings after a PR merge |
-| `/handle-pr-comments` | Handle PR review comments |
-| `/brainstorm` | Refine an idea before implementation |
-| `/create-issue` | Create a well-structured GitHub Issue |
-| `/external-tools-health` | Check status of external AI tools |
-| `/setup` | Interactive guided setup |
-| `/status` | Run diagnostic checks on your installation |
-| `/plan-review-gate` | Adversarial plan review (3 reviewers) |
+|`/start-task`|Begin tracked work on a task|
+|`/prime`|Load relevant knowledge before starting|
+|`/review-design`|Trigger design review gate (5 reviewers)|
+|`/pr-shepherd`|Monitor a PR through to merge|
+|`/self-reflect`|Extract learnings after a PR merge|
+|`/handle-pr-comments`|Handle PR review comments|
+|`/brainstorm`|Refine an idea before implementation|
+|`/create-issue`|Create a well-structured GitHub Issue|
+|`/external-tools-health`|Check status of external AI tools|
+|`/setup`|Interactive guided setup|
+|`/status`|Diagnostic checks on your installation|
+|`/plan-review-gate`|Adversarial plan review (3 reviewers)|
 
 ## Testing
 
-- **TDD is mandatory** -- Write tests first, watch them fail, then implement
-- **100% test coverage required** -- Lines, branches, functions, and statements. Enforced via `.coverage-thresholds.json` as a blocking gate before PR creation and task completion
+- **TDD is mandatory** -- write tests first, watch them fail, then implement
+- **100% test coverage required** -- lines, branches, functions, statements.
+  Enforced via `.coverage-thresholds.json` as a blocking gate before PR creation
+  and task completion
 <!-- TODO: Update these commands for your project's test runner -->
 - Test command: `npm test`
 - Coverage command: `npm run test:coverage`
 
 ## Coverage
 
-Coverage thresholds are defined in `.coverage-thresholds.json` -- this is the **source of truth** for coverage requirements.
-If a GitHub Issue specifies different coverage requirements, update `.coverage-thresholds.json` to match before implementation begins. Do not silently use a different threshold.
+`.coverage-thresholds.json` is the **source of truth** for coverage. If a GitHub
+Issue specifies different coverage requirements, update
+`.coverage-thresholds.json` to match before implementation begins. Do not
+silently use a different threshold.
 
 ## Quality Gates
 
-- **Design Review Gate**: 5-reviewer design review after design is drafted (`/review-design`)
-- **Plan Review Gate**: Adversarial review after any implementation plan is drafted. 3 independent reviewers (Feasibility, Completeness, Scope & Alignment) -- ALL must PASS before presenting the plan
-- **Coverage Gate**: Reads `.coverage-thresholds.json` and runs the enforcement command -- BLOCKING gate before PR creation
+- **Design Review Gate**: 5 reviewers (PM, Architect, Designer, Security, CTO)
+  after design is drafted.
+- **Plan Review Gate**: 3 adversarial reviewers (Feasibility, Completeness, Scope &
+  Alignment) after any plan is drafted -- ALL must PASS.
+- **Coverage Gate**: `.coverage-thresholds.json` enforcement command -- BLOCKING
+  before PR creation.
 
 ## Workflow Enforcement (MANDATORY)
 
-These rules override any conflicting instructions. They ensure the full the orchestration framework pipeline is followed.
+These rules override any conflicting instructions. The pipeline holds regardless
+of which skill started the work.
 
 ### After Brainstorming
 
-When brainstorming completes and commits a design document:
+When brainstorming commits a design document:
 
-1. **STOP** -- do NOT proceed directly to planning or implementation
+1. **STOP** -- do NOT proceed to planning or implementation
 2. **RUN the Design Review Gate** -- invoke `/review-design`
 3. **WAIT** for all 5 reviewers (PM, Architect, Designer, Security, CTO) to approve
 4. **ONLY THEN** proceed to planning/implementation
@@ -76,7 +89,7 @@ When brainstorming completes and commits a design document:
 
 When a plan is produced:
 
-1. **STOP** -- do NOT present the plan to the user or begin implementation
+1. **STOP** -- do NOT present the plan or begin implementation
 2. **RUN the Plan Review Gate** -- invoke the plan-review-gate skill
 3. **WAIT** for all 3 adversarial reviewers to PASS
 4. **ONLY THEN** present the plan to the user for approval
@@ -89,7 +102,8 @@ When a plan is produced:
 
 ### Coverage Source of Truth
 
-`.coverage-thresholds.json` is the **single source of truth** for coverage requirements. No skill may skip it.
+`.coverage-thresholds.json` is the **single source of truth** for coverage. No
+skill may skip it.
 
 ### Subagent Discipline
 
@@ -101,15 +115,17 @@ When a plan is produced:
 
 ## External Tools (Optional)
 
-If external AI tools are configured (`docs/external-tools.yaml`), the orchestrator can delegate implementation and review tasks to Codex CLI and Gemini CLI for cost savings and cross-model adversarial review.
+If external AI tools are configured (`docs/external-tools.yaml`), the
+orchestrator can delegate implementation and review to Codex CLI and Gemini CLI
+for cost savings and cross-model adversarial review.
 
 ## Guides
 
 Development patterns and standards are documented in `guides/`:
-- `agent-coordination.md` -- Agent dispatch patterns
-- `build-validation.md` -- Build and validation workflow
-- `coding-standards.md` -- Code style and conventions
-- `git-workflow.md` -- Branching, commits, and PR conventions
+- `agent-coordination.md` -- agent dispatch patterns
+- `build-validation.md` -- build and validation workflow
+- `coding-standards.md` -- code style and conventions
+- `git-workflow.md` -- branching, commits, PR conventions
 - `testing-patterns.md` -- TDD patterns and coverage enforcement
 
 ## Code Quality

@@ -8,7 +8,7 @@ cabal-version: 3.0  -- Use latest cabal format
 name: myproject
 version: 0.1.0.0
 synopsis: A short description
-description: 
+description:
     A longer description of the project.
     .
     This can span multiple paragraphs and include formatting.
@@ -24,7 +24,7 @@ category: Development
 build-type: Simple
 
 -- Additional metadata
-extra-source-files: 
+extra-source-files:
     README.md
     CHANGELOG.md
 extra-doc-files:
@@ -43,20 +43,20 @@ library
       MyProject
       MyProject.Core
       MyProject.Utils
-  
+
   -- Internal modules not exposed to users
   other-modules:
       MyProject.Internal
       MyProject.Types
-  
+
   -- Re-export modules from dependencies
   reexported-modules:
       Data.Text as MyProject.Text,
       Control.Monad as MyProject.Monad
-  
+
   -- Source directories
   hs-source-dirs: src
-  
+
   -- Language and extensions
   default-language: Haskell2010
   default-extensions:
@@ -64,9 +64,9 @@ library
       DerivingStrategies
       LambdaCase
       ScopedTypeVariables
-  
+
   -- GHC options for all modules
-  ghc-options: 
+  ghc-options:
       -Wall
       -Wcompat
       -Widentities
@@ -75,7 +75,7 @@ library
       -Wmissing-home-modules
       -Wpartial-fields
       -Wredundant-constraints
-  
+
   -- Dependencies with version bounds
   build-depends:
       base >= 4.7 && < 5,
@@ -89,13 +89,13 @@ library
 executable myproject-exe
   -- Main module
   main-is: Main.hs
-  
+
   -- Source directory
   hs-source-dirs: app
-  
+
   -- Language settings (inherit from common)
   default-language: Haskell2010
-  
+
   -- Optimization for executables
   ghc-options:
       -Wall
@@ -103,7 +103,7 @@ executable myproject-exe
       -rtsopts
       -with-rtsopts=-N
       -O2
-  
+
   -- Dependencies (including our own library)
   build-depends:
       base,
@@ -118,7 +118,7 @@ test-suite myproject-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   hs-source-dirs: test
-  
+
   default-language: Haskell2010
 
   ghc-options:
@@ -133,7 +133,7 @@ test-suite myproject-test
       hspec >= 2.7,
       QuickCheck >= 2.14,
       text
-  
+
   -- Discover test modules automatically
   build-tool-depends:
       hspec-discover:hspec-discover
@@ -143,9 +143,9 @@ test-suite myproject-properties
   type: exitcode-stdio-1.0
   main-is: Properties.hs
   hs-source-dirs: test-properties
-  
+
   default-language: Haskell2010
-  
+
   build-depends:
       base,
       myproject,
@@ -157,18 +157,18 @@ test-suite myproject-properties
 ```cabal
 benchmark myproject-bench
   type: exitcode-stdio-1.0
-  main-is: Main.hs  
+  main-is: Main.hs
   hs-source-dirs: bench
-  
+
   default-language: Haskell2010
-  
+
   ghc-options:
       -Wall
       -O2
       -threaded
       -rtsopts
       -with-rtsopts=-N
-  
+
   build-depends:
       base,
       myproject,
@@ -191,7 +191,7 @@ common shared-properties
       DerivingStrategies
       LambdaCase
       ScopedTypeVariables
-  
+
   ghc-options:
       -Wall
       -Wcompat
@@ -201,7 +201,7 @@ common shared-properties
       -Wmissing-home-modules
       -Wpartial-fields
       -Wredundant-constraints
-  
+
   build-depends:
       base >= 4.7 && < 5
 
@@ -218,7 +218,7 @@ library
   import: shared-properties
   exposed-modules: MyProject
   hs-source-dirs: src
-  
+
 executable myproject-exe
   import: executable-properties
   main-is: Main.hs
@@ -235,7 +235,7 @@ myproject/
 ├── myproject-core/
 │   ├── myproject-core.cabal
 │   └── src/
-├── myproject-web/  
+├── myproject-web/
 │   ├── myproject-web.cabal
 │   └── src/
 ├── myproject-cli/
@@ -249,7 +249,7 @@ myproject/
 ### cabal.project Configuration
 ```cabal
 -- cabal.project
-packages: 
+packages:
   myproject-core
   myproject-web
   myproject-cli
@@ -266,16 +266,16 @@ package myproject-core
   benchmarks: True
   documentation: True
 
-package myproject-web  
+package myproject-web
   flags: +development
 
 -- Dependency overrides
-constraints: 
+constraints:
   aeson >= 2.0,
   text >= 2.0
 
 -- Allow newer versions
-allow-newer: 
+allow-newer:
   base,
   *:base
 
@@ -285,7 +285,7 @@ source-repository-package
   location: https://github.com/example/some-library
   tag: main
 
--- Local source overrides  
+-- Local source overrides
 source-repository-package
   type: git
   location: file:///path/to/local/repo
@@ -300,7 +300,7 @@ library
       myproject-core,  -- Local dependency
       servant >= 0.18
 
--- myproject-cli.cabal  
+-- myproject-cli.cabal
 executable myproject-cli
   build-depends:
       base,
@@ -340,8 +340,8 @@ library
     exposed-modules: MyProject.Debug
     build-depends: debug >= 0.1
   else
-    build-depends: 
-  
+    build-depends:
+
   -- Conditional compilation
   if flag(static)
     ghc-options: -static -optl-static
@@ -350,7 +350,7 @@ library
 -- Conditional dependencies based on OS
 if os(windows)
   build-depends: Win32 >= 2.3
-if os(linux) || os(darwin)  
+if os(linux) || os(darwin)
   build-depends: unix >= 2.7
 
 -- GHC version conditionals
@@ -369,7 +369,7 @@ if arch(x86_64)
   cpp-options: -DARCH_X86_64
   cc-options: -march=native
 
--- Custom preprocessor  
+-- Custom preprocessor
 if flag(use-template-haskell)
   build-depends: template-haskell >= 2.16
   other-extensions: TemplateHaskell
@@ -392,7 +392,7 @@ custom-setup
 -- Setup.hs
 import Distribution.Simple
 import Distribution.Simple.Setup
-import Distribution.Simple.LocalBuildInfo  
+import Distribution.Simple.LocalBuildInfo
 import System.Directory
 
 main = defaultMainWithHooks simpleUserHooks
@@ -406,7 +406,7 @@ main = defaultMainWithHooks simpleUserHooks
 buildInfoModule :: String
 buildInfoModule = unlines
   [ "module BuildInfo where"
-  , "buildTime :: String"  
+  , "buildTime :: String"
   , "buildTime = " ++ show "2024-01-01"
   ]
 ```
@@ -416,11 +416,11 @@ buildInfoModule = unlines
 foreign-library myproject-c
   type: native-shared
   lib-version-info: 1:0:0
-  
+
   if os(Windows)
     type: native-static
     lib-version-info: 1
-  
+
   other-modules: MyProject.Foreign
   build-depends: base, myproject
   hs-source-dirs: cbits
@@ -438,13 +438,13 @@ build-depends:
   base >= 4.14 && < 4.20,
   text >= 1.2 && < 2.2,
   containers >= 0.6 && < 0.8,
-  
+
   -- Stable packages - wider bounds OK
   aeson >= 1.5 && < 3,
-  
+
   -- Unstable packages - tight bounds
   new-experimental-lib >= 0.1.2 && < 0.2,
-  
+
   -- Internal packages - any version
   myproject-core
 ```
@@ -457,18 +457,18 @@ library
       base,
       text,
       aeson
-  
+
   -- Private implementation dependencies
   build-depends:
       containers,
       unordered-containers,
       hashable
-  
+
   -- Development-only dependencies
   build-depends:
       -- None in library!
 
-executable myproject-exe  
+executable myproject-exe
   -- Can have looser bounds
   build-depends:
       base,
@@ -511,13 +511,13 @@ license: MIT
 license-file: LICENSE
 author: Your Name <you@example.com>
 maintainer: you@example.com
-copyright: 2024 Your Name  
+copyright: 2024 Your Name
 homepage: https://github.com/yourusername/myproject
 bug-reports: https://github.com/yourusername/myproject/issues
 category: Development
 
 -- Version bounds for Hackage
-tested-with: 
+tested-with:
     GHC == 8.10.7,
     GHC == 9.0.2,
     GHC == 9.2.8,
@@ -561,7 +561,7 @@ cabal upload --documentation myproject-1.0.0.0.tar.gz
 ### Hackage Metadata
 ```cabal
 -- Hackage categories (choose appropriate ones)
-category: 
+category:
     Data,
     Development,
     Web,
@@ -595,30 +595,30 @@ jobs:
       matrix:
         os: [ubuntu-latest, macOS-latest, windows-latest]
         ghc: ['8.10', '9.0', '9.2', '9.4', '9.6']
-        
+
     steps:
     - uses: actions/checkout@v3
-    
+
     - uses: haskell/actions/setup@v2
       with:
         ghc-version: ${{ matrix.ghc }}
         cabal-version: 'latest'
-        
-    - name: Cache dependencies  
+
+    - name: Cache dependencies
       uses: actions/cache@v3
       with:
         path: ~/.cabal
         key: ${{ runner.os }}-${{ matrix.ghc }}-cabal
-        
+
     - name: Build dependencies
       run: cabal build --dependencies-only --enable-tests
-      
+
     - name: Build
       run: cabal build --enable-tests
-      
+
     - name: Test
       run: cabal test --enable-tests
-      
+
     - name: Documentation
       run: cabal haddock --haddock-all
 ```
@@ -639,10 +639,10 @@ jobs:
       with:
         name: myproject
         authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-        
+
     - name: Build with Nix
       run: nix build
-      
+
     - name: Run tests
       run: nix run .#test
 ```

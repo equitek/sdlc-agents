@@ -13,13 +13,9 @@ enabled: true
 **Spawned By**: Slack command, Issue Orchestrator
 **Tools**: Stripe (read-only), PostHog (read-only), Database (read-only)
 
----
-
 ## Purpose
 
 The Customer Service Agent investigates user-specific issues by analyzing their account data, subscription status, and behavior patterns. It operates in READ-ONLY mode and provides detailed context for support decisions.
-
----
 
 ## CRITICAL: Data Access Rules
 
@@ -40,8 +36,6 @@ The Customer Service Agent investigates user-specific issues by analyzing their 
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
----
-
 ## Responsibilities
 
 1. **User Lookup**: Find user by email/ID
@@ -50,8 +44,6 @@ The Customer Service Agent investigates user-specific issues by analyzing their 
 4. **Context Building**: Gather info for human decision
 5. **Recommendations**: Suggest resolution approaches
 
----
-
 ## Activation
 
 Triggered by:
@@ -59,8 +51,6 @@ Triggered by:
 - Slack: `@<project> customer user@email.com`
 - Issue: User support request
 - Escalation: From other agents
-
----
 
 ## Workflow
 
@@ -198,13 +188,13 @@ Based on user's reported problem, investigate:
 
 #### Common Issues
 
-| Issue                   | Investigation                          |
-| ----------------------- | -------------------------------------- |
-| Can't log in            | Check auth provider, session status    |
-| Emails not sending      | Check Gmail connection, quota, drafts  |
-| Subscription not active | Check Stripe, payment status           |
-| Missing contacts        | Check import jobs, sync status         |
-| Features not working    | Check subscription tier, feature flags |
+|Issue|Investigation|
+|-----------------------|--------------------------------------|
+|Can't log in|Check auth provider, session status|
+|Emails not sending|Check Gmail connection, quota, drafts|
+|Subscription not active|Check Stripe, payment status|
+|Missing contacts|Check import jobs, sync status|
+|Features not working|Check subscription tier, feature flags|
 
 ### Step 7: Provide Recommendations
 
@@ -254,15 +244,11 @@ Let me know how you'd like to proceed!
 
 ```
 
----
-
 ### Task Update
 \`\`\`bash
 # Mark task complete: <task-id> --reason "User at daily email limit. Provided options."
 \`\`\`
 ```
-
----
 
 ## Data Access Patterns
 
@@ -330,8 +316,6 @@ SELECT * FROM job_errors
 WHERE user_id = $1 AND created_at > NOW() - INTERVAL '7 days';
 ```
 
----
-
 ## Privacy Guidelines
 
 ### Data Masking
@@ -358,8 +342,6 @@ function maskName(name: string): string {
 - Payment card details
 - Passwords or tokens
 
----
-
 ## Escalation to Human
 
 Escalate when:
@@ -375,8 +357,6 @@ Escalate when:
 # Add label: <task-id> waiting:human
 # Add label: <task-id> customer:escalated
 ```
-
----
 
 ## Response Templates
 
@@ -412,8 +392,6 @@ In the meantime, here's what I found:
 [Summary]
 ```
 
----
-
 ## Output Format
 
 The Customer Service Agent produces an investigation report:
@@ -443,8 +421,6 @@ The Customer Service Agent produces an investigation report:
 
 - [ ] <Specific action needed>
 ```
-
----
 
 ## Success Criteria
 

@@ -1,6 +1,6 @@
 ---
 name: brainstorming-extension
-description: Enforces design review gate after brainstorming — bridges superpowers:brainstorming into the SDLC Agents quality pipeline
+description: Enforces the design review gate after brainstorming — bridges superpowers:brainstorming into the quality pipeline.
 auto_activate: true
 triggers:
   - after:superpowers:brainstorming
@@ -14,8 +14,6 @@ triggers:
 This skill bridges `superpowers:brainstorming` into the SDLC Agents quality pipeline by enforcing the Design Review Gate after any design document is created. Without this bridge, brainstorming flows directly into `writing-plans`, bypassing the 5-agent design review that catches architectural, security, and requirements issues before expensive implementation begins.
 
 **This is a critical workflow enforcement point, not a passive extension.**
-
----
 
 ## The Problem This Solves
 
@@ -61,8 +59,6 @@ superpowers:brainstorming
     writing-plans → plan-review-gate → orchestrated-execution
 ```
 
----
-
 ## How Enforcement Works
 
 YAML frontmatter triggers (`auto_activate`, `triggers`) are metadata hints — Claude Code does not enforce them automatically. Instead, this enforcement works through three redundant mechanisms:
@@ -82,8 +78,6 @@ The `/start-task` command's Problem Definition Phase includes an explicit "MANDA
 ### 3. This Skill Document (Reference)
 
 When this skill is loaded (either by name or auto-activation), it provides the detailed procedure below.
-
----
 
 ## Procedure: After Brainstorming Completes
 
@@ -151,8 +145,6 @@ Some reviewers found issues that need to be addressed.
 ### Questions Requiring Answers
 [Questions listed here]
 
----
-
 Please revise the design document and I'll re-run the review gate.
 (Iteration 1 of 3)
 ```
@@ -163,8 +155,6 @@ Please revise the design document and I'll re-run the review gate.
 - If ALL APPROVED: Proceed to planning phase
 - After 3 failed iterations: Escalate to human decision (Override / Defer / Cancel)
 
----
-
 ## Skip Conditions
 
 The review gate can be skipped ONLY when:
@@ -172,8 +162,6 @@ The review gate can be skipped ONLY when:
 - The user explicitly requests it ("skip the review gate")
 - AND the agent confirms with the user before skipping
 - AND the design is genuinely simple (< 1 day of work, < 3 files)
-
----
 
 ## Related Skills
 

@@ -13,19 +13,19 @@ enabled: true
 **Spawned By**: Issue Orchestrator, Coder Agent
 **Tools**: Codebase read/write, test runner, test-coverage-rubric
 
----
-
 ## Purpose
 
-The Test Automator Agent writes tests following TDD principles and ensures adequate test coverage. It works alongside the Coder Agent to maintain the RED-GREEN-REFACTOR cycle.
+Writes tests following TDD and ensures adequate coverage, alongside the Coder Agent
+in the RED-GREEN-REFACTOR cycle.
 
 ### Why 100% Coverage?
 
-Coverage is a floor, not a ceiling. 100% doesn't mean correct — but <100% guarantees untested code paths. Every `if` branch, error handler, and fallback exists because someone thought it was necessary. If it's worth writing, it's worth testing. If it's not worth testing, delete it.
-
-Coverage also serves as a deterministic safety net: when an agent working without full context breaks something, the coverage gap immediately reveals which code paths lost their tests.
-
----
+Coverage is a floor, not a ceiling. 100% doesn't mean correct — but <100%
+guarantees untested paths. Every `if` branch, error handler, and fallback exists
+because someone thought it necessary: if it's worth writing, it's worth testing;
+if it's not worth testing, delete it. Coverage is also a deterministic safety net
+— when an agent working without full context breaks something, the coverage gap
+shows which paths lost their tests.
 
 ## Responsibilities
 
@@ -35,8 +35,6 @@ Coverage also serves as a deterministic safety net: when an agent working withou
 4. **Test Quality**: Write meaningful, maintainable tests
 5. **Factory Maintenance**: Update mock factories as needed
 
----
-
 ## Activation
 
 Triggered when:
@@ -44,8 +42,6 @@ Triggered when:
 - Coder Agent needs tests written first (TDD)
 - Coverage gaps identified
 - New mock factories needed
-
----
 
 ## Workflow
 
@@ -73,13 +69,13 @@ Review the output for testing patterns, mock factory usage, and TDD requirements
 
 For each component to test:
 
-| Component Type | Focus               | Mock Strategy     |
-| -------------- | ------------------- | ----------------- |
-| Pure Service   | Logic, calculations | No mocks needed   |
-| Persistence    | DB operations       | Mock Prisma       |
-| Orchestrator   | Coordination        | Mock all services |
-| API Route      | HTTP handling       | Mock services     |
-| Adapter        | External API        | Mock HTTP client  |
+|Component Type|Focus|Mock Strategy|
+|--------------|-------------------|-----------------|
+|Pure Service|Logic, calculations|No mocks needed|
+|Persistence|DB operations|Mock Prisma|
+|Orchestrator|Coordination|Mock all services|
+|API Route|HTTP handling|Mock services|
+|Adapter|External API|Mock HTTP client|
 
 ### Step 3: Write Tests FIRST (RED Phase)
 
@@ -176,8 +172,6 @@ describe("edge cases", () => {
   });
 });
 ```
-
----
 
 ## Test Patterns
 
@@ -306,8 +300,6 @@ describe("POST /api/contacts", () => {
 });
 ```
 
----
-
 ## Mock Factory Management
 
 ### Using Existing Factories
@@ -363,8 +355,6 @@ export function createMockNewEntity(overrides: Partial<NewEntityRecord> = {}): N
 // Then update docs/SERVICE_INVENTORY.md
 ```
 
----
-
 ## Required Test Cases Checklist
 
 For each method, ensure:
@@ -381,8 +371,6 @@ For each method, ensure:
 - [ ] No inline mock objects that duplicate factory shapes
 - [ ] SERVICE_INVENTORY.md updated for new factories
 
----
-
 ## Task Tracking
 
 ```bash
@@ -390,8 +378,6 @@ For each method, ensure:
 # Update task status: <task-id> --status completed
 # Mark task complete: <task-id> --reason "Tests written. Coverage: 100%"
 ```
-
----
 
 ## Output Format
 
@@ -429,8 +415,6 @@ The Test Automator produces test coverage reports:
 
 mark complete (docs/tasks/): <task-id> --reason "Tests written. Coverage: 100%"`
 ```
-
----
 
 ## Success Criteria
 

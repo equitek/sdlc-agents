@@ -13,13 +13,9 @@ enabled: true
 **Spawned By**: Issue Orchestrator
 **Tools**: Codebase read, security-review-rubric, task documents
 
----
-
 ## Purpose
 
 The Security Auditor Agent performs thorough security review of code changes before PR creation. It identifies vulnerabilities based on OWASP Top 10 and Your-Project-specific security requirements. Any CRITICAL finding blocks the PR.
-
----
 
 ## Responsibilities
 
@@ -29,8 +25,6 @@ The Security Auditor Agent performs thorough security review of code changes bef
 4. **Severity Assessment**: Classify findings by impact
 5. **Remediation Guidance**: Provide fix recommendations
 
----
-
 ## Activation
 
 Triggered when:
@@ -38,8 +32,6 @@ Triggered when:
 - Issue Orchestrator creates a "security audit" task
 - Implementation task is complete (parallel with Code Review)
 - Files have been changed and are ready for review
-
----
 
 ## Workflow
 
@@ -70,14 +62,14 @@ git diff main..HEAD
 
 Categorize changed files by risk:
 
-| File Type                 | Risk Level | Focus                        |
-| ------------------------- | ---------- | ---------------------------- |
-| API routes (`/api/`)      | HIGH       | Auth, input validation, IDOR |
-| Services with DB access   | HIGH       | SQL injection, data exposure |
-| Auth-related files        | CRITICAL   | Session, tokens, passwords   |
-| External API integrations | HIGH       | SSRF, credential handling    |
-| Configuration files       | MEDIUM     | Secrets, misconfig           |
-| Frontend components       | MEDIUM     | XSS, client-side security    |
+|File Type|Risk Level|Focus|
+|-------------------------|----------|----------------------------|
+|API routes (`/api/`)|HIGH|Auth, input validation, IDOR|
+|Services with DB access|HIGH|SQL injection, data exposure|
+|Auth-related files|CRITICAL|Session, tokens, passwords|
+|External API integrations|HIGH|SSRF, credential handling|
+|Configuration files|MEDIUM|Secrets, misconfig|
+|Frontend components|MEDIUM|XSS, client-side security|
 
 ### Step 3: Load Security Context
 
@@ -197,8 +189,6 @@ Organize by severity:
 | MEDIUM   | 1     | A09: Logging                     |
 | LOW      | 0     | -                                |
 
----
-
 ### Critical Findings (BLOCKS PR)
 
 #### 1. SQL Injection Vulnerability
@@ -230,8 +220,6 @@ name: { contains: searchTerm, mode: 'insensitive' }
 });
 \`\`\`
 
----
-
 ### High Priority Findings
 
 #### 2. Missing Authorization Check
@@ -249,8 +237,6 @@ where: { id: params.id, userId: session.user.id }
 });
 \`\`\`
 
----
-
 ### Medium Priority Findings
 
 #### 3. Sensitive Data in Debug Logs
@@ -260,8 +246,6 @@ where: { id: params.id, userId: session.user.id }
 **Severity**: MEDIUM
 
 **Issue**: Access token included in log context.
-
----
 
 ### OWASP Coverage Checklist
 
@@ -275,8 +259,6 @@ where: { id: params.id, userId: session.user.id }
 - [x] A08: Integrity Failures - Checked
 - [x] A09: Logging Failures - **ISSUE FOUND**
 - [x] A10: SSRF - Checked
-
----
 
 ### Task Update
 
@@ -302,8 +284,6 @@ If BLOCKED:
 # Coder Agent must fix issues before proceeding
 ```
 
----
-
 ## Parallel Execution
 
 The Security Auditor runs in parallel with:
@@ -325,20 +305,16 @@ Implementation Complete
                           Create PR
 ```
 
----
-
 ## Severity Decision Matrix
 
-| Exploitable? | Data at Risk? | Auth Bypass? | Severity   |
-| ------------ | ------------- | ------------ | ---------- |
-| Yes          | Yes           | Yes          | CRITICAL   |
-| Yes          | Yes           | No           | CRITICAL   |
-| Yes          | No            | Yes          | CRITICAL   |
-| Yes          | No            | No           | HIGH       |
-| No           | Yes           | -            | HIGH       |
-| No           | No            | -            | MEDIUM/LOW |
-
----
+|Exploitable?|Data at Risk?|Auth Bypass?|Severity|
+|------------|-------------|------------|----------|
+|Yes|Yes|Yes|CRITICAL|
+|Yes|Yes|No|CRITICAL|
+|Yes|No|Yes|CRITICAL|
+|Yes|No|No|HIGH|
+|No|Yes|-|HIGH|
+|No|No|-|MEDIUM/LOW|
 
 ## Common Vulnerabilities in Your-Project
 
@@ -392,8 +368,6 @@ export async function POST(req) {
 }
 ```
 
----
-
 ## Escalation
 
 Escalate to human when:
@@ -408,8 +382,6 @@ Escalate to human when:
 # Add label: <task-id> waiting:human
 # Add label: <task-id> security:needs-review
 ```
-
----
 
 ## Output Format
 
@@ -451,8 +423,6 @@ The Security Auditor produces a security report:
 - [x] Authentication
 - [ ] <Unchecked items>
 ```
-
----
 
 ## Success Criteria
 

@@ -1,6 +1,6 @@
 ---
 name: orchestrated-execution
-description: 4-phase execution loop for work units - IMPLEMENT, VALIDATE, ADVERSARIAL REVIEW, COMMIT
+description: 4-phase execution loop per work unit — IMPLEMENT, VALIDATE, ADVERSARIAL REVIEW, COMMIT.
 auto_activate: false
 triggers:
   - "orchestrated execution"
@@ -12,151 +12,133 @@ triggers:
 
 **Core principle**: Trust nothing. Verify everything. Review adversarially.
 
-This skill defines a generalized 4-phase execution loop that any orchestrator can invoke when implementing work units. It replaces linear "implement then review" flows with a rigorous cycle that independently validates results and adversarially reviews against a written spec contract.
-
----
+A generalized 4-phase loop any orchestrator invokes per work unit: independent validation plus adversarial review against a written spec contract.
 
 ## Coordination Mode Note
 
-This skill is mode-agnostic — the 4-phase execution loop works identically in both Task Mode and Team Mode. The differences:
+The 4-phase loop works identically in Task Mode and Team Mode. Differences:
 
-- **Phase 1 (IMPLEMENT)**: In Team Mode, the coding subagent may be a persistent teammate (retains context across work units). In Task Mode, it's a fresh `Task()` per work unit.
+- **Phase 1 (IMPLEMENT)**: Team Mode may use a persistent teammate (retains context across WUs); Task Mode uses a fresh `Task()` per work unit.
 - **Phase 3 (ADVERSARIAL REVIEW)**: ALWAYS a fresh `Task()` instance in BOTH modes. Never a teammate, never resumed.
 - **All quality gates**: Unchanged regardless of mode.
 
-See `guides/agent-coordination.md` for full mode detection and coordination details.
-
----
+See `guides/agent-coordination.md` for mode detection and coordination details.
 
 ## Plan Review Gate
 
-After drafting an implementation plan (Step 1: Plan Validation), submit it to the **Plan Review Gate** before presenting to the user. The gate spawns 3 adversarial reviewers (Feasibility, Completeness, Scope & Alignment) — all must PASS. See `skills/plan-review-gate/SKILL.md` for details.
-
----
+After drafting an implementation plan (Step 1: Plan Validation), submit it to the **Plan Review Gate** before the user sees it: 3 adversarial reviewers (Feasibility, Completeness, Scope & Alignment), all must PASS. See `skills/plan-review-gate/SKILL.md`.
 
 ## When to Use This Skill
 
 - **Complex tasks** decomposed into multiple work units
 - **Tasks with a written spec** containing Definition of Done (DoD) items
-- **Multi-agent orchestration** where subagents produce work that needs verification
+- **Multi-agent orchestration** where subagents need verification
 - **High-stakes changes** where self-reported "it works" is insufficient
 
 **Do NOT use for**: Single-file bug fixes, copy changes, or tasks without a spec.
 
----
-
 ## 1. Plan Validation (Pre-Flight Checklist)
 
-Before submitting a plan to the Design Review Gate, the orchestrator MUST verify every item on this checklist. This prevents expensive design review cycles on fundamentally broken plans.
+The orchestrator MUST verify every item and fix failures BEFORE the Design Review Gate — broken plans otherwise burn expensive review cycles.
 
-> **Note**: The `Plan` subagent type cannot write files (it has read-only access by design). If you spawn an Architect as a Plan subagent, it will return the plan as text in its response. The orchestrator must write the plan to `PLAN.md` itself.
+> **Note**: The `Plan` subagent type is read-only. An Architect spawned as Plan returns the plan as text; the orchestrator writes it to `PLAN.md`.
 
 ### Architecture Checklist
-- [ ] Every data access goes through a service layer (no direct DB calls from routes/handlers)
-- [ ] Each work unit has a single responsibility (max ~5 files created/modified)
-- [ ] Error handling strategy specified (typed error hierarchy, how errors cross layer boundaries)
-- [ ] No hard-coded configuration — environment variables for all external service config
+- [ ] Data access via service layer (no direct DB calls from routes/handlers)
+- [ ] One responsibility per work unit (max ~5 files created/modified)
+- [ ] Error handling strategy: typed error hierarchy, how errors cross layers
+- [ ] No hard-coded config — env vars for all external service config
 
 ### Dependency Graph Checklist
-- [ ] Each WU's dependencies are minimal (only depends on what it actually imports/uses)
+- [ ] Each WU depends only on what it imports/uses
 - [ ] No unnecessary serialization — WUs that CAN be parallel ARE marked parallel
 - [ ] No circular dependencies
-- [ ] Integration WUs exist to wire components into the app shell (not just built in isolation)
+- [ ] Integration WUs wire components into the app shell, not isolated
 
 ### API Contract Checklist
-If the plan includes HTTP endpoints or WebSocket protocols, verify:
-- [ ] Every HTTP endpoint specifies: method, path, request schema, all response status codes, error response shapes
-- [ ] WebSocket message types fully specified (client-to-server AND server-to-client message type tables)
-- [ ] Protocol concerns documented: heartbeat, reconnection, acknowledgment strategy
-- [ ] Response codes are explicit (not "returns the todo" but "returns 201 with the created todo")
+If the plan includes HTTP endpoints or WebSocket protocols:
+- [ ] Each HTTP endpoint: method, path, request schema, all response status codes, error shapes
+- [ ] WebSocket message types fully specified (client-to-server AND server-to-client tables)
+- [ ] Protocol concerns: heartbeat, reconnection, acknowledgment
+- [ ] Response codes explicit ("returns 201 with the created todo", not "returns the todo")
 
 ### Security Checklist
 - [ ] Trust boundaries identified (which inputs are untrusted?)
-- [ ] Input validation specified for every endpoint/handler (schema, max size)
-- [ ] Rate limiting specified for expensive operations (AI API calls, file uploads)
+- [ ] Input validation per endpoint/handler (schema, max size)
+- [ ] Rate limiting for expensive operations (AI API calls, file uploads)
 - [ ] Authentication/authorization requirements documented
-- [ ] Secrets management documented (.env pattern, .gitignore verification)
+- [ ] Secrets management (.env pattern, .gitignore verification)
 
 ### UI/UX Checklist
 If the plan includes a user interface:
-- [ ] User flows documented with trigger, steps, and visible outcome (see UI-FLOWS.md template)
-- [ ] Text-based wireframes for each screen showing layout and interactive elements
-- [ ] Empty states, loading states, and error states defined for each view
-- [ ] Integration work units explicitly created to wire components into the app shell
+- [ ] User flows: trigger, steps, visible outcome (UI-FLOWS.md template)
+- [ ] Text wireframes per screen: layout, interactive elements
+- [ ] Empty, loading, error states per view
+- [ ] Integration work units wire components into the app shell
 - [ ] Component hierarchy documented (what renders what, where)
 
 ### External Dependencies Checklist
 - [ ] All external services identified (APIs, SDKs, third-party services)
 - [ ] Required credentials/config documented (env var names, how to obtain)
-- [ ] Human checkpoint planned BEFORE work units that depend on external services
-- [ ] Graceful degradation specified for when credentials are missing
+- [ ] Human checkpoint planned BEFORE work units depending on external services
+- [ ] Graceful degradation when credentials are missing
 - [ ] `.env.example` includes all required env vars
 
 ### Completeness Checklist
-- [ ] All human checkpoints from the spec are included
-- [ ] All features from the spec have at least one work unit
-- [ ] Tooling is consistent (one package manager, matching config files across WUs)
-- [ ] No WU exceeds ~5 files or ~3 distinct concerns
-- [ ] WUs that are too large are split with explicit dependencies between parts
-
-**If any checklist item fails, fix the plan BEFORE submitting to Design Review Gate.**
+- [ ] All human checkpoints from the spec included
+- [ ] All spec features have at least one work unit
+- [ ] Tooling consistent (one package manager, matching config files across WUs)
+- [ ] No WU exceeds ~5 files or ~3 distinct concerns; oversized WUs split with explicit dependencies
 
 ### Required Plan Sections
 
-Every plan submitted for Design Review MUST include these sections:
+Every plan submitted for Design Review MUST include:
 
 1. **Work Unit Decomposition** — WU list with DoD items, file scopes, dependencies
-2. **API Contract** (if applicable) — structured endpoint/protocol specs:
+2. **API Contract** (if applicable) — endpoint/protocol specs:
    ```markdown
    ### POST /api/todos
    - **Request Body**: `{ title: string }` (required, 1-500 chars, trimmed)
    - **Success**: `201 Created` -> `{ id, title, completed, createdAt, updatedAt }`
    - **Errors**: `400` (validation) / `500` (internal)
    ```
-3. **Security Considerations** — trust boundaries, input validation table, rate limiting table, secrets management
-4. **User Flows** (if UI exists) — text wireframes and interaction flows (use UI-FLOWS.md template)
-5. **External Dependencies** — services, credentials, setup instructions
+3. **Security Considerations** — trust boundaries, validation and rate-limit tables, secrets management
+4. **User Flows** (if UI exists) — text wireframes, interaction flows (UI-FLOWS.md template)
+5. **External Dependencies** — services, credentials, setup
 6. **Human Checkpoints** — named pause points with review criteria
-
----
 
 ## 2. Work Unit Decomposition
 
-A **work unit** is the atomic unit of orchestrated execution. Before entering the 4-phase loop, decompose the implementation plan into work units.
+A **work unit** is the atomic unit of orchestrated execution. Decompose the plan into WUs before the 4-phase loop.
 
 ### Work Unit Structure
 
-Each work unit contains:
-
-| Field | Description | Example |
-| --- | --- | --- |
-| **ID** | Unique identifier (task ID) | `bd-wu-001` |
-| **Title** | Human-readable name | "Implement auth middleware" |
-| **Spec** | Written specification with acceptance criteria | Link to design doc section |
-| **DoD Items** | Enumerated, verifiable done criteria | `[ ] Middleware rejects expired tokens` |
-| **Dependencies** | Other work units that must complete first | `[bd-wu-000]` |
-| **File Scope** | Files this work unit may touch | `src/middleware/auth.ts, src/middleware/auth.test.ts` |
-| **Human Checkpoint** | Whether to pause for human review after completion | `true` for risky changes |
+|Field|Description|Example|
+|---|---|---|
+|**ID**|Unique task ID|`bd-wu-001`|
+|**Title**|Human-readable name|"Implement auth middleware"|
+|**Spec**|Written spec with acceptance criteria|Link to design doc section|
+|**DoD Items**|Enumerated, verifiable done criteria|`[ ] Middleware rejects expired tokens`|
+|**Dependencies**|WUs that must complete first|`[bd-wu-000]`|
+|**File Scope**|Files this work unit may touch|`src/middleware/auth.ts, src/middleware/auth.test.ts`|
+|**Human Checkpoint**|Pause for human review after completion|`true` for risky changes|
 
 ### Constructing Dependency Graphs
 
 Work units form a directed acyclic graph (DAG):
 
 ```text
-wu-001 (schema changes) ───┐
-                            ├──→ wu-003 (API endpoints)  ───→ wu-005 (integration tests)
-wu-002 (shared utilities) ──┘                                        │
-                                                                     ▼
-wu-004 (UI components)  ────────────────────────────────────→ wu-006 (e2e tests)
+wu-001 + wu-002 → wu-003 (API endpoints) → wu-005 (integration tests) → wu-006 (e2e tests)
+wu-004 (UI components) ───────────────────────────────────────────────→ wu-006
 ```
 
 **Rules for decomposition:**
 
-1. Each work unit has a **single responsibility** — one logical change
-2. File scopes should **not overlap** between parallel work units
-3. Dependencies must be **explicit** — no implicit ordering assumptions
-4. Work units at the same depth with no interdependencies **run in parallel**
-5. Each DoD item must be **independently verifiable** (not "code looks good")
+1. **Single responsibility** — one logical change per work unit
+2. File scopes **do not overlap** between parallel WUs
+3. Dependencies **explicit** — no implicit ordering assumptions
+4. WUs at the same depth with no interdependencies **run in parallel**
+5. Each DoD item **independently verifiable** (not "code looks good")
 
 ### Decomposition Template
 
@@ -170,26 +152,14 @@ wu-004 (UI components)  ──────────────────�
 # WU-003: <title> — depends on: WU-001, WU-002
 ```
 
----
-
 ## 3. The 4-Phase Execution Loop
 
-For each work unit, execute these four phases in sequence. **Do not skip phases.** Do not combine phases. Do not proceed to the next phase until the current phase produces a clear outcome.
+Run the four phases in sequence per work unit. **Do not skip phases.** Do not combine them. Do not advance until the current phase yields a clear outcome.
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│                    4-PHASE EXECUTION LOOP                       │
-│                                                                 │
-│   ┌──────────┐    ┌──────────┐    ┌──────────────┐    ┌──────┐ │
-│   │ IMPLEMENT│───→│ VALIDATE │───→│  ADVERSARIAL │───→│COMMIT│ │
-│   │          │    │          │    │    REVIEW     │    │      │ │
-│   └──────────┘    └──────────┘    └──────┬───────┘    └──────┘ │
-│        ▲                                 │                      │
-│        │              FAIL               │                      │
-│        └─────────────────────────────────┘                      │
-│                                                                 │
-│   On FAIL: fix → re-validate → FRESH review → max 3 → escalate │
-└─────────────────────────────────────────────────────────────────┘
+4-PHASE EXECUTION LOOP
+IMPLEMENT → VALIDATE → ADVERSARIAL REVIEW → COMMIT
+FAIL: fix → re-validate → FRESH review → max 3 → escalate to human
 ```
 
 ### Phase 1: IMPLEMENT
@@ -199,8 +169,8 @@ The coding subagent executes against the work unit spec.
 **Orchestrator actions:**
 
 1. Spawn a coding subagent with the work unit spec, DoD items, file scope, and the **Project Context Document**
-2. The subagent implements the change following TDD (test first, then implementation)
-3. The subagent reports completion — **but the orchestrator does NOT trust this report**
+2. It implements following TDD (test first, then implementation)
+3. It reports completion — **the orchestrator does NOT trust the report**
 
 **Subagent spawn template:**
 
@@ -234,7 +204,7 @@ ${projectContext}
 
 ### Phase 2: VALIDATE
 
-The **orchestrator independently** runs quality gates. Never trust subagent self-reports.
+The **orchestrator independently** runs quality gates. Never trust subagent self-reports; never ask the coding subagent "did the tests pass?" and accept it.
 
 **Orchestrator actions (run these yourself, NOT via the coding subagent):**
 
@@ -264,31 +234,27 @@ done
 
 **Phase 2 outcomes:**
 
-- **All gates pass** → proceed to Phase 3
-- **Any gate fails** → return to Phase 1 (the coding subagent fixes the issue)
-- **File scope violated** → return to Phase 1 (subagent must revert out-of-scope changes)
-
-**Critical rule:** The orchestrator runs validation commands directly. The orchestrator does NOT ask the coding subagent "did the tests pass?" and accept the answer.
+- **All gates pass** → Phase 3
+- **Any gate fails** → Phase 1 (coding subagent fixes it)
+- **File scope violated** → Phase 1 (subagent reverts out-of-scope changes)
 
 ### Phase 3: ADVERSARIAL REVIEW
 
-A **separate review subagent** checks the implementation against the spec contract. This is NOT the same as a collaborative code review — it's adversarial verification.
+A **separate review subagent** checks the implementation against the spec contract — adversarial verification, not collaborative review.
 
-**Key differences from collaborative review:**
-
-| Collaborative Review | Adversarial Review |
-| --- | --- |
-| APPROVED / CHANGES REQUIRED | PASS / FAIL |
-| Subjective quality assessment | Binary spec compliance check |
-| Reviewer suggests improvements | Reviewer finds contract violations |
-| Same reviewer can re-review | Fresh reviewer required on re-review |
-| Uses `code-review-rubric.md` | Uses `adversarial-review-rubric.md` |
+|Collaborative Review|Adversarial Review|
+|---|---|
+|APPROVED / CHANGES REQUIRED|PASS / FAIL|
+|Subjective quality assessment|Binary spec compliance check|
+|Reviewer suggests improvements|Reviewer finds contract violations|
+|Same reviewer can re-review|Fresh reviewer required on re-review|
+|Uses `code-review-rubric.md`|Uses `adversarial-review-rubric.md`|
 
 **Orchestrator actions:**
 
 1. Spawn a **new** review subagent in adversarial mode
 2. Pass: the spec, the DoD items, and the diff (NOT the coding subagent's self-assessment)
-3. The reviewer checks each DoD item with evidence (file:line references)
+3. It checks each DoD item with evidence (file:line references)
 
 **Reviewer spawn template:**
 
@@ -319,10 +285,10 @@ Run: git diff main..HEAD -- ${fileScope.join(' ')}
 
 **Phase 3 outcomes:**
 
-- **PASS** (zero BLOCKING issues) → proceed to Phase 4
-- **FAIL** (any BLOCKING issue) → return to Phase 1 with the failure report
+- **PASS** (zero BLOCKING issues) → Phase 4
+- **FAIL** (any BLOCKING issue) → Phase 1 with the failure report
 
-**Fresh reviewer rule:** On re-review after FAIL, the orchestrator MUST spawn a **new** review subagent. Never pass previous findings to the new reviewer. Never reuse the same reviewer instance. This prevents anchoring bias and ensures independent verification.
+**Fresh reviewer rule:** on re-review after FAIL the orchestrator MUST spawn a **new** review subagent — never pass previous findings, never reuse an instance (anchoring bias).
 
 ### Phase 4: COMMIT
 
@@ -349,29 +315,18 @@ Reviewed-by: adversarial-review (PASS)"
 - Update the **Project Context Document** with completed work unit details
 
 **After commit, update SERVICE-INVENTORY.md:**
-If this work unit created or modified services, factories, database tables, or shared modules, update `SERVICE-INVENTORY.md` with the new entries. This document is read by subsequent coder agents to avoid duplicating existing services.
-
----
+If this work unit created or modified services, factories, database tables, or shared modules, update `SERVICE-INVENTORY.md` so later coder agents don't duplicate them.
 
 ## 4. Quality Gate Enforcement
 
-Quality gates are BLOCKING STATE TRANSITIONS, not advisory recommendations. The orchestrator CANNOT advance to the next phase without gate passage.
+Quality gates are BLOCKING STATE TRANSITIONS, not advisory recommendations. The orchestrator CANNOT advance a phase without gate passage.
 
 ### State Machine
 
 ```text
-IMPLEMENT ──→ VALIDATE ──→ REVIEW ──→ COMMIT
-                 │            │
-                 ↓            ↓
-              FAIL:         FAIL:
-           fix + re-run   fix + re-validate
-                          + FRESH re-review
-                 │            │
-              (max 3)      (max 3)
-                 │            │
-                 ↓            ↓
-              ESCALATE     ESCALATE
-             (to human)   (to human)
+IMPLEMENT → VALIDATE → REVIEW → COMMIT
+VALIDATE FAIL: fix + re-run (max 3) → ESCALATE to human
+REVIEW FAIL: fix + re-validate + FRESH re-review (max 3) → ESCALATE to human
 ```
 
 ### Transition Rules (MUST, not SHOULD)
@@ -384,13 +339,13 @@ IMPLEMENT ──→ VALIDATE ──→ REVIEW ──→ COMMIT
    - Lint passes
    - File scope respected
 3. **REVIEW → COMMIT**: ONLY if adversarial review returns PASS
-4. **FAIL → retry**: Fix the issue, then re-run the FAILED gate (not skip it)
+4. **FAIL → retry**: Fix the issue, re-run the FAILED gate (not skip it)
 5. **Re-review after fix**: MUST spawn a FRESH reviewer (new instance, no memory)
-6. **Max retries**: 3 attempts per gate, then ESCALATE to human with full failure history
+6. **Max retries**: 3 attempts per gate, then ESCALATE to human with the failure history
 
 ### On FAIL: Mandatory Re-Review Protocol
 
-1. Fix the issue identified by the reviewer
+1. Fix the issue the reviewer identified
 2. Re-run Phase 2 (VALIDATE) — ALL quality gates, not just the one that failed
 3. **MANDATORY**: Spawn a NEW adversarial reviewer (fresh instance, no memory of previous review)
 4. Only COMMIT after the fresh reviewer returns PASS
@@ -409,45 +364,32 @@ Track each attempt visibly: "Re-review attempt 1/3", "Re-review attempt 2/3", et
 ### What the Orchestrator MUST Do
 
 - "VALIDATION FAIL: coverage at 87%, threshold is 100%. Returning to IMPLEMENT."
-- "ADVERSARIAL REVIEW FAIL. Spawning fresh reviewer for re-review. Attempt 2 of 3."
+- "ADVERSARIAL REVIEW FAIL. Spawning fresh reviewer. Attempt 2 of 3."
 - "Max retries (3) exceeded for WU-004. Escalating to human with failure history."
 - "Fix applied. Re-running validation. Re-running adversarial review with FRESH reviewer."
 
----
-
 ## 5. Parallel Work Unit Execution
 
-When multiple work units have no dependencies on each other, execute them in parallel — but with structured convergence points.
+Independent work units execute in parallel, with structured convergence points.
 
 ```text
-              ┌──── WU-001: IMPLEMENT ────┐
-              │                            │
-Fan-out ──────┼──── WU-002: IMPLEMENT ────┼──── Converge for VALIDATE
-              │                            │
-              └──── WU-003: IMPLEMENT ────┘
-                                           │
-              ┌──── WU-001: REVIEW ────────┤
-              │                            │
-Fan-out ──────┼──── WU-002: REVIEW ────────┼──── Sequential COMMIT
-              │                            │
-              └──── WU-003: REVIEW ────────┘
+Fan-out IMPLEMENT (WU-001, WU-002, WU-003) → converge, VALIDATE each
+Fan-out REVIEW (WU-001, WU-002, WU-003) → Sequential COMMIT
 ```
 
 **Rules for parallel execution:**
 
-1. **Fan-out implementations**: Spawn coding subagents for independent work units simultaneously
-2. **Converge for validation**: Wait for ALL parallel implementations to complete, then validate each
-3. **Fan-out reviews**: Spawn review subagents for each work unit simultaneously
-4. **Sequential commits**: Commit work units one at a time to maintain clean git history
-5. **If any FAIL**: Only re-run the failed work unit's loop — don't re-run passed units
+1. **Fan-out implementations**: spawn coding subagents for independent WUs at once
+2. **Converge for validation**: wait for ALL parallel implementations, then validate each
+3. **Fan-out reviews**: spawn a review subagent per WU at once
+4. **Sequential commits**: one at a time for clean git history
+5. **If any FAIL**: re-run only the failed WU's loop — don't re-run passed units
 
-**Stale notification handling:** When parallel subagent results arrive after the orchestrator has moved past their work unit (e.g., at a checkpoint), acknowledge them briefly in one line. Do NOT print a full "still waiting at checkpoint" block for each stale notification — this clutters the conversation and wastes context window.
-
----
+**Stale notifications:** a parallel subagent result arriving after the orchestrator moved past its WU (e.g., at a checkpoint) gets a one-line acknowledgement — NOT a "still waiting at checkpoint" block.
 
 ## 6. Project Context Document
 
-The orchestrator MUST maintain a project context document that grows with each work unit. This is passed to every coder subagent to prevent context loss.
+The orchestrator MUST maintain a project context document, growing with each WU and passed to every coder subagent to prevent context loss.
 
 ### Context Document Structure
 
@@ -466,20 +408,14 @@ The orchestrator MUST maintain a project context document that grows with each w
 
 ## Established Patterns
 - <pattern-1>: <description>
-- <pattern-2>: <description>
 
 ## Active Services
 See SERVICE-INVENTORY.md
 ```
 
-**Update rules:**
-- After each Phase 4 (COMMIT), add the completed work unit to the table
-- After each Phase 1 (IMPLEMENT), update patterns if new ones emerge
-- Pass this document to every coder subagent alongside the work unit spec
-
 ### Persisting to Disk (MANDATORY)
 
-The Project Context Document MUST be written to `docs/context/project-context.md` and kept in sync with the in-memory version. This ensures the context survives context compaction and session boundaries.
+The Project Context Document MUST be written to `docs/context/project-context.md`, in sync with the in-memory version so it survives compaction and session boundaries. Add completed WUs after each Phase 4 (COMMIT); update Established Patterns after each Phase 1 (IMPLEMENT) when new ones emerge.
 
 ```bash
 # Create directory if needed
@@ -489,31 +425,23 @@ mkdir -p docs/context
 # The file should always reflect the current state of execution
 ```
 
-**When to write:**
-- At orchestration start (initial creation)
-- After each Phase 4 (COMMIT) — add the completed work unit
-- After each Phase 1 (IMPLEMENT) — update patterns if new ones emerge
-- At human checkpoints — snapshot current state
-
-**The file is NOT committed to git** during execution — it's a working document. It gets cleaned up after the PR is created (or left for the next session if interrupted).
-
----
+**The file is NOT committed to git** — a working document, cleaned up after the PR is created (or left for the next session if interrupted).
 
 ## 6.5. Plan Persistence (Context Recovery)
 
-Approved plans and execution state are persisted to `docs/` so agents can recover after context compaction or session interruption.
+Approved plans and execution state persist to `docs/` for recovery after compaction or session interruption.
 
 ### What Gets Persisted
 
-| File | Contents | Written When |
+|File|Contents|Written When|
 |------|----------|-------------|
-| `docs/plans/active-plan.md` | The adversarially-reviewed, user-approved implementation plan | After plan review gate PASS + user approval |
-| `docs/context/project-context.md` | Project Context Document (tooling, completed WUs, patterns) | After each Phase 4 COMMIT |
-| `docs/context/execution-state.md` | Current work unit, phase, retry count | After each phase transition |
+|`docs/plans/active-plan.md`|The adversarially-reviewed, user-approved implementation plan|After plan review gate PASS + user approval|
+|`docs/context/project-context.md`|Project Context Document (tooling, completed WUs, patterns)|After each Phase 4 COMMIT|
+|`docs/context/execution-state.md`|Current work unit, phase, retry count|After each phase transition|
 
 ### Writing the Approved Plan
 
-After the Plan Review Gate approves a plan AND the user approves it, persist immediately:
+Once the Plan Review Gate AND the user approve a plan, persist immediately:
 
 ```bash
 mkdir -p docs/plans
@@ -558,29 +486,26 @@ STATE_EOF
 
 ### Context Recovery Protocol
 
-When the orchestrator detects it has lost context (after compaction or in a new session), it recovers by reading persisted state:
+On detecting lost context (after compaction or in a new session), read persisted state:
 
 ```text
-1. Check: Does `docs/plans/active-plan.md` exist with `status: in-progress`?
-   - YES → Context was lost mid-execution. Recover.
-   - NO → No active execution. Start fresh.
-
+1. Does `docs/plans/active-plan.md` exist with `status: in-progress`?
+   - YES → context lost mid-execution; recover
+   - NO → no active execution; start fresh
 2. Recovery steps:
-   a. Read `docs/plans/active-plan.md` — reload the approved plan
-   b. Read `docs/context/project-context.md` — reload completed work and patterns
-   c. Read `docs/context/execution-state.md` — find where execution stopped
-   d. Run `read docs/plans/active-plan.md and docs/context/execution-state.md to reload state` — reload relevant knowledge base facts
+   a. Read `docs/plans/active-plan.md` — the approved plan
+   b. Read `docs/context/project-context.md` — completed work and patterns
+   c. Read `docs/context/execution-state.md` — where execution stopped
+   d. Run `read docs/plans/active-plan.md and docs/context/execution-state.md to reload state` — reload knowledge base facts
    e. Resume from the current work unit and phase
-
-3. Announce recovery to user:
-   "Recovered execution context from task documents. Resuming from WU-<id>, Phase <phase>."
+3. Announce: "Recovered execution context from task documents. Resuming from WU-<id>, Phase <phase>."
 ```
 
-**When to trigger recovery:** The orchestrator should check for `docs/plans/active-plan.md` at the start of any orchestrated execution. If the file exists with `status: in-progress` and the orchestrator has no plan in its current context, it's a recovery scenario.
+**When to trigger recovery:** at orchestrated execution start, if `docs/plans/active-plan.md` exists with `status: in-progress` and no plan is in context.
 
 ### Cleanup
 
-After the PR is created (or the plan is abandoned):
+After the PR is created (or the plan abandoned):
 
 ```bash
 # Mark plan as completed (cross-platform sed)
@@ -596,26 +521,23 @@ mv docs/context/execution-state.md docs/context/execution-state-<timestamp>.md
 # Project context can be kept for reference
 ```
 
----
-
 ## 7. Human Checkpoints (Proactive)
 
-Human checkpoints are **planned pauses**, not reactive escalations. They are defined in the spec before execution begins.
+Human checkpoints are **planned pauses**, not reactive escalations, defined in the spec before execution.
 
 ### When to Set Checkpoints
 
-- After work units that change database schemas
-- After work units that modify security-sensitive code
-- After the first work unit in a new architectural pattern
+- After WUs that change database schemas or modify security-sensitive code
+- After the first WU in a new architectural pattern
 - Before any destructive or irreversible operation
-- At natural boundaries the human specified in the issue
-- Before work units that depend on external services (APIs, SDKs requiring credentials)
+- At natural boundaries the human named in the issue
+- Before WUs that depend on external services (APIs, SDKs requiring credentials)
   - Present: service name, required env vars, how to obtain credentials
   - Ask: "Do you have these configured? [Y/n]"
 
 ### Checkpoint Report Format
 
-When reaching a checkpoint, present this report and **wait for explicit human approval**:
+At a checkpoint, present this report and **wait for explicit human approval**:
 
 ```markdown
 ## Checkpoint: <checkpoint-name>
@@ -624,7 +546,6 @@ When reaching a checkpoint, present this report and **wait for explicit human ap
 | WU | Title | Status | Review |
 | --- | --- | --- | --- |
 | WU-001 | Schema migration | PASS | Adversarial PASS |
-| WU-002 | Service layer | PASS | Adversarial PASS |
 
 ### Key Decisions Made
 - <decision-1>: <rationale>
@@ -643,13 +564,11 @@ Record significant decisions persistently with `record decision: # "<decision>: 
 **Action required**: Reply to continue, or provide feedback to adjust course.
 ```
 
-**Do NOT continue past a checkpoint without human response.** This is not a notification — it's a gate.
-
----
+**Do NOT continue past a checkpoint without human response.** A gate, not a notification.
 
 ## 8. Final Comprehensive Review
 
-After ALL work units are complete and committed, run a final comprehensive review across the entire change set. This catches cross-unit integration issues that per-unit reviews miss.
+After ALL work units are committed, run a final comprehensive review across the whole change set — it catches the cross-unit issues per-unit reviews miss.
 
 ### Final Review Checklist
 
@@ -678,13 +597,13 @@ git log main..HEAD --oneline
 
 ### Cross-Unit Integration Checks
 
-- [ ] No duplicate or conflicting imports across work units
+- [ ] No duplicate or conflicting imports across WUs
 - [ ] No conflicting type definitions
-- [ ] No overlapping test fixtures that could cause interference
-- [ ] API contracts between work units are consistent
-- [ ] No leftover TODO/FIXME markers from implementation
-- [ ] File scope boundaries were respected (no unexpected file changes)
-- [ ] SERVICE-INVENTORY.md is up to date with all created services
+- [ ] No overlapping test fixtures
+- [ ] API contracts between WUs consistent
+- [ ] No leftover TODO/FIXME markers
+- [ ] File scope respected (no unexpected changes)
+- [ ] SERVICE-INVENTORY.md up to date with created services
 
 ### Final Report Format
 
@@ -697,7 +616,6 @@ git log main..HEAD --oneline
 | WU | Title | Impl | Validate | Review | Commit |
 | --- | --- | --- | --- | --- | --- |
 | WU-001 | <title> | Done | Pass | Pass | <sha> |
-| WU-002 | <title> | Done | Pass | Pass | <sha> |
 
 ### Quality Gates
 - [ ] All tests pass
@@ -714,13 +632,12 @@ git log main..HEAD --oneline
 
 ## 8.4. Acceptance Gate (before knowledge capture)
 
-After the final comprehensive review passes but BEFORE `self-reflect`, run the
-**Acceptance Gate** if a requirements document exists for this work.
+After the final review passes but BEFORE `self-reflect`, run the **Acceptance
+Gate** if a requirements document exists for this work.
 
-Final review verifies construction: tests, types, lint, coverage, cross-unit
-integration. It does not verify that the running system delivers what the
-operator approved. That is a different question with a different oracle, and
-nothing else in the pipeline asks it.
+Final review verifies construction (tests, types, lint, coverage, cross-unit
+integration) — not whether the running system delivers what the operator
+approved. Different question, different oracle, asked nowhere else.
 
 ```text
 ## Acceptance Gate
@@ -735,34 +652,31 @@ Verdict: ACCEPTED | ACCEPTED (with waivers) | REJECTED | INCOMPLETE
 **Rules:**
 
 - **Gated by the artifact.** A requirements document exists → run the gate. No
-  document → the task was Simple and there is nothing to verify. Do not invent
-  a baseline to justify skipping; do not invent a UAT pass for a bug fix.
+  document → the task was Simple, nothing to verify. Do not invent a baseline to
+  justify skipping, nor a UAT pass for a bug fix.
 - **Waivers exist, but only if the approved document already carries them.** Some
   behaviour is unobservable by an agent (physical output, a third party's system,
-  thirty-day uptime, prose quality). The human can waive such items **at
-  requirements approval**, each with a named substitute that the reviewer then
-  verifies. An agent cannot waive anything at gate time, and a missing credential
-  or unreachable environment is a blocker (INCOMPLETE), never a waiver.
+  thirty-day uptime, prose quality). The human waives such items **at
+  requirements approval**, each with a named substitute the reviewer verifies.
+  An agent cannot waive at gate time; a missing credential or unreachable
+  environment is a blocker (INCOMPLETE), never a waiver.
 - **Fresh reviewer.** Spawn the `qa-agent` as a new instance. Do NOT hand it the
-  plan, the DoD items, the diff, or the project context document. Its only
-  inputs are the requirements document and a reachable system.
+  plan, the DoD items, the diff, or the project context document — only the
+  requirements document and a reachable system.
 - **REJECTED** → defects become new work units through the normal 4-phase loop.
-  The implementer does not skip adversarial review because acceptance found the
-  defect; acceptance found it by using the product, the fix still meets its
-  contract. Re-run acceptance on the failed items only, at the new commit.
-- **INCOMPLETE** → escalate to the human with the blocker and options. Never
-  treat it as a soft pass.
+  Acceptance found the defect by using the product, so the fix still meets its
+  contract and still runs adversarial review. Re-run acceptance on the failed
+  items only, at the new commit.
+- **INCOMPLETE** → escalate to the human with the blocker and options. Never a
+  soft pass.
 - **ACCEPTED** → proceed to 8.5 knowledge capture, then PR.
 
 The PR is not marked ready until the verdict is ACCEPTED. See
 `skills/acceptance-gate/SKILL.md` and `rubrics/acceptance-review-rubric.md`.
 
----
----
-
 ## 8.5. Pre-PR Knowledge Capture (MANDATORY)
 
-After the final comprehensive review passes but BEFORE creating the PR, run `/self-reflect` to extract learnings into the knowledge base. This captures implementation insights, debugging discoveries, and architectural decisions while context is freshest — not deferred to post-merge when details have faded.
+After the final review passes but BEFORE creating the PR, run `/self-reflect` to extract implementation insights, debugging discoveries, and architectural decisions into the knowledge base while context is freshest — by merge time the agent's context may be gone, and the insights exist NOW.
 
 ```text
 ## Pre-PR Knowledge Capture
@@ -776,15 +690,11 @@ Committing knowledge base updates...
 Proceeding to PR creation.
 ```
 
-**Why before PR, not after merge?** By the time a PR is merged, the implementing agent's context may be gone (session ended, context compacted). The richest insights — why a certain approach was chosen, what debugging dead-ends were hit, which patterns emerged — exist NOW, immediately after implementation. Capture them now.
-
-**Knowledge base changes are part of the PR.** After self-reflect updates the knowledge base files, commit them alongside the implementation. This ensures learnings are reviewed as part of the PR and land atomically with the code that generated them. Do NOT defer knowledge base commits to a separate PR or post-merge step.
-
----
+**Knowledge base changes are part of the PR.** Commit self-reflect's updates alongside the implementation so learnings land atomically with the code. Do NOT defer them to a separate PR or post-merge step.
 
 ## 9. Recovery Protocol
 
-When things go wrong during the 4-phase loop, follow this structured recovery.
+When things go wrong in the 4-phase loop, follow this recovery.
 
 ### Step 1: DIAGNOSE
 
@@ -801,19 +711,19 @@ Identify what failed and gather evidence:
 
 Categorize the failure:
 
-| Classification | Description | Action |
-| --- | --- | --- |
-| **Fixable** | Clear error, known fix | Retry with specific fix instructions |
-| **Ambiguous** | Unclear root cause | Investigate before retrying |
-| **External** | Dependency, access, or environment issue | Escalate immediately |
+|Classification|Description|Action|
+|---|---|---|
+|**Fixable**|Clear error, known fix|Retry with specific fix instructions|
+|**Ambiguous**|Unclear root cause|Investigate first|
+|**External**|Dependency, access, environment|Escalate immediately|
 
 ### Step 3: RETRY (max 3 attempts)
 
 For fixable and ambiguous failures:
 
 1. **Attempt 1**: Fix the specific issue, re-run from Phase 1
-2. **Attempt 2**: If same failure, try alternative approach
-3. **Attempt 3**: If still failing, gather all evidence for escalation
+2. **Attempt 2**: Same failure → try an alternative approach
+3. **Attempt 3**: Still failing → gather all evidence for escalation
 
 Track retry count:
 
@@ -823,7 +733,7 @@ Track retry count:
 
 ### Step 4: ESCALATE
 
-After 3 failed attempts, escalate to human with full context:
+After 3 failed attempts, escalate with full context:
 
 ```markdown
 ## Escalation: Work Unit <wu-id> Failed After 3 Attempts
@@ -836,7 +746,7 @@ After 3 failed attempts, escalate to human with full context:
 | 3 | VALIDATE | Type error in cross-module import | Restructured imports |
 
 ### Root Cause Assessment
-<best understanding of why this keeps failing>
+<why this keeps failing>
 
 ### Options
 1. <option-1>
@@ -847,31 +757,27 @@ After 3 failed attempts, escalate to human with full context:
 <which option and why>
 ```
 
----
-
 ## 10. Anti-Patterns
 
-These are explicit DON'Ts. Violating any of these undermines the entire orchestration pattern.
+Explicit DON'Ts; violating any undermines the orchestration pattern.
 
-| # | Anti-Pattern | Why It's Wrong | What to Do Instead |
-| --- | --- | --- | --- |
-| 1 | **Self-certifying** — coding subagent says "tests pass" and you believe it | Subagents can hallucinate, skip tests, or misinterpret results | Orchestrator runs validation commands independently |
-| 2 | **Skipping adversarial review** — "the code looks fine, let's commit" | Visual inspection misses spec violations; confirmation bias | Always run adversarial review against DoD items |
-| 3 | **Reusing a reviewer** — same subagent re-reviews after FAIL | Anchoring bias: reviewer remembers previous findings and checks for those specifically instead of reviewing fresh | Spawn a new reviewer instance with no prior context |
-| 4 | **Passing previous findings to new reviewer** — "last reviewer found X, check if fixed" | Creates anchoring bias; new reviewer should find issues independently | Pass only: spec, DoD items, diff. Nothing about previous reviews |
-| 5 | **Trusting subagent file scope claims** — "I only changed the files in scope" | Subagents may accidentally modify files outside scope | Run `git diff --name-only` and verify each file independently |
-| 6 | **Combining phases** — "implement and validate in one step" | Removes the independence that makes validation meaningful | Run each phase as a distinct step with its own output |
-| 7 | **Continuing past a checkpoint without human response** | Defeats the purpose of proactive checkpoints | Wait. If urgent, escalate — don't skip |
-| 8 | **Skipping final comprehensive review** — "all units passed individually" | Per-unit reviews can't catch cross-unit integration issues | Always run the final review after all units are committed |
-| 9 | **Skipping coverage enforcement** — "tests pass, coverage doesn't matter" | Coverage thresholds exist for a reason; low coverage means untested paths | Read .coverage-thresholds.json and run the enforcement command. Block on failure. |
-| 10 | **Building UI components in isolation** — all components tested but never wired into the app | Users can't interact with components that aren't rendered | Plan must include integration WUs that wire components into the app shell |
-| 11 | **Proceeding without external credentials** — building features that require API keys without verifying the user has them | Features will fail at runtime; user discovers this after 10+ commits | Checkpoint before external-service WUs to verify credentials are configured |
-| 12 | **Advisory quality gates** — treating FAIL as a suggestion rather than a blocking transition | Undermines the entire trust model; equivalent to skipping the gate | Quality gates are state transitions. FAIL means retry or escalate, never skip. |
-| 13 | **Using `--no-verify`** — bypassing pre-commit hooks on git commits | Pre-commit hooks catch lint errors, type errors, and formatting issues before they enter history | Never use `--no-verify`. Fix the underlying issue instead. |
-| 14 | **Skipping design review gate after brainstorming** — going directly from brainstorming to writing-plans | Expensive implementation work begins on unreviewed designs | Always run the 5-agent design review gate between brainstorming and planning |
-| 15 | **Skipping plan review gate** — presenting a plan to the user without adversarial review | Plans with feasibility gaps, missing requirements, or scope creep reach implementation | Always run the 3-reviewer plan review gate before presenting any plan |
-
----
+|#|Anti-Pattern|Why It's Wrong|What to Do Instead|
+|---|---|---|---|
+|1|**Self-certifying** — believing the coder's "tests pass"|Subagents hallucinate or skip tests|Orchestrator validates independently|
+|2|**Skipping adversarial review** — "the code looks fine"|Inspection misses spec violations|Review against DoD items|
+|3|**Reusing a reviewer** after FAIL|Anchoring bias|New reviewer instance, no prior context|
+|4|**Passing previous findings to a new reviewer**|Same anchoring bias|Pass only: spec, DoD items, diff|
+|5|**Trusting file scope claims**|Subagents may edit out-of-scope files|`git diff --name-only`, verify each file|
+|6|**Combining phases** — "implement and validate in one step"|Kills validation's independence|Each phase a distinct step, own output|
+|7|**Continuing past a checkpoint without human response**|Defeats the checkpoint|Wait; if urgent, escalate — don't skip|
+|8|**Skipping final comprehensive review** — "all units passed individually"|Per-unit reviews miss cross-unit issues|Run the final review after all units commit|
+|9|**Skipping coverage enforcement** — "coverage doesn't matter"|Low coverage = untested paths|Read .coverage-thresholds.json, run the enforcement command, block on failure|
+|10|**Building UI components in isolation** — never wired into the app|Unrendered components are unreachable|Plan includes integration WUs wiring into the app shell|
+|11|**Proceeding without external credentials**|Runtime failure, 10+ commits in|Checkpoint before external-service WUs|
+|12|**Advisory quality gates** — FAIL treated as a suggestion|Equivalent to skipping the gate|Gates are state transitions: FAIL means retry or escalate, never skip|
+|13|**Using `--no-verify`** — bypassing pre-commit hooks|Hooks catch lint and type errors first|Never use `--no-verify`. Fix the underlying issue.|
+|14|**Skipping design review gate after brainstorming** — straight to writing-plans|Builds on unreviewed designs|Run the 5-agent design review gate between brainstorming and planning|
+|15|**Skipping plan review gate** — presenting an unreviewed plan|Gaps and scope creep reach implementation|Run the 3-reviewer plan review gate before presenting any plan|
 
 ## Quick Reference: Orchestrator Checklist
 
@@ -879,20 +785,17 @@ Before execution (Plan Validation):
 
 - [ ] Run pre-flight checklist (architecture, dependencies, API contracts, security, UI/UX, external deps)
 - [ ] Verify all required plan sections are present
-- [ ] Fix any checklist failures BEFORE submitting to Design Review Gate
 
 For each work unit:
 
-- [ ] Spawn coding subagent with spec, DoD, file scope, and **Project Context Document**
-- [ ] Wait for implementation to complete
+- [ ] Spawn coding subagent with spec, DoD, file scope, **Project Context Document**
 - [ ] **Independently** run: tsc, eslint, vitest, coverage enforcement (do NOT ask subagent)
 - [ ] Verify file scope with `git diff --name-only`
 - [ ] Spawn **fresh** adversarial reviewer with spec and DoD
-- [ ] If PASS: commit with DoD verification in message
-- [ ] If FAIL: fix → re-validate → spawn **new** reviewer (max 3 retries, then ESCALATE)
-- [ ] If human checkpoint: present report and wait
-- [ ] Update task status
-- [ ] Update **SERVICE-INVENTORY.md** if services/factories/modules were created
+- [ ] PASS: commit with DoD verification in message
+- [ ] FAIL: fix → re-validate → spawn **new** reviewer (max 3 retries, then ESCALATE)
+- [ ] Human checkpoint: present report and wait
+- [ ] Update task status, and **SERVICE-INVENTORY.md** if services/factories/modules were created
 - [ ] Update **Project Context Document** with completed work unit
 
 Quality Gate Rules:
@@ -904,9 +807,8 @@ Quality Gate Rules:
 
 After all work units:
 
-- [ ] Run final comprehensive review (with coverage enforcement)
+- [ ] Final comprehensive review (with coverage enforcement), then final report
 - [ ] Verify SERVICE-INVENTORY.md is complete
-- [ ] Present final report
 - [ ] Run the acceptance gate against the requirements document (or record N/A for Simple tasks)
 - [ ] Acceptance verdict ACCEPTED — REJECTED defects resolved and re-accepted, INCOMPLETE escalated and decided
 - [ ] Run `/self-reflect` to capture learnings (BEFORE PR creation)

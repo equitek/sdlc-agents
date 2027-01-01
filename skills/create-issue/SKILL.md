@@ -1,21 +1,13 @@
 ---
 name: create-issue
-description: Create comprehensive GitHub issues with TDD plans, acceptance criteria, and agent instructions for autonomous PR lifecycle management
+description: Create GitHub issues with TDD plans, acceptance criteria, and agent instructions for autonomous PR lifecycle management.
 ---
 
 # Create GitHub Issue Skill
 
-Create comprehensive, well-structured GitHub issues with embedded agent instructions for autonomous PR lifecycle management.
-
 ## Overview
 
-This skill generates GitHub issues that are self-contained work packets. Each issue includes:
-
-1. **Problem/Feature specification** with clear scope
-2. **Technical specification** with types, schemas, and API design
-3. **TDD Implementation Plan** with test-first cycles
-4. **Acceptance Criteria** checklist
-5. **Agent Instructions** for complete PR lifecycle (implementation → review → merge)
+Work packets carrying a scoped spec, technical spec (types, schemas, API), TDD Implementation Plan, Acceptance Criteria, and Agent Instructions for the whole PR lifecycle (implementation → review → merge).
 
 ## Usage
 
@@ -26,8 +18,6 @@ This skill generates GitHub issues that are self-contained work packets. Each is
 ## Interactive Flow
 
 ### Step 1: Issue Type
-
-Ask the user:
 
 ```
 What type of issue is this?
@@ -60,10 +50,6 @@ Any related files, services, or issues I should reference?
 
 ### Step 5: Generate Issue
 
-Based on inputs, generate the full issue using the appropriate template below.
-
----
-
 ## Issue Templates
 
 ### Feature Template
@@ -76,29 +62,23 @@ Based on inputs, generate the full issue using the appropriate template below.
 **Complexity**: [simple|medium|complex]
 **Estimated Effort**: [X days]
 
----
-
 ## Problem
 
-[What problem does this solve? Why is it needed?]
+[What problem this solves and why]
 
 ### Evidence
 
-[Logs, metrics, user reports, or reasoning]
+[Logs, metrics, user reports, reasoning]
 
 ### Scope
 
 - IN SCOPE: [what's included]
-- OUT OF SCOPE: [what's explicitly NOT included]
-
----
+- OUT OF SCOPE: [what's NOT]
 
 ## Architecture Decision
 
-**Decision**: [What approach will be taken]
-**Rationale**: [Why this approach, why NOT alternatives]
-
----
+**Decision**: [the approach]
+**Rationale**: [why this, why NOT alternatives]
 
 ## Technical Specification
 
@@ -117,14 +97,12 @@ Based on inputs, generate the full issue using the appropriate template below.
 
 ### API Endpoints (if applicable)
 
-| Method | Path | Description |
-| ------ | ---- | ----------- |
+|Method|Path|Description|
+|---|---|---|
 
 ### Database Changes (if applicable)
 
 [Schema changes, migrations needed]
-
----
 
 ## TDD Implementation Plan
 
@@ -148,14 +126,10 @@ it("should handle [error case]", async () => {
 
 ### Cycle 4: [Integration]
 
----
-
 ## Error Handling
 
-| Scenario | Behavior | Logging |
-| -------- | -------- | ------- |
-
----
+|Scenario|Behavior|Logging|
+|---|---|---|
 
 ## Implementation Phases
 
@@ -168,55 +142,45 @@ it("should handle [error case]", async () => {
 
 - [ ] Task 3
 
----
-
 ## Files to Create/Modify
 
 - **NEW**: `path/to/new/file.ts`
 - `path/to/existing/file.ts` - [what changes]
 
----
-
 ## Acceptance Criteria
 
-- [ ] All TDD cycles implemented with passing tests
+- [ ] All TDD cycles implemented, tests passing
 - [ ] Zero TypeScript errors (`pnpm typecheck`)
 - [ ] Zero lint warnings (`pnpm lint`)
 - [ ] All tests pass (`pnpm test --run`)
-- [ ] **JSDoc documentation** added to all new/modified services
+- [ ] **JSDoc documentation** on all new/modified services
 - [ ] **`docs/SERVICE_INVENTORY.md`** updated (if new/modified service)
 - [ ] **Mock factories** added/updated (if new service)
-- [ ] PR created and all CI checks pass
-- [ ] **ALL code review comments addressed** (see Agent Instructions)
-- [ ] All review threads resolved
-- [ ] PR approved and merged
-
----
+- [ ] PR created, all CI checks pass, PR approved and merged
+- [ ] **ALL code review comments addressed** (see Agent Instructions), all review threads resolved
 
 ## Agent Instructions
 
-**CRITICAL**: Follow this protocol when implementing this issue. A PR is NOT complete until ALL steps are done.
+**CRITICAL**: Follow this protocol. A PR is NOT complete until ALL steps are done.
 
 ### Phase 0: Research (BEFORE writing any code)
 
-**Read these files first to avoid reinventing the wheel:**
-
-1. **Service Inventory** - Check for existing services that might already do what you need:
+1. **Service Inventory** - existing services doing this:
 
    ```bash
    # Read the service inventory
    cat docs/SERVICE_INVENTORY.md
-   # Or search for specific functionality
+   # Or search for functionality
    grep -i "embedding\|search\|cache" docs/SERVICE_INVENTORY.md
    ```
 
-2. **Mock Factories** - Review existing mocks to reuse patterns:
+2. **Mock Factories** - reuse existing:
 
    ```bash
    ls src/test-utils/factories/
    ```
 
-3. **Similar Services** - Find services with similar patterns:
+3. **Similar Services**:
    ```bash
    # Find orchestrator patterns
    ls src/lib/services/*-orchestrator*.ts
@@ -224,24 +188,22 @@ it("should handle [error case]", async () => {
    ls src/lib/services/*-persistence*.ts
    ```
 
-**Why this matters**: Reusing existing services and patterns saves time, maintains consistency, and prevents duplicate code.
-
 ### Phase A: Implementation
 
-1. Create feature branch from main: `git checkout -b feat/[short-name]`
-2. Follow TDD cycles exactly as specified above
+1. Branch from main: `git checkout -b feat/[short-name]`
+2. Follow the TDD cycles exactly as specified
 3. **Add JSDoc documentation** to all new/modified services
-4. Run local validation: `pnpm lint && pnpm typecheck && pnpm test --run`
+4. Validate locally: `pnpm lint && pnpm typecheck && pnpm test --run`
 5. **Update service inventory** (if new service)
-6. Create PR with comprehensive description using `/create-pr`
+6. Create the PR with `/create-pr`
 
 ### Phase B: Code Review Iteration
 
-**Wait for code reviews before proceeding. Do NOT mark complete after pushing code.**
+**Wait for code reviews. Do NOT mark complete after pushing code.**
 
-For EACH code review iteration:
+For EACH iteration:
 
-1. **Fetch ALL comments** (including trivial, nitpicks, and out-of-scope):
+1. **Fetch ALL comments**, trivial and out-of-scope included:
 
    ```bash
    PR_NUMBER=XXX
@@ -252,19 +214,19 @@ For EACH code review iteration:
 
 2. **Address ALL comments by category**:
 
-   | Type                   | Action                                               |
-   | ---------------------- | ---------------------------------------------------- |
-   | Critical/Major         | Fix immediately                                      |
-   | Medium/Minor           | Fix before merge                                     |
-   | **Trivial/Nitpick**    | **Fix these too!** Do NOT skip                       |
-   | **Out-of-scope**       | **Investigate thoroughly** - often the BEST insights |
+|Type|Action|
+|---|---|
+|Critical/Major|Fix immediately|
+|Medium/Minor|Fix before merge|
+|**Trivial/Nitpick**|**Fix these too!** Do NOT skip|
+|**Out-of-scope**|**Investigate thoroughly** - often the BEST insights|
 
 3. **For each comment**:
-   - **< 1 day of work** → Implement the fix in this PR
+   - **< 1 day of work** → Fix it in this PR
    - **> 1 day OR architectural** → Create a new GitHub issue, link in response
-   - **Disagree** → Reply explaining why with technical reasoning
+   - **Disagree** → Reply with reasoning
 
-4. **After making changes**:
+4. **After changes**:
 
    ```bash
    pnpm lint && pnpm typecheck && pnpm test --run
@@ -283,15 +245,15 @@ For EACH code review iteration:
    *(Response by Claude on behalf of @$CURRENT_USER)*"
    ```
 
-6. **Wait for next review cycle** - Do NOT resolve threads yourself
+6. **Wait for the next review cycle** - Do NOT resolve threads yourself
 
-7. **Repeat steps 1-6** until reviewer confirms satisfaction
+7. **Repeat steps 1-6** until the reviewer is satisfied
 
 ### Phase C: Thread Resolution
 
 Only AFTER reviewer approval:
 
-1. Re-fetch all threads to get current IDs
+1. Re-fetch all threads for current IDs
 2. Resolve each thread:
 
    ```bash
@@ -304,37 +266,36 @@ Only AFTER reviewer approval:
      }'
    ```
 
-3. Verify all threads resolved before proceeding
+3. Verify all threads resolved
 
 ### Phase D: Merge Readiness
 
-PR is ready for merge ONLY when ALL are true:
+Merge-ready ONLY when ALL are true:
 
 - [ ] All CI checks pass (green)
-- [ ] **EVERY** code review comment addressed (including trivial/out-of-scope)
-- [ ] **EVERY** thread has individual response
-- [ ] All threads are resolved (after reviewer approval)
-- [ ] GitHub issues created for any deferred work (> 1 day)
-- [ ] No pending reviewer comments awaiting response
+- [ ] **EVERY** code review comment addressed, trivial/out-of-scope included
+- [ ] **EVERY** thread has an individual response
+- [ ] All threads resolved (after reviewer approval)
+- [ ] GitHub issues created for deferred work (> 1 day)
+- [ ] No reviewer comments awaiting response
 
 ### Phase E: Squash Merge and Cleanup
 
-**IMPORTANT**: Always use squash merge, never regular merge.
+**IMPORTANT**: Always squash merge, never regular merge.
 
-1. **Squash and merge** the PR (combines all commits into one clean commit):
+1. **Squash and merge** — one clean commit:
 
    ```bash
    # Via GitHub CLI
    gh pr merge $PR_NUMBER --squash --delete-branch
 
-   # Or via GitHub web UI:
-   # Click "Squash and merge" (NOT "Merge" or "Rebase and merge")
+   # Or in the web UI: "Squash and merge" (NOT "Merge" or "Rebase and merge")
    ```
 
-2. **Delete the feature branch** (automatically done with --delete-branch flag):
+2. **Delete the branch** (automatic with --delete-branch):
 
    ```bash
-   # If branch wasn't auto-deleted:
+   # If not auto-deleted:
    git push origin --delete feat/[branch-name]
    git branch -d feat/[branch-name]
    ```
@@ -348,9 +309,7 @@ PR is ready for merge ONLY when ALL are true:
 
 ### Reference
 
-See the `/handle-pr-comments` command for detailed protocol.
-
----
+See `/handle-pr-comments`.
 
 ## Related Issues
 
@@ -358,19 +317,17 @@ See the `/handle-pr-comments` command for detailed protocol.
 
 ## References
 
-- [Link to relevant docs, specs, or PRs]
+- [Link to relevant docs, specs, PRs]
 
 ````
 
----
-
 ### Bug Template
 
-Use the Feature template with these modifications:
+The Feature template, modified:
 
 **Title format**: `fix: [brief description]`
 
-**Replace "Problem" section with**:
+**Replace "Problem" with**:
 
 ```markdown
 ## Bug Report
@@ -395,7 +352,7 @@ Use the Feature template with these modifications:
 
 ### Root Cause Analysis
 
-[If known, explain why this is happening]
+[Why it is happening, if known]
 
 ### Evidence
 
@@ -427,8 +384,6 @@ it("should not regress [related functionality]", async () => {
 
 ````
 
----
-
 ### Refactor Template
 
 Use the Feature template with these modifications:
@@ -440,11 +395,11 @@ Use the Feature template with these modifications:
 ```markdown
 ## Background
 
-[Why is this refactor needed? What triggered it?]
+[Why this refactor, what triggered it]
 
 ### Review Feedback Being Addressed
 
-> [Quote the review comment that prompted this work]
+> [Quote the review comment prompting this work]
 
 - Original PR: #XXX
 - Comment by: @reviewer
@@ -458,15 +413,11 @@ Use the Feature template with these modifications:
 - [ ] Performance not degraded (if applicable)
 ```
 
----
-
 ## After Generation
 
-After generating the issue content:
-
-1. **Show preview** to user
-2. **Ask for modifications** if needed
-3. **Create issue** with appropriate labels:
+1. **Show preview**
+2. **Ask for modifications**
+3. **Create the issue** with labels:
 
    ```bash
    # Feature
@@ -482,15 +433,13 @@ After generating the issue content:
      --label "refactor" --label "complexity:[level]"
    ```
 
-4. **Report issue number** to user
-
----
+4. **Report the issue number**
 
 ## Key Principles
 
-1. **Self-contained**: Issues should have everything an agent needs to work autonomously
-2. **TDD-first**: Always include test specifications before implementation
-3. **Complete lifecycle**: Agent Instructions cover implementation through merge
-4. **No shortcuts**: ALL review comments must be addressed, including trivial/nitpicks
-5. **Out-of-scope = gold**: Comments marked out-of-scope often contain the best insights
-6. **Iterate until done**: PR is not complete until ALL threads are resolved
+1. **Self-contained**: an agent needs nothing else
+2. **TDD-first**: test specs before code
+3. **Complete lifecycle**: Agent Instructions run through merge
+4. **No shortcuts**: ALL comments addressed, nitpicks included
+5. **Out-of-scope = gold**: often holds the best insights
+6. **Iterate until done**: until ALL threads are resolved

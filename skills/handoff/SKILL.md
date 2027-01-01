@@ -1,32 +1,41 @@
 ---
 name: handoff
-description: Analyze the current session and write a self-contained handoff document so a fresh agent can resume the work with full context — outputs a single "Read XXX.md and do YYY." sentence
+description: Write a self-contained handoff document so a fresh agent can resume the work — outputs a single "Read XXX.md and do YYY." sentence.
 ---
 
 # Handoff Skill
 
-Capture everything a **fresh agent with zero prior context** needs to resume the current work, write it to a single self-contained markdown document, and hand it off with one unambiguous sentence:
+Capture everything a **fresh agent with zero prior context** needs to resume the
+current work, write it to one self-contained markdown document, and hand it off
+with one unambiguous sentence:
 
 > **Read `docs/handoffs/<file>.md` and do `<the next concrete action>`.**
 
-Use this when a session is ending, when context is about to be compacted, when you are switching machines or sessions, or when the user explicitly asks for a handoff. The goal is **zero context loss**: the receiving agent should be able to act correctly after reading exactly one file.
+Use when a session is ending, context is about to be compacted, you are switching
+machines or sessions, or the user asks for a handoff. Goal: **zero context loss**
+— the receiving agent should act correctly after reading exactly one file.
 
 ---
 
 ## Output Contract
 
-This skill produces exactly two things:
+Exactly two things:
 
-1. **A handoff document** at `docs/handoffs/handoff-<YYYY-MM-DD-HHmm>.md` (created if the directory does not exist). It is comprehensive, self-contained, and links to — or quotes — every artifact the next agent must read.
-2. **A single closing sentence**, and nothing else after the document is written, of the exact form:
+1. **A handoff document** at `docs/handoffs/handoff-<YYYY-MM-DD-HHmm>.md` (create
+   the directory if absent). Comprehensive, self-contained, linking to — or
+   quoting — every artifact the next agent must read.
+2. **A single closing sentence**, nothing after it, of the exact form:
 
    ```text
    Read docs/handoffs/handoff-2026-06-17-1432.md and do <YYY>.
    ```
 
-   Where `<YYY>` is one concrete, actionable next step (an imperative, not a vague theme). Good: "implement the `parseConfig` validation in `src/config.ts:84` and make `tests/config.test.ts` pass". Bad: "continue the work" / "look into the config stuff".
+   `<YYY>` is one concrete, actionable next step — an imperative, not a vague
+   theme. Good: "implement the `parseConfig` validation in `src/config.ts:84` and
+   make `tests/config.test.ts` pass". Bad: "continue the work".
 
-The sentence is the deliverable the user hands to the next agent. The document is what makes that sentence safe to follow.
+The sentence is what the user hands the next agent; the document is what makes it
+safe to follow.
 
 ---
 
@@ -34,17 +43,19 @@ The sentence is the deliverable the user hands to the next agent. The document i
 
 ### Step 1 — Reconstruct what we are working on
 
-Review the session to date and answer, concretely:
+Review the session and answer concretely:
 
-- **Objective**: What is the user actually trying to accomplish? State it in one or two sentences.
-- **Definition of Done**: What does "finished" look like? Enumerate verifiable acceptance criteria if any exist.
-- **Why**: The motivation/problem behind the task, so the next agent does not re-litigate settled decisions.
+- **Objective**: what the user is trying to accomplish, in one or two sentences.
+- **Definition of Done**: what "finished" looks like — verifiable acceptance criteria.
+- **Why**: the motivation, so the next agent does not re-litigate settled decisions.
 
-Pull from: the user's original request, any GitHub Issue (`gh issue view <n>`), the design/plan docs, and the arc of the conversation.
+Pull from: the user's original request, any GitHub Issue (`gh issue view <n>`), the
+design/plan docs, and the arc of the conversation.
 
 ### Step 2 — Load any persisted SDLC Agents state
 
-If this project persists context to disk, read and fold in whatever exists — do **not** duplicate it blindly, summarize and link:
+If this project persists context to disk, read and fold in what exists — do **not**
+duplicate blindly, summarize and link:
 
 ```bash
 ls docs/plans/active-plan.md            # the approved plan (if mid-execution)
@@ -53,18 +64,17 @@ ls docs/context/execution-state.md      # current work unit, phase, retry count
 cat docs/knowledge/*.jsonl 2>/dev/null | jq -r '.fact'  # load knowledge facts, if docs/ present
 ```
 
-If an active plan exists, the handoff must point to it explicitly and state which work unit/phase is in progress.
+If an active plan exists, the handoff must point to it explicitly and state which
+work unit/phase is in progress.
 
 ### Step 3 — Establish current status
 
-Be honest and specific about state. Distinguish clearly between:
+Be honest and specific. Distinguish clearly between **Done & verified** (with
+evidence — tests passing, build green, commit SHAs), **Done but unverified**
+(written, not run), **In progress** (the exact thing, and where it stopped), and
+**Not started**.
 
-- **Done & verified** — with evidence (tests passing, build green, commit SHAs).
-- **Done but unverified** — written but not yet tested/run.
-- **In progress** — the exact thing being worked on right now, and where it stopped.
-- **Not started** — remaining work.
-
-Capture the working tree reality so the next agent is not surprised:
+Capture the working tree so the next agent is not surprised:
 
 ```bash
 git branch --show-current
@@ -77,32 +87,34 @@ Note uncommitted changes, stashes, and whether the branch is pushed.
 
 ### Step 4 — Identify required reading
 
-List every artifact the next agent must read **before acting**, and for each one say *why* and *what to look for*. Categories to sweep:
+List every artifact the next agent must read **before acting**; for each, say *why*
+and *what to look for*. Sweep: specs/issues (the requirements source of truth),
+design docs (`docs/plans/*-design.md`), plans (`docs/plans/active-plan.md`,
+`docs/plans/*-plan.md`), code (the exact files and `file:line` anchors, plus pattern
+files to imitate), tests (failing tests are the spec under TDD), and config/gates
+(`.coverage-thresholds.json`, CLAUDE.md rules, CI config).
 
-- **Specs / Issues** — the requirements source of truth (GitHub Issue, spec section, DoD).
-- **Design docs** — `docs/plans/*-design.md` and any approved design.
-- **Plans** — `docs/plans/active-plan.md`, `docs/plans/*-plan.md`.
-- **Code** — the specific files and `file:line` anchors that are the focus of the work, plus any pattern files to imitate.
-- **Tests** — the tests that define correctness (failing tests are the spec under TDD).
-- **Config / gates** — `.coverage-thresholds.json`, CLAUDE.md rules, CI config that the change must satisfy.
-
-Prefer precise pointers (`src/foo.ts:120-145`) over whole-file references. If something is short and load-bearing, quote it directly into the handoff so the next agent does not have to hunt.
+Prefer precise pointers (`src/foo.ts:120-145`) over whole-file references. If
+something is short and load-bearing, quote it so the next agent need not hunt.
 
 ### Step 5 — Decide the single next action (`YYY`)
 
-Pick the one most important, concrete next step. It must be:
-
-- **Actionable** — an imperative the agent can start immediately.
-- **Specific** — names files, functions, or DoD items.
-- **Bounded** — the immediate next move, not the entire remaining roadmap (the rest goes in the document's "Remaining work" section).
+Pick the one most important, concrete next step. It must be **actionable** (an
+imperative the agent can start immediately), **specific** (names files, functions,
+or DoD items), and **bounded** (the immediate next move, not the whole remaining
+roadmap — that goes in "Remaining work").
 
 ### Step 6 — Write the document
 
-Create `docs/handoffs/handoff-<YYYY-MM-DD-HHmm>.md` using the template below. Fill every section; write "None" where a section genuinely does not apply rather than deleting it.
+Create `docs/handoffs/handoff-<YYYY-MM-DD-HHmm>.md` from the template below. Fill
+every section; write "None" where a section genuinely does not apply rather than
+deleting it.
 
 ### Step 7 — Emit the handoff sentence
 
-After writing the file, verify it (Step 8), then output the single sentence — exactly one line, the literal file path, and the concrete action. Do not add commentary after it.
+After writing the file, verify it (Step 8), then output the single sentence —
+exactly one line, the literal file path, and the concrete action. No commentary
+after it.
 
 ### Step 8 — Self-check before handing off
 
@@ -190,14 +202,19 @@ Expected: <what green looks like>.
 2. **Assuming shared memory** — the next agent has none. If it matters and isn't in the doc, it's lost.
 3. **Dumping the transcript** — synthesize. A 40-line oriented summary beats a 4,000-line paste.
 4. **Stale pointers** — verify paths and line numbers exist before citing them; code may have moved.
-5. **Hiding uncommitted state** — always disclose dirty working tree, stashes, and unpushed commits.
+5. **Hiding uncommitted state** — always disclose dirty working tree, stashes, unpushed commits.
 6. **Multiple "final" sentences** — emit exactly one `Read <file> and do <action>.` line.
-7. **Silent decision loss** — if a choice was made and settled, record it with rationale so it isn't reopened.
+7. **Silent decision loss** — a settled choice goes in the doc with its rationale so it isn't reopened.
 
 ---
 
 ## Relationship to Other Pieces
 
-- Complements `/prime` (which loads knowledge **into** a session) by serializing context **out of** a session for the next one.
-- For mid-execution work, this skill should reference `docs/plans/active-plan.md` and `docs/context/execution-state.md` rather than restating them, so the next agent can `read docs/plans/active-plan.md and docs/context/execution-state.md to reload state` and then read the handoff for the human-readable narrative.
-- Run `/self-reflect` separately to capture durable *learnings* into the knowledge base; `/handoff` captures *this task's* transient state to resume it.
+- Complements `/prime` (loads knowledge **into** a session) by serializing context
+  **out of** one for the next.
+- For mid-execution work, reference `docs/plans/active-plan.md` and
+  `docs/context/execution-state.md` rather than restating them, so the next agent
+  can `read docs/plans/active-plan.md and docs/context/execution-state.md to reload state`
+  and then read the handoff for the human-readable narrative.
+- Run `/self-reflect` separately to capture durable *learnings*; `/handoff`
+  captures *this task's* transient state to resume it.

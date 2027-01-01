@@ -1,59 +1,48 @@
 ---
 name: pr-shepherd
-description: Monitor a PR through to merge — handle CI failures, review comments, and thread resolution automatically until all checks pass
+description: Monitor a PR through to merge — handle CI failures, review comments, and thread resolution automatically until all checks pass.
 ---
 
 # pr-shepherd
 
-Use when a PR has been created and needs to be monitored through to merge - handles CI failures, review comments, and thread resolution automatically until all checks pass and all threads are resolved.
+Use when a PR has been created and needs monitoring through to merge.
 
-**IMPORTANT**: This skill is designed for the **agent working in a worktree**, NOT the orchestrator. The agent handles its own PR monitoring so the orchestrator remains free for other work.
+**IMPORTANT**: This skill is for the **agent working in a worktree**, NOT the orchestrator. The agent handles its own PR monitoring so the orchestrator stays free.
 
 ## Coordination Mode Note
 
-This skill supports both coordination modes:
+- **Task Mode** (default): one long-running `Task()` with `run_in_background: true`; orchestrator checks via `TaskOutput(block: false)`.
+- **Team Mode**: persistent `shepherd` teammate in the `issue-{number}` team, sending async status via `SendMessage` (CI failure, review comments, all-green, PR merged); orchestrator may reply with instructions (e.g. "defer that comment, create an issue instead"). Answers `shutdown_request` to exit.
 
-- **Task Mode** (default): Runs as a single long-running `Task()` with `run_in_background: true`. Orchestrator checks via `TaskOutput(block: false)`.
-- **Team Mode**: Runs as a persistent `shepherd` teammate in the `issue-{number}` team. Sends async status updates via `SendMessage` (CI failure, review comments, all-green, PR merged). Orchestrator can respond with instructions (e.g., "defer that comment, create an issue instead"). Responds to `shutdown_request` for graceful exit.
-
-All monitoring, fixing, and review handling logic is identical in both modes. See `guides/agent-coordination.md` for mode detection.
-
----
+Both modes share all logic below. See `guides/agent-coordination.md` for mode detection.
 
 ## When to Activate
 
-Activate this skill when ANY of these conditions are true:
+Activate when ANY is true:
 
 - Agent just created a PR with `gh pr create`
 - User asks to "shepherd", "monitor", or "see through" a PR
 - User invokes `/pr-shepherd <pr-number>`
 - User asks to "watch this PR" or "handle this PR until it's merged"
-- Orchestrator spawned you with instructions to shepherd a PR
-- **Automatic**: the PR was opened with the project's `bin/create-pr-with-shepherd.sh` wrapper, if it has one (it prints shepherd instructions)
+- Orchestrator spawned you to shepherd a PR
+- **Automatic**: the PR was opened with the project's `bin/create-pr-with-shepherd.sh` wrapper (it prints shepherd instructions)
 
 ### Automatic Activation via a Wrapper Script
 
-If the project ships a `bin/create-pr-with-shepherd.sh`, it creates the PR and
-prints shepherd instructions. The script is optional project scaffolding — the
-framework does not ship it.
+Optional project scaffolding — the framework does not ship it. If the project ships `bin/create-pr-with-shepherd.sh`, it creates the PR and prints:
 
 ```text
-==========================================
-  PR Shepherd Active for PR #123
-==========================================
+PR Shepherd Active for PR #123
 
-The pr-shepherd skill will:
-  - Monitor CI/CD status
-  - Auto-fix lint, type, and test issues
-  - Handle review comments
-  - Resolve threads after addressing feedback
-  - Report when PR is ready to merge
+The pr-shepherd skill will monitor CI/CD status, auto-fix lint/type/test issues,
+handle review comments, resolve threads after addressing feedback, and report
+when the PR is ready to merge.
 
 To manually invoke shepherd later:
   /pr-shepherd 123
 ```
 
-When you see this output, **immediately invoke the pr-shepherd skill** with the PR number shown.
+On seeing this output, **immediately invoke the pr-shepherd skill** with the PR number shown.
 
 ## Announce at Start
 
@@ -61,7 +50,7 @@ When you see this output, **immediately invoke the pr-shepherd skill** with the 
 
 ## For Orchestrators: Spawning Agents with PR Shepherding
 
-When spawning an agent to work in a worktree, include PR shepherding in the task prompt:
+Include PR shepherding in the task prompt of any agent spawned into a worktree:
 
 ```text
 Work in worktree at /path/to/worktree on branch feature/xyz.
@@ -77,23 +66,21 @@ After creating the PR:
 Run in background so I can continue other work.
 ```
 
-**Key principle**: The agent owns its PR lifecycle. The orchestrator spawns and forgets, checking back via `AgentOutputTool` when needed.
+**Key principle**: The agent owns its PR lifecycle; the orchestrator spawns and forgets, checking back via `AgentOutputTool`.
 
 ## State Machine
-
-The agent operates in one of these states:
 
 ```text
 MONITORING → FIXING → MONITORING → WAITING_FOR_USER → FIXING → MONITORING → DONE
 ```
 
-| State              | What Happens                                | Exit When                                      |
-| ------------------ | ------------------------------------------- | ---------------------------------------------- |
-| `MONITORING`       | Poll CI and reviews every 60s in background | CI fails, new comments, all done, or need help |
-| `FIXING`           | Fix issues using TDD, run local validation  | Local validation passes OR need user guidance  |
-| `HANDLING_REVIEWS` | Invoke `handling-pr-comments` skill         | Comments handled OR need user input            |
-| `WAITING_FOR_USER` | Present options, wait for user decision     | User responds                                  |
-| `DONE`             | All CI green + all threads resolved         | Exit successfully                              |
+| State | What Happens | Exit When |
+|---|---|---|
+| `MONITORING` | Poll CI and reviews every 60s in background | CI fails, new comments, all done, or need help |
+| `FIXING` | Fix issues using TDD, run local validation | Local validation passes OR need user guidance |
+| `HANDLING_REVIEWS` | Invoke `handling-pr-comments` skill | Comments handled OR need user input |
+| `WAITING_FOR_USER` | Present options, wait for user decision | User responds |
+| `DONE` | All CI green + all threads resolved | Exit successfully |
 
 ## Phase 1: Initialize
 
@@ -114,11 +101,11 @@ echo "Shepherding PR #$PR_NUMBER"
 
 ## Phase 2: Monitoring Loop (Background)
 
-Run GTG every 60 seconds as the **single source of truth** for PR readiness:
+Run GTG every 60 seconds as the **single source of truth** for PR readiness.
 
 ### Primary Check: GTG (Good-To-Go)
 
-GTG consolidates CI status, comment classification, and thread resolution into one call. Use it instead of separate API queries.
+GTG consolidates CI status, comment classification, and thread resolution into one call; use it instead of separate API queries.
 
 ```bash
 # Primary readiness check — structured JSON output
@@ -135,37 +122,28 @@ CI_STATE=$(echo "$GTG_RESULT" | jq -r '.ci_status.state')
 
 **GTG statuses:**
 
-| Status               | Meaning                            | Agent Action                              |
-| -------------------- | ---------------------------------- | ----------------------------------------- |
-| `READY`              | All CI green, all threads resolved | → DONE                                    |
-| `ACTION_REQUIRED`    | Actionable comments need fixes     | → HANDLING_REVIEWS (use `action_items`)   |
-| `UNRESOLVED_THREADS` | Review threads still open          | → HANDLING_REVIEWS                        |
-| `CI_FAILING`         | One or more CI checks failing      | → FIXING                                  |
-| `ERROR`              | Couldn't fetch PR data             | Retry after 60s, escalate after 3 retries |
+| Status | Meaning | Agent Action |
+|---|---|---|
+| `READY` | All CI green, all threads resolved | → DONE |
+| `ACTION_REQUIRED` | Actionable comments need fixes | → HANDLING_REVIEWS (use `action_items`) |
+| `UNRESOLVED_THREADS` | Review threads still open | → HANDLING_REVIEWS |
+| `CI_FAILING` | One or more CI checks failing | → FIXING |
+| `ERROR` | Couldn't fetch PR data | Retry after 60s, escalate after 3 retries |
 
-**GTG reports, agents act**: GTG does not resolve threads or fix code — it only tells you what's blocking. After addressing feedback, you must resolve threads yourself using the GraphQL mutation in `handle-pr-comments.md` (Section 3). GTG will report `READY` on the next poll once threads are resolved.
+**GTG reports, agents act**: GTG never resolves threads or fixes code — it only reports what's blocking. Resolve threads yourself with the GraphQL mutation in `handle-pr-comments.md` (Section 3); GTG reports `READY` on the next poll once they're resolved.
 
 ### Evaluate State Transitions
 
 ```text
-if STATUS == "READY":
-  → DONE
-
-if STATUS == "CI_FAILING":
-  → Parse action_items for specific failures
-  → if is_simple_failure(failure): FIXING
-  → else: WAITING_FOR_USER
-
-if STATUS == "ACTION_REQUIRED" or STATUS == "UNRESOLVED_THREADS":
-  → HANDLING_REVIEWS (action_items tells you exactly what to fix)
-
-if STATUS == "ERROR":
-  → Retry, then escalate
+READY → DONE
+CI_FAILING → parse action_items for the specific failures; is_simple_failure(failure): FIXING, else WAITING_FOR_USER
+ACTION_REQUIRED or UNRESOLVED_THREADS → HANDLING_REVIEWS (action_items tells you exactly what to fix)
+ERROR → retry, then escalate
 ```
 
 ### Fallback: Manual Checks
 
-If GTG is unavailable (e.g., not installed in environment), fall back to manual queries:
+If GTG is unavailable (e.g. not installed in environment), fall back to manual queries:
 
 ```bash
 # CI status
@@ -198,7 +176,7 @@ gh workflow run gtg.yml -f pr_number=$PR_NUMBER
 
 ### Simple Issues (Auto-fix)
 
-These can be fixed without user approval:
+Fixable without user approval:
 
 - Lint failures → run linter
 - Prettier failures → run formatter
@@ -241,16 +219,14 @@ When new review comments are detected:
 2. That skill handles categorization, fixes, responses, and thread resolution
 3. **CRITICAL: The handling-pr-comments skill includes an iteration loop**
 4. **ALL threads must be resolved** before returning to MONITORING
-5. If a thread cannot be resolved (needs clarification from reviewer), query the comment author asking for follow-up
-6. Return to MONITORING only when:
-   - All threads are resolved, AND
-   - Post-push verification confirms NO new comments appeared
+5. Unresolvable thread (needs reviewer clarification) → query the comment author for follow-up
+6. Return to MONITORING only when all threads are resolved AND post-push verification confirms NO new comments appeared
 
 ### Iteration Enforcement
 
 **THE #1 FAILURE MODE**: Returning to MONITORING after one pass without checking for new comments.
 
-The `handling-pr-comments` skill's Phase 7 (Post-Push Iteration Check) MUST complete successfully before exiting HANDLING_REVIEWS state. The skill will iterate automatically:
+The `handling-pr-comments` skill's Phase 7 (Post-Push Iteration Check) MUST complete successfully before exiting HANDLING_REVIEWS state. The skill iterates automatically:
 
 ```text
 HANDLING_REVIEWS:
@@ -259,11 +235,11 @@ HANDLING_REVIEWS:
   → IF Phase 7 confirms no new comments: exit to MONITORING
 ```
 
-**DO NOT** manually override or skip Phase 7. If you find yourself tempted to skip iteration, you're about to make the #1 mistake.
+**DO NOT** manually override or skip Phase 7.
 
 ### Out-of-Scope Comments
 
-Reviewers may leave comments on code outside the PR diff. The `handling-pr-comments` skill handles these, but key points:
+Reviewers may leave comments on code outside the PR diff. The `handling-pr-comments` skill handles these; key points:
 
 - **Treat out-of-scope as IN SCOPE by default** - respect reviewer feedback
 - Use **ultrathink** to evaluate if fixes are quick (< 30 min, < 3 files)
@@ -288,27 +264,18 @@ When user input is needed, ALWAYS:
 **Options:**
 
 1. **[Option name]** (Recommended)
-   - [What it involves]
-   - Pros: [benefits]
-   - Cons: [drawbacks]
+   - [What it involves]; Pros: [benefits]; Cons: [drawbacks]
 
 2. **[Option name]**
-   - [What it involves]
-   - Pros: [benefits]
-   - Cons: [drawbacks]
-
-3. **[Option name]**
-   - [What it involves]
-   - Pros: [benefits]
-   - Cons: [drawbacks]
+   - [What it involves]; Pros: [benefits]; Cons: [drawbacks]
 
 Which approach would you like? (Or describe a different approach)
 ```
 
 ### After User Responds
 
-- If user picks a numbered option → proceed with that approach → FIXING
-- If user describes alternative → proceed with their approach → FIXING
+- Numbered option → proceed with that approach → FIXING
+- User-described alternative → proceed with their approach → FIXING
 
 ## Phase 6: Soft Timeout (4 Hours)
 
@@ -324,20 +291,9 @@ Current status:
 
 **Options:**
 
-1. **Keep monitoring** (Recommended)
-   - Continue for another 4 hours
-   - Pros: PR may get reviewed soon
-   - Cons: Ties up agent resources
-
-2. **Exit with handoff**
-   - Save status report, exit cleanly
-   - Pros: Frees resources
-   - Cons: Must manually re-invoke later
-
-3. **Set shorter check-in**
-   - Check back in 1 hour instead of 4
-   - Pros: More frequent checkpoints
-   - Cons: More interruptions
+1. **Keep monitoring** (Recommended) — continue another 4 hours. Pros: PR may get reviewed soon. Cons: ties up agent resources.
+2. **Exit with handoff** — save status report, exit cleanly. Pros: frees resources. Cons: must manually re-invoke later.
+3. **Set shorter check-in** — check back in 1 hour instead of 4. Pros: more frequent checkpoints. Cons: more interruptions.
 
 What would you like to do? (Or describe a different approach)
 ```
@@ -374,25 +330,17 @@ After the PR is merged and knowledge extraction tasks are created, invoke automa
 /auto-ram-cleanup
 ```
 
-**Why**: Development processes (test runners, build watchers, language servers) accumulate during PR work. Cleaning up after merge frees memory for the next task.
+**Why**: test runners, build watchers, and language servers accumulate during PR work; cleanup frees memory for the next task.
 
-**What stays running**:
+**Stays running**: Docker containers (needed for database/services), essential IDE processes.
 
-- Docker containers (needed for database/services)
-- Essential IDE processes
-
-**What gets cleaned**:
-
-- Orphaned test runners (vitest, jest)
-- Build watchers no longer needed
-- Duplicate language server instances
-- Other development tool cruft
+**Gets cleaned**: orphaned test runners (vitest, jest), build watchers no longer needed, duplicate language server instances, other development tool cruft.
 
 ## Phase 7: Post-Merge Verification & Fallback Knowledge Extraction
 
-**Primary path**: Self-reflect should have already run pre-PR (see orchestrated-execution section 8.5), with knowledge base changes committed as part of the PR. This phase verifies that happened and handles the fallback case.
+**Primary path**: Self-reflect should have already run pre-PR (see orchestrated-execution section 8.5), with knowledge base changes committed as part of the PR. This phase verifies that happened.
 
-**Fallback**: If self-reflect was NOT run pre-PR (e.g., PR was created outside the orchestrated workflow), create a blocking task for knowledge extraction after merge.
+**Fallback**: If self-reflect was NOT run pre-PR (e.g. PR was created outside the orchestrated workflow), create a blocking task for knowledge extraction after merge.
 
 ### When PR is Merged
 
@@ -412,7 +360,7 @@ if [ "$MERGED" = "true" ]; then
 fi
 ```
 
-**Note**: Self-reflect (`/self-reflect`) should have already run BEFORE the PR was created (see orchestrated-execution skill, section 8.5). If it was skipped, run it now as a fallback — but the preferred time is pre-PR while implementation context is freshest.
+**Note**: Self-reflect (`/self-reflect`) should have already run BEFORE the PR was created (see orchestrated-execution skill, section 8.5). If skipped, run it now as a fallback — but pre-PR, while implementation context is freshest, is preferred.
 
 ### Report to User
 
@@ -441,10 +389,7 @@ Then close the task.
 
 ### Why This Matters
 
-1. **Security**: Webhook-triggered code execution is an attack surface. CLI/agent invocation is safer.
-2. **Blocking Task**: The epic can't close until learnings are extracted, ensuring knowledge capture.
-3. **Agent Autonomy**: An agent can pick up the curation task and process it.
-4. **Human Oversight**: Human can also run curation manually via the CLI script.
+A blocking task keeps the epic open until learnings are extracted. Curation runs by CLI/agent invocation rather than webhook-triggered code execution, which is an attack surface — and either an agent or a human can run it.
 
 ### For Epic Completions: Extract Conversation Learnings
 
@@ -474,14 +419,12 @@ When this PR completes an **epic** (closes the last blocking task), you MUST als
    Before closing the epic, extract learnings from conversations.
    ```
 
-**Why extract from conversations?**
+**Why extract from conversations?** These learnings are often NOT in code review comments - they're in the back-and-forth conversation:
 
-- **Strategic insights**: Architectural decisions, trade-offs discussed
-- **Debugging discoveries**: Root causes found after hours of investigation
+- **Strategic insights**: architectural decisions, trade-offs discussed
+- **Debugging discoveries**: root causes found after hours of investigation
 - **Non-obvious behaviors**: "It turns out that..." moments
 - **Integration quirks**: API behaviors that caused issues
-
-These learnings are often NOT in code review comments - they're in the back-and-forth conversation.
 
 ### Timeout with Handoff
 
@@ -500,11 +443,11 @@ To resume: `/pr-shepherd [number]`
 
 ## Skills Invoked
 
-| Situation           | Skill                                 |
-| ------------------- | ------------------------------------- |
-| New review comments | `handling-pr-comments`                |
+| Situation | Skill |
+|---|---|
+| New review comments | `handling-pr-comments` |
 | Code changes needed | `superpowers:test-driven-development` |
-| Complex debugging   | `superpowers:systematic-debugging`    |
+| Complex debugging | `superpowers:systematic-debugging` |
 
 ## Mandatory Pre-Completion Check
 
@@ -514,22 +457,14 @@ To resume: `/pr-shepherd [number]`
 bin/pr-comments-check.sh <PR_NUMBER>
 ```
 
-This script:
+Exit code 0 = all comments addressed, 1 = ANY unaddressed, with status per comment.
 
-- Returns exit code 0 if all comments addressed
-- Returns exit code 1 if ANY unaddressed comments exist
-- Shows status for each comment
-
-**If the script shows ANY unaddressed comments, you are NOT done.** Address each unaddressed comment:
-
-For EACH top-level comment (where `in_reply_to_id` is null) without a reply:
+**Any unaddressed comment means you are NOT done** — a PR is NOT ready until every top-level comment has a reply. For EACH top-level comment (where `in_reply_to_id` is null) without a reply:
 
 1. If actionable → Fix it and reply confirming the fix
 2. If out-of-scope → Reply explaining deferral (create issue if needed)
 3. If disagree → Reply with reasoning
 4. **NEVER ignore silently**
-
-A PR is NOT ready until every top-level comment has been addressed with a reply.
 
 ## Verification Checklist
 
@@ -557,33 +492,17 @@ After all post-merge tasks complete:
 ### #1 MISTAKE: Returning to MONITORING without checking for NEW comments
 
 - After pushing a fix and responding to threads, you MUST run Phase 7
-- Automated reviewers (CodeRabbit, Cursor) analyze every commit
-- NEW comments often appear within 1-2 minutes of your push
-- If you skip Phase 7, you'll miss the new comments and declare complete prematurely
-
-**Pushing without local validation**
-
-- NEVER push code that hasn't passed `pnpm lint && pnpm typecheck && pnpm test --run && pnpm test:coverage`
+- Automated reviewers (CodeRabbit, Cursor) analyze every commit; NEW comments often appear within 1-2 minutes of your push. Skip Phase 7 and you miss them, declaring complete prematurely.
 
 **Auto-fixing complex issues**
 
 - If uncertain, ASK. Always go through WAITING_FOR_USER for complex issues.
 
-**Forgetting to invoke handling-pr-comments**
-
-- When new comments arrive, delegate to that skill. Don't handle comments inline.
-
 **Not presenting options to user**
 
 - Always give 2-4 options with pros/cons. Never just ask "what should I do?"
 
-**Leaving FIXING state early**
-
-- Stay in FIXING until local validation passes. Don't assume a fix worked.
-
 **Skipping the handling-pr-comments iteration loop**
 
-- The skill has Phases 1-7 with an explicit iteration loop
-- Phase 7 checks for new comments after your fix push
-- If Phase 7 finds new comments, the skill loops back to Phase 1
+- Phase 7 checks for new comments after your fix push; if it finds any, the skill loops back to Phase 1
 - DO NOT exit early - let the skill complete its full iteration

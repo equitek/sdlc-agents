@@ -3,7 +3,7 @@
 ## Why Nix for Haskell
 
 1. **Reproducible builds** - Same dependencies everywhere, no version conflicts
-2. **Isolated environments** - Different projects can use different GHC/package versions  
+2. **Isolated environments** - Different projects can use different GHC/package versions
 3. **System integration** - Easy to add C libraries, databases, tools
 4. **Binary caches** - Avoid rebuilding everything from source
 5. **Cross-compilation** - Build for different architectures
@@ -15,28 +15,28 @@
 # flake.nix
 {
   description = "My Haskell project";
-  
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     haskell-flake.url = "github:srid/haskell-flake";
   };
-  
+
   outputs = inputs@{ self, nixpkgs, haskell-flake, ... }:
     haskell-flake.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" "aarch64-darwin" ];
-      
+
       haskellProjects.default = {
-        basePackages = nixpkgs.haskellPackages;  
-        
+        basePackages = nixpkgs.haskellPackages;
+
         packages.myproject.root = ./.;  # Local package
-        
+
         devShell.tools = hp: {
-          inherit (hp) 
+          inherit (hp)
             haskell-language-server
-            hlint  
+            hlint
             ormolu
             haskell-ci;
-          inherit (nixpkgs) 
+          inherit (nixpkgs)
             ghcid
             cabal-install;
         };
@@ -53,14 +53,14 @@
     haskell-flake.lib.mkFlake { inherit inputs; } {
       haskellProjects.default = {
         basePackages = nixpkgs.haskellPackages;
-        
+
         # Local packages
         packages = {
           myproject-core.root = ./core;
-          myproject-web.root = ./web;  
+          myproject-web.root = ./web;
           myproject-cli.root = ./cli;
         };
-        
+
         # Package-specific settings
         settings = {
           myproject-core = {
@@ -87,13 +87,13 @@
           basePackages = nixpkgs.haskellPackages;
           packages.myproject.root = ./.;
         };
-        
-        # Legacy project with older GHC  
+
+        # Legacy project with older GHC
         ghc96 = {
           basePackages = nixpkgs.haskell.packages.ghc96;
           packages.myproject.root = ./.;
         };
-        
+
         # Bleeding edge with latest GHC
         ghc98 = {
           basePackages = nixpkgs.haskell.packages.ghc98;
@@ -114,21 +114,21 @@ let
 in
 ghc.shellFor {
   packages = p: [ (p.callCabal2nix "myproject" ./. {}) ];
-  
+
   buildInputs = with pkgs; [
-    ghc.haskell-language-server  
+    ghc.haskell-language-server
     ghc.hlint
     ghc.ormolu
     ghc.cabal-install
     ghcid
-    
+
     # System tools
     zlib.dev
     pkg-config
   ];
-  
+
   withHoogle = true;  # Local documentation
-  
+
   shellHook = ''
     echo "Haskell development environment"
     echo "GHC version: $(ghc --version)"
@@ -145,7 +145,7 @@ let
     overrides = hself: hsuper: {
       # Use newer version of a package
       aeson = hself.callHackage "aeson" "2.2.1.0" {};
-      
+
       # Use git version
       servant = hself.callCabal2nix "servant" (pkgs.fetchFromGitHub {
         owner = "haskell-servant";
@@ -153,13 +153,13 @@ let
         rev = "main";
         sha256 = "...";
       }) {};
-      
+
       # Local dependency
       mylib = hself.callCabal2nix "mylib" ../mylib {};
-      
+
       # Disable tests for problematic packages
       some-package = pkgs.haskell.lib.dontCheck hsuper.some-package;
-      
+
       # Jailbreak version bounds
       old-package = pkgs.haskell.lib.doJailbreak hsuper.old-package;
     };
@@ -181,7 +181,7 @@ in
 {
   # The package itself
   inherit myproject;
-  
+
   # Development shell
   shell = hpkgs.shellFor {
     packages = p: [ myproject ];
@@ -190,10 +190,10 @@ in
       ghcid
     ];
   };
-  
+
   # Static binary (if possible)
   static = (hpkgs.extend (hself: hsuper: {
-    myproject = pkgs.haskell.lib.justStaticExecutables 
+    myproject = pkgs.haskell.lib.justStaticExecutables
                   (hsuper.callCabal2nix "myproject" ./. {});
   })).myproject;
 }
@@ -205,12 +205,12 @@ in
 ```nix
 {
   description = "Project using haskell.nix";
-  
+
   inputs = {
     nixpkgs.follows = "haskellNix/nixpkgs-unstable";
     haskellNix.url = "github:input-output-hk/haskell.nix";
   };
-  
+
   outputs = { self, nixpkgs, haskellNix }:
     let
       system = "x86_64-linux";
@@ -219,11 +219,11 @@ in
         inherit (haskellNix) config;
         overlays = [ haskellNix.overlay ];
       };
-      
+
       project = pkgs.haskell-nix.cabalProject' {
         src = ./.;
         compiler-nix-name = "ghc9121";
-        
+
         # Package customization
         modules = [
           {
@@ -237,14 +237,14 @@ in
     in
     {
       packages.${system}.default = project.myproject.components.exes.myproject;
-      
+
       devShells.${system}.default = project.shellFor {
         tools = {
           cabal = {};
           hlint = {};
           haskell-language-server = {};
         };
-        
+
         buildInputs = with pkgs; [
           ghcid
           nixpkgs-fmt
@@ -264,27 +264,27 @@ let
 in
 hpkgs.shellFor {
   packages = p: [ (p.callCabal2nix "myproject" ./. {}) ];
-  
+
   buildInputs = with pkgs; [
     # Haskell tools
     hpkgs.haskell-language-server
     ghcid
-    
+
     # C libraries (for FFI)
     zlib.dev
     openssl.dev
     postgresql.lib
-    
+
     # Development tools
     pkg-config  # For finding C libraries
     docker
     docker-compose
-    
-    # Database  
+
+    # Database
     postgresql
     redis
   ];
-  
+
   # Set up environment for C libraries
   shellHook = ''
     export PKG_CONFIG_PATH="${pkgs.openssl.dev}/lib/pkgconfig:${pkgs.zlib.dev}/lib/pkgconfig:$PKG_CONFIG_PATH"
@@ -303,21 +303,21 @@ pkgs.mkShell {
       postgresql-simple
       persistent-postgresql
     ]))
-    
+
     # Database
     postgresql
-    
+
     # Development tools
     haskell-language-server
   ];
-  
+
   shellHook = ''
     # Set up local PostgreSQL
     export PGDATA="$PWD/.pgdata"
     export PGHOST="$PWD/.pgdata"
     export PGPORT="5432"
     export PGDATABASE="myapp"
-    
+
     if [ ! -d "$PGDATA" ]; then
       echo "Initializing PostgreSQL..."
       initdb --auth=trust
@@ -325,10 +325,10 @@ pkgs.mkShell {
       echo "listen_addresses = ''" >> $PGDATA/postgresql.conf
       echo "port = $PGPORT" >> $PGDATA/postgresql.conf
     fi
-    
+
     pg_ctl start -l $PGDATA/postgres.log
     createdb "$PGDATABASE" 2>/dev/null || true
-    
+
     # Clean up function
     cleanup() {
       pg_ctl stop
@@ -344,16 +344,16 @@ pkgs.mkShell {
 ```nix
 {
   description = "Cross-compilation example";
-  
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     haskell-flake.url = "github:srid/haskell-flake";
   };
-  
+
   outputs = inputs@{ self, nixpkgs, haskell-flake, ... }:
     haskell-flake.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
-      
+
       haskellProjects.default = {
         basePackages = nixpkgs.pkgsCross.aarch64-multiplatform.haskellPackages;
         packages.myproject.root = ./.;
@@ -369,19 +369,19 @@ pkgs.mkShell {
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      
+
       # Static build configuration
       hpkgs = pkgs.pkgsStatic.haskell.packages.ghc9121.override {
         overrides = hself: hsuper: {
           # Disable shared libraries
-          myproject = pkgs.haskell.lib.disableSharedExecutables 
+          myproject = pkgs.haskell.lib.disableSharedExecutables
                         (hsuper.callCabal2nix "myproject" ./. {});
         };
       };
     in
     {
       packages.${system}.default = hpkgs.myproject;
-      
+
       # Docker image with static binary
       packages.${system}.docker = pkgs.dockerTools.buildImage {
         name = "myproject";
@@ -400,7 +400,7 @@ pkgs.mkShell {
 {
   "nix.enableLanguageServer": true,
   "nix.serverPath": "nil",
-  
+
   "haskell.manageHLS": "PATH",
   "haskell.serverEnvironment": {
     "PATH": "${workspaceFolder}/.nix-shell-env/bin:${env:PATH}"
@@ -416,14 +416,14 @@ pkgs.mkShell {
     haskell-language-server
     nil  # Nix language server
   ];
-  
+
   shellHook = ''
     mkdir -p .vscode .nix-shell-env/bin
-    
+
     # Create symlinks for tools
     ln -sf $(which haskell-language-server) .nix-shell-env/bin/
     ln -sf $(which nil) .nix-shell-env/bin/
-    
+
     # Generate VS Code settings
     cat > .vscode/settings.json << EOF
     {
@@ -467,7 +467,7 @@ jobs:
         with:
           name: myproject
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-      
+
       - name: Build
         run: |
           nix build
@@ -479,9 +479,9 @@ jobs:
 # Generate a package set
 {
   description = "My Haskell packages";
-  
+
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-  
+
   outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
@@ -493,8 +493,8 @@ jobs:
         mypackage1 = hpkgs.callCabal2nix "mypackage1" ./packages/mypackage1 {};
         mypackage2 = hpkgs.callCabal2nix "mypackage2" ./packages/mypackage2 {};
       };
-      
-      # Overlay for use in other projects  
+
+      # Overlay for use in other projects
       overlays.default = final: prev: {
         haskellPackages = prev.haskellPackages.override {
           overrides = hself: hsuper: {

@@ -14,12 +14,12 @@ This rubric ensures code changes meet quality standards before being submitted a
 
 ## Severity Levels
 
-| Level        | Description                                               | Action                                  |
-| ------------ | --------------------------------------------------------- | --------------------------------------- |
-| **CRITICAL** | Security vulnerability, data loss risk, breaks production | MUST fix before PR                      |
-| **HIGH**     | Bug, incorrect behavior, significant performance issue    | MUST fix before PR                      |
-| **MEDIUM**   | Code smell, maintainability issue, minor bug              | SHOULD fix, discuss if time-constrained |
-| **LOW**      | Style, nitpick, suggestion                                | OPTIONAL, note for future               |
+|Level|Description|Action|
+|------------|---------------------------------------------------------|---------------------------------------|
+|**CRITICAL**|Security vulnerability, data loss risk, breaks production|MUST fix before PR|
+|**HIGH**|Bug, incorrect behavior, significant performance issue|MUST fix before PR|
+|**MEDIUM**|Code smell, maintainability issue, minor bug|SHOULD fix, discuss if time-constrained|
+|**LOW**|Style, nitpick, suggestion|OPTIONAL, note for future|
 
 ---
 
@@ -29,15 +29,15 @@ The project supplies these; paths are where it conventionally keeps them. If a
 file does not exist, the project has no such standard — say so rather than
 inventing one.
 
-| Document                                | Purpose                                  |
-| --------------------------------------- | ---------------------------------------- |
-| `./guides/coding-standards.md`    | Coding standards (source of truth)       |
-| `CLAUDE.md`                             | Architecture, coding standards, key locs |
-| `./guides/testing-patterns.md`    | Testing philosophy, mock factories, TDD  |
-| `test-quality-anti-patterns.md (project-specific)` | Common testing mistakes to avoid         |
-| TypeScript strict mode                  | Follow conventions from tsconfig.json and ESLint configuration |
-| `docs/SERVICE_INVENTORY.md`             | Service catalog & factory inventory      |
-| `templates/task-completion-checklist.md`  | Pre-completion validation steps          |
+|Document|Purpose|
+|---------------------------------------|----------------------------------------|
+|`./guides/coding-standards.md`|Coding standards (source of truth)|
+|`CLAUDE.md`|Architecture, coding standards, key locs|
+|`./guides/testing-patterns.md`|Testing philosophy, mock factories, TDD|
+|`test-quality-anti-patterns.md (project-specific)`|Common testing mistakes to avoid|
+|TypeScript strict mode|Follow conventions from tsconfig.json and ESLint configuration|
+|`docs/SERVICE_INVENTORY.md`|Service catalog & factory inventory|
+|`templates/task-completion-checklist.md`|Pre-completion validation steps|
 
 ---
 
@@ -45,13 +45,13 @@ inventing one.
 
 ### 1. Correctness (CRITICAL/HIGH)
 
-| Criterion                          | Severity | Check                         |
-| ---------------------------------- | -------- | ----------------------------- |
-| Code does what it's supposed to do | CRITICAL | Manual trace through logic    |
-| Edge cases handled                 | HIGH     | Null, empty, boundary values  |
-| Error paths correct                | HIGH     | Exceptions caught and handled |
-| No logic errors                    | CRITICAL | Conditions, loops, recursion  |
-| State mutations are intentional    | HIGH     | No accidental side effects    |
+|Criterion|Severity|Check|
+|----------------------------------|--------|-----------------------------|
+|Code does what it's supposed to do|CRITICAL|Manual trace through logic|
+|Edge cases handled|HIGH|Null, empty, boundary values|
+|Error paths correct|HIGH|Exceptions caught and handled|
+|No logic errors|CRITICAL|Conditions, loops, recursion|
+|State mutations are intentional|HIGH|No accidental side effects|
 
 **Questions**:
 
@@ -63,14 +63,14 @@ inventing one.
 
 ### 2. Security (CRITICAL)
 
-| Criterion                 | Severity | Check                       |
-| ------------------------- | -------- | --------------------------- |
-| No SQL/NoSQL injection    | CRITICAL | Parameterized queries only  |
-| No XSS vulnerabilities    | CRITICAL | Output encoding, CSP        |
-| Auth/authz enforced       | CRITICAL | userId checks, role checks  |
-| Input validation present  | CRITICAL | Zod schemas on all inputs   |
-| No secrets in code        | CRITICAL | No hardcoded keys/passwords |
-| No sensitive data in logs | HIGH     | PII, tokens, passwords      |
+|Criterion|Severity|Check|
+|-------------------------|--------|---------------------------|
+|No SQL/NoSQL injection|CRITICAL|Parameterized queries only|
+|No XSS vulnerabilities|CRITICAL|Output encoding, CSP|
+|Auth/authz enforced|CRITICAL|userId checks, role checks|
+|Input validation present|CRITICAL|Zod schemas on all inputs|
+|No secrets in code|CRITICAL|No hardcoded keys/passwords|
+|No sensitive data in logs|HIGH|PII, tokens, passwords|
 
 **OWASP Top 10 Checklist**:
 
@@ -83,13 +83,13 @@ inventing one.
 
 ### 3. TypeScript Quality (HIGH/MEDIUM)
 
-| Criterion                                  | Severity | Check                                 |
-| ------------------------------------------ | -------- | ------------------------------------- |
-| No `any` types                             | HIGH     | Explicit types everywhere             |
-| No `as` type assertions (except safe ones) | MEDIUM   | Prefer type guards                    |
-| Proper null handling                       | HIGH     | Optional chaining, nullish coalescing |
-| Types match runtime behavior               | HIGH     | No lying types                        |
-| Generics used appropriately                | MEDIUM   | Not over-engineered                   |
+|Criterion|Severity|Check|
+|------------------------------------------|--------|-------------------------------------|
+|No `any` types|HIGH|Explicit types everywhere|
+|No `as` type assertions (except safe ones)|MEDIUM|Prefer type guards|
+|Proper null handling|HIGH|Optional chaining, nullish coalescing|
+|Types match runtime behavior|HIGH|No lying types|
+|Generics used appropriately|MEDIUM|Not over-engineered|
 
 **Type Cast Checklist**:
 
@@ -117,14 +117,14 @@ const svc = new MyService(deps as never); // Test DI wiring
 
 ### 4. Testing (HIGH)
 
-| Criterion                          | Severity | Check                                            |
-| ---------------------------------- | -------- | ------------------------------------------------ |
-| Tests exist for new code           | HIGH     | 100% coverage required                           |
-| Tests verify results, not presence | HIGH     | No `toBeDefined()` or `toHaveBeenCalled()` alone |
-| Mock factories used                | HIGH     | `@/test-utils/factories`, never inline mocks     |
-| No real API calls                  | HIGH     | All external calls mocked via constructor DI     |
-| Edge cases tested                  | HIGH     | Every branch, error handler, fallback            |
-| TDD followed                       | MEDIUM   | Tests written before implementation              |
+|Criterion|Severity|Check|
+|----------------------------------|--------|------------------------------------------------|
+|Tests exist for new code|HIGH|100% coverage required|
+|Tests verify results, not presence|HIGH|No `toBeDefined()` or `toHaveBeenCalled()` alone|
+|Mock factories used|HIGH|`@/test-utils/factories`, never inline mocks|
+|No real API calls|HIGH|All external calls mocked via constructor DI|
+|Edge cases tested|HIGH|Every branch, error handler, fallback|
+|TDD followed|MEDIUM|Tests written before implementation|
 
 **Test Quality Checks** (see `./guides/testing-patterns.md`):
 
@@ -141,13 +141,13 @@ const svc = new MyService(deps as never); // Test DI wiring
 
 ### 5. Performance (MEDIUM/HIGH)
 
-| Criterion                 | Severity | Check                            |
-| ------------------------- | -------- | -------------------------------- |
-| No N+1 queries            | HIGH     | Batch/include relations          |
-| No unnecessary re-renders | MEDIUM   | React memo, useMemo, useCallback |
-| Efficient algorithms      | MEDIUM   | Appropriate data structures      |
-| No memory leaks           | HIGH     | Cleanup effects, listeners       |
-| Bundle size considered    | MEDIUM   | No huge imports                  |
+|Criterion|Severity|Check|
+|-------------------------|--------|--------------------------------|
+|No N+1 queries|HIGH|Batch/include relations|
+|No unnecessary re-renders|MEDIUM|React memo, useMemo, useCallback|
+|Efficient algorithms|MEDIUM|Appropriate data structures|
+|No memory leaks|HIGH|Cleanup effects, listeners|
+|Bundle size considered|MEDIUM|No huge imports|
 
 **Database Query Checks**:
 
@@ -168,14 +168,14 @@ const users = await prisma.user.findMany({
 
 ### 6. Maintainability (MEDIUM)
 
-| Criterion                  | Severity | Check                        |
-| -------------------------- | -------- | ---------------------------- |
-| Functions are focused      | MEDIUM   | Single responsibility        |
-| Names are descriptive      | MEDIUM   | Clear intent                 |
-| Complex logic is commented | MEDIUM   | Non-obvious code explained   |
-| No dead code               | LOW      | Remove unused code           |
-| Consistent style           | LOW      | Matches codebase conventions |
-| DRY principle followed     | MEDIUM   | No copy-paste code           |
+|Criterion|Severity|Check|
+|--------------------------|--------|----------------------------|
+|Functions are focused|MEDIUM|Single responsibility|
+|Names are descriptive|MEDIUM|Clear intent|
+|Complex logic is commented|MEDIUM|Non-obvious code explained|
+|No dead code|LOW|Remove unused code|
+|Consistent style|LOW|Matches codebase conventions|
+|DRY principle followed|MEDIUM|No copy-paste code|
 
 **Complexity Thresholds**:
 
@@ -187,12 +187,12 @@ const users = await prisma.user.findMany({
 
 ### 7. API Design (MEDIUM)
 
-| Criterion                  | Severity | Check                             |
-| -------------------------- | -------- | --------------------------------- |
-| RESTful conventions        | MEDIUM   | Proper HTTP methods, status codes |
-| Request/response schemas   | HIGH     | Zod validation                    |
-| Error responses consistent | MEDIUM   | Standard error format             |
-| Versioning considered      | LOW      | Breaking changes managed          |
+|Criterion|Severity|Check|
+|--------------------------|--------|---------------------------------|
+|RESTful conventions|MEDIUM|Proper HTTP methods, status codes|
+|Request/response schemas|HIGH|Zod validation|
+|Error responses consistent|MEDIUM|Standard error format|
+|Versioning considered|LOW|Breaking changes managed|
 
 ---
 
@@ -293,8 +293,6 @@ const users = await prisma.user.findMany({ where: { name: userName } });
 - [x] Names descriptive
 
 ````
-
----
 
 ## Approval Criteria
 

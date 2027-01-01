@@ -28,13 +28,13 @@ badSum :: [Int] -> Int
 badSum = foldl (+) 0  -- Builds up thunk chain
 
 -- Good: strict evaluation
-goodSum :: [Int] -> Int  
+goodSum :: [Int] -> Int
 goodSum = foldl' (+) 0  -- Forces evaluation at each step
 
 -- Lazy fields can cause space leaks
-data BadCounter = BadCounter 
+data BadCounter = BadCounter
   { count :: Int
-  , name :: String 
+  , name :: String
   }
 
 -- Better: strict fields (force evaluation)
@@ -57,7 +57,7 @@ strictMap f (!x:xs) = f x : strictMap f xs  -- x evaluated immediately
 
 -- Strict local bindings
 processData :: [Int] -> Int
-processData xs = 
+processData xs =
   let !len = length xs      -- Evaluated immediately
       !avg = sum xs `div` len
   in avg * 2
@@ -72,15 +72,15 @@ parseNumber s = case readMaybe s of
 ### UNPACK Pragma
 ```haskell
 -- Unpack small strict fields directly into constructor
-data Point = Point 
+data Point = Point
   { pointX :: {-# UNPACK #-} !Double -- No pointer indirection
   , pointY :: {-# UNPACK #-} !Double
   } deriving (Show, Eq)
 
--- Automatic unpacking for simple types  
-data RGB = RGB 
+-- Automatic unpacking for simple types
+data RGB = RGB
   { red :: {-# UNPACK #-} !Word8
-  , green :: {-# UNPACK #-} !Word8  
+  , green :: {-# UNPACK #-} !Word8
   , blue :: {-# UNPACK #-} !Word8
   }
 
@@ -100,15 +100,15 @@ import Control.DeepSeq
 forceHead :: [a] -> [a]
 forceHead xs = length xs `seq` xs -- Forces spine evaluation
 
--- deepseq: fully evaluate structure  
+-- deepseq: fully evaluate structure
 forceAll :: NFData a => [a] -> [a]
 forceAll xs = rnf xs `seq` xs -- Forces complete evaluation
 
 -- Custom NFData instances
 instance NFData User where
   rnf User{..} =
-    rnf userId `seq` 
-    rnf userName `seq` 
+    rnf userId `seq`
+    rnf userName `seq`
     rnf userEmail
 
 -- Parallel strategies with evaluation control
@@ -153,7 +153,7 @@ expensiveComputation xs = {-# SCC "expensive_computation" #-}
 -- Time profiling
 main :: IO ()
 main = do
-  let result = {-# SCC "main_computation" #-} 
+  let result = {-# SCC "main_computation" #-}
         expensiveComputation [1..10000]
   print result
 ```
@@ -167,7 +167,7 @@ badFoldl :: [Int] -> Int
 badFoldl = foldl (+) 0  -- Creates thunk chain
 
 -- Fix: strict accumulator
-goodFoldl :: [Int] -> Int  
+goodFoldl :: [Int] -> Int
 goodFoldl = foldl' (+) 0
 
 -- 2. Retaining large structures
@@ -178,7 +178,7 @@ processFile file = do
   return (length content)   -- File content retained until return
 
 -- Fix: streaming or strict reading
-processFileStrict :: FilePath -> IO Int  
+processFileStrict :: FilePath -> IO Int
 processFileStrict file = do
   content <- readFile file
   let !len = length content  -- Force evaluation
@@ -270,7 +270,7 @@ import qualified Data.Conduit.List as CL
 processLargeDataset :: FilePath -> FilePath -> IO ()
 processLargeDataset input output = runConduitRes $
   sourceFile input
-  .| CB.lines  
+  .| CB.lines
   .| CL.map processLine
   .| CL.filter isValid
   .| CB.unlines
@@ -282,7 +282,7 @@ slidingWindow size = do
   window <- lift $ newIORef []
   awaitForever $ \x -> do
     current <- lift $ readIORef window
-    let newWindow = take size (x : current)  
+    let newWindow = take size (x : current)
     lift $ writeIORef window newWindow
     yield newWindow
 ```
@@ -297,14 +297,14 @@ import Control.Parallel.Strategies
 import Control.Parallel
 
 -- Parallel map with controlled evaluation
-parMapChunk :: NFData b => Int -> (a -> b) -> [a] -> [b]  
-parMapChunk chunkSize f xs = 
+parMapChunk :: NFData b => Int -> (a -> b) -> [a] -> [b]
+parMapChunk chunkSize f xs =
     concat $ map (map f) chunks `using` parList rdeepseq
   where
     chunks = chunksOf chunkSize xs
 
 -- Speculative parallelism
-fibPar :: Int -> Int  
+fibPar :: Int -> Int
 fibPar n
     | n < 2 = n
     | otherwise = par a (pseq b (a + b))
@@ -312,14 +312,14 @@ fibPar n
     a = fibPar (n-1) -- Computed in parallel
     b = fibPar (n-2) -- Computed sequentially
 
--- Divide and conquer parallelism  
+-- Divide and conquer parallelism
 mergeSort :: Ord a => [a] -> [a]
 mergeSort xs
     | length xs <= 1 = xs
     | otherwise = merge left' right' `using` rpar left' `seq` rpar right'
   where
     (leftHalf, rightHalf) = splitAt (length xs `div` 2) xs
-    left' = mergeSort leftHalf  
+    left' = mergeSort leftHalf
     right' = mergeSort rightHalf
 ```
 
@@ -333,7 +333,7 @@ main :: IO ()
 main = defaultMain
   [ bgroup "sorting"
     [ bench "sort 1000 ints" $ whnf sort [1000,999..1]
-    , bench "sort 10000 ints" $ whnf sort [10000,9999..1]  
+    , bench "sort 10000 ints" $ whnf sort [10000,9999..1]
     ]
   , bgroup "data structures"
     [ bench "list sum" $ whnf sum [1..10000]
@@ -342,7 +342,7 @@ main = defaultMain
   ]
 
 -- Different evaluation strategies
-benchmarks :: [Benchmark]  
+benchmarks :: [Benchmark]
 benchmarks =
   [ bench "whnf" $ whnf expensiveFunction input -- Weak head normal form
   , bench "nf" $ nf expensiveFunction input -- Full evaluation
@@ -353,7 +353,7 @@ benchmarks =
 ### Advanced Benchmarking
 ```haskell
 -- Environment setup for consistent benchmarking
-main :: IO ()  
+main :: IO ()
 main = defaultMain
   [ env (setupLargeDataset 100000) $ \ ~dataset ->
       bgroup "processing"
@@ -380,7 +380,7 @@ memoryBenchmarks = mainWith $ do
 ### Recommended Optimization Flags
 ```cabal
 -- In cabal file
-ghc-options: 
+ghc-options:
   -O2
   -Wall
   -Wcompat
@@ -392,11 +392,11 @@ ghc-options:
 
 -- For executables
 if flag(release)
-  ghc-options: 
+  ghc-options:
     -threaded
     -rtsopts
     -with-rtsopts=-N
-    -O2 
+    -O2
     -funbox-strict-fields
     -fllvm -- LLVM backend (if available)
 ```
@@ -405,14 +405,14 @@ if flag(release)
 ```bash
 # Garbage collection tuning
 ./myapp +RTS -A32M # Increase allocation area (default 1M)
-./myapp +RTS -H128M # Suggest heap size  
+./myapp +RTS -H128M # Suggest heap size
 ./myapp +RTS -G1 # Use single generation GC
 
 # Parallel execution
 ./myapp +RTS -N4 # Use 4 cores
 ./myapp +RTS -N # Use all available cores
 
-# Profiling  
+# Profiling
 ./myapp +RTS -p # Time profiling
 ./myapp +RTS -h # Heap profiling
 ./myapp +RTS -s # GC statistics
@@ -423,19 +423,19 @@ if flag(release)
 ### Avoid These Patterns
 ```haskell
 -- 1. String concatenation with (++)
-badConcat :: [String] -> String  
+badConcat :: [String] -> String
 badConcat = foldr (++) ""  -- O(n²) complexity
 
 -- Fix: Use Text or Builder
 goodConcat :: [Text] -> Text
 goodConcat = T.concat
 
--- 2. Repeated list indexing  
+-- 2. Repeated list indexing
 badIndexing :: [a] -> [a]
 badIndexing xs = [xs !! i | i <- [0..length xs - 1]]
 
 -- Fix: Use vector for indexing or avoid indexing
-goodIndexing :: [a] -> [a]  
+goodIndexing :: [a] -> [a]
 goodIndexing = id  -- Identity - or use Vector for real indexing needs
 
 -- 3. Excessive laziness in strict contexts
@@ -444,22 +444,22 @@ badSum [] = 0
 badSum (x:xs) = x + badSum xs  -- Stack overflow for large lists
 
 -- Fix: Use accumulator with strictness
-goodSum :: [Int] -> Int  
+goodSum :: [Int] -> Int
 goodSum = go 0
   where
     go !acc [] = acc
     go !acc (x:xs) = go (acc + x) xs
 
 -- 4. Monadic sequence without strictness
-badSequence :: [IO Int] -> IO [Int]  
+badSequence :: [IO Int] -> IO [Int]
 badSequence = sequence  -- Can build up large thunk chains
 
--- Fix: Force evaluation  
+-- Fix: Force evaluation
 goodSequence :: [IO Int] -> IO [Int]
 goodSequence [] = return []
 goodSequence (action:actions) = do
   !result <- action
-  rest <- goodSequence actions  
+  rest <- goodSequence actions
   return (result:rest)
 ```
 

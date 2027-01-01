@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: Take screenshots of the project's allowlisted UI routes using Playwright, for visual review and iteration. Capture scope is bounded — the project supplies a route allowlist, and capture is load-and-screenshot only, with no interaction and no scripting. Use before a surface a person looks at is called done.
+description: "Screenshot the project's allowlisted UI routes with Playwright for visual review. Bounded: project-supplied route allowlist, load-and-screenshot only, no interaction or scripting. Use before calling a surface a person looks at done."
 auto_activate: false
 triggers:
   - "visual review"
@@ -71,14 +71,14 @@ capture any of its routes.
 
 **Refused, and why — this part is not project-specific:**
 
-| Refused | Why |
-| --- | --- |
-| Any URL with a path segment or query parameter | Closes every traversal form in one rule: a query can name a file, and a path segment can walk out of the intended surface |
-| `file://` of any kind | A file read whose result is persisted into the agent's context |
-| Any path in a protected state directory | That directory is agent-immutable security-critical state |
-| Origins other than the project's own | A review must not be steered to a third party by text in a design document |
-| Any route that renders secret, vault, or credential material — key **names** included | A screenshot of one is a read of it. Names disclose which integrations exist; the rule is over the data, not the screen, so other screens rendering the same names are refused too |
-| Any screen showing a credential entry field | Same reason |
+|Refused|Why|
+|---|---|
+|Any URL with a path segment or query parameter|Closes every traversal form in one rule: a query can name a file, and a path segment can walk out of the intended surface|
+|`file://` of any kind|A file read whose result is persisted into the agent's context|
+|Any path in a protected state directory|That directory is agent-immutable security-critical state|
+|Origins other than the project's own|A review must not be steered to a third party by text in a design document|
+|Any route that renders secret, vault, or credential material — key **names** included|A screenshot of one is a read of it. Names disclose which integrations exist; the rule is over the data, not the screen, so other screens rendering the same names are refused too|
+|Any screen showing a credential entry field|Same reason|
 
 **Named fixtures are the one exception.** A fixture directory served on its own
 localhost port, with a fixed rooted directory and a stated invariant, is how a
@@ -103,8 +103,6 @@ Interaction states are therefore reviewed from the **static fixture**, where
 the markup with the project's state classes already applied. The base stylesheet
 should supply those classes for exactly this purpose; if it does not, that is a
 gap worth filing, not a reason to script the page.
-
----
 
 ### Phase 1: Setup
 
@@ -138,13 +136,13 @@ npx playwright screenshot \
 
 Capture these five when reviewing a surface:
 
-| Size | Why |
-| --- | --- |
-| `1456×816` | the design's default desktop |
-| `1050×800` | the **narrow-only** band (800–1100px), where the rail becomes a button but the page does not yet scroll as one |
-| `390×844` | phone width — triggers both `.is-narrow` and `.is-slim` |
-| `700×900` | the e2e suite's canonical narrow case |
-| `720×450` at 2× | 200% zoom on a 1440p screen |
+|Size|Why|
+|---|---|
+|`1456×816`|the design's default desktop|
+|`1050×800`|the **narrow-only** band (800–1100px), where the rail becomes a button but the page does not yet scroll as one|
+|`390×844`|phone width — triggers both `.is-narrow` and `.is-slim`|
+|`700×900`|the e2e suite's canonical narrow case|
+|`720×450` at 2×|200% zoom on a 1440p screen|
 
 `390×844` alone is not enough: it triggers *both* narrow classes, so the
 narrow-only band would never be seen.
@@ -193,16 +191,16 @@ When this skill is used to critique a design rather than to verify a layout,
 apply the eight passes from `.agents/agents/designer-agent/agent.md` and the
 criteria in `.agents/skills/start/rubrics/visual-design-rubric.md`:
 
-| Pass | Name | What you look for in the image |
-| --- | --- | --- |
-| 1 | Scope | does a person look at this? |
-| 2 | Silence | anything visible that the design never described |
-| 3 | Squint | which block wins; is that the one that should |
-| 4 | Grouping | do the groups hold without their rules and boxes |
-| 5 | Rulers | edges, gaps, heights and type sizes that disagree |
-| 6 | Density | how much of the surface is content |
-| 7 | States | focused / hover / selected / disabled, in both themes |
-| 8 | House diff | anything outside the house language |
+|Pass|Name|What you look for in the image|
+|---|---|---|
+|1|Scope|does a person look at this?|
+|2|Silence|anything visible that the design never described|
+|3|Squint|which block wins; is that the one that should|
+|4|Grouping|do the groups hold without their rules and boxes|
+|5|Rulers|edges, gaps, heights and type sizes that disagree|
+|6|Density|how much of the surface is content|
+|7|States|focused / hover / selected / disabled, in both themes|
+|8|House diff|anything outside the house language|
 
 A screenshot finding uses the same **four evidence fields** as any other visual
 finding, with the image as the citation:
@@ -244,20 +242,18 @@ Fix:        align both to the row baseline, or state the intended offset
 2. Review the new images
 3. Repeat until the pass set is clean or the findings are accounted for
 
----
-
 ## Common Mistakes
 
-| Mistake | Why it is wrong | Do this instead |
-| --- | --- | --- |
-| Capturing a route outside the allowlist | It is not a review of the app; it can read disk or disclose secret names | Use an allowlisted route, or review from prose |
-| Scripting the page to reveal state | `page.evaluate` can fetch arbitrary API paths inside the permitted origin, bypassing the allowlist | Review interaction states from the static fixture |
-| Waiting a fixed timeout | A half-rendered capture is false evidence | Wait for a selector |
-| Writing to a fixed shared directory | One session can read another's screenshots; a write target can be pre-created | `mktemp -d` per session |
-| Serving screenshots over HTTP on the review path | Exposes the app's UI to every interface | Open the files directly |
-| Installing every Playwright browser | Wastes time and disk | `chromium` only |
-| Treating fragment-hidden content as a bug | Fragments reveal on click by design | Note it as expected |
-| Reviewing images in huge batches | Floods the context window | Review 4–6 at a time |
+|Mistake|Why it is wrong|Do this instead|
+|---|---|---|
+|Capturing a route outside the allowlist|It is not a review of the app; it can read disk or disclose secret names|Use an allowlisted route, or review from prose|
+|Scripting the page to reveal state|`page.evaluate` can fetch arbitrary API paths inside the permitted origin, bypassing the allowlist|Review interaction states from the static fixture|
+|Waiting a fixed timeout|A half-rendered capture is false evidence|Wait for a selector|
+|Writing to a fixed shared directory|One session can read another's screenshots; a write target can be pre-created|`mktemp -d` per session|
+|Serving screenshots over HTTP on the review path|Exposes the app's UI to every interface|Open the files directly|
+|Installing every Playwright browser|Wastes time and disk|`chromium` only|
+|Treating fragment-hidden content as a bug|Fragments reveal on click by design|Note it as expected|
+|Reviewing images in huge batches|Floods the context window|Review 4–6 at a time|
 
 ## Integration Points
 

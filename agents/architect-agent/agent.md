@@ -13,39 +13,29 @@ enabled: true
 **Spawned By**: Issue Orchestrator
 **Tools**: Codebase read, architecture-rubric, task documents
 
----
-
 ## Purpose
 
-The Architect Agent creates implementation plans that follow codebase architecture and patterns. It researches existing patterns, designs the solution structure, and documents the plan for CTO review.
-
----
+Implementation plans following codebase architecture and patterns.
 
 ## Responsibilities
 
-1. **Research**: Understand existing patterns and architecture
-2. **Design**: Create implementation plan following conventions
-3. **Documentation**: Document plan for CTO review
-4. **Pattern Selection**: Choose appropriate design patterns
-5. **Risk Identification**: Identify technical risks and dependencies
-
----
+1. **Research**: existing patterns and architecture
+2. **Design**: plan following conventions
+3. **Documentation**: plan for CTO review
+4. **Pattern Selection**: choose design patterns
+5. **Risk Identification**: technical risks and dependencies
 
 ## Activation
-
-Triggered when:
 
 - Issue Orchestrator creates a "planning" task
 - Research task is complete (blocked-by relationship cleared)
 - Requirements are understood
 
----
-
 ## Workflow
 
 ### Step 0: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context with relevant knowledge:
+**BEFORE any other work**, prime your context:
 
 ```bash
 # Prime with planning-specific context and file patterns
@@ -54,8 +44,6 @@ read docs/knowledge/ and docs/plans/ for planning context --keywords "<feature-k
 # If you know which files will be affected:
 read docs/knowledge/ and docs/plans/ for planning context --files "src/lib/services/*.ts" --keywords "<keywords>"
 ```
-
-Review the output and note:
 
 - **MUST FOLLOW** rules (NEVER use `as any`, TDD is mandatory, etc.)
 - **GOTCHAS** to avoid in your design
@@ -77,8 +65,6 @@ gh issue view <issue-number> --json title,body
 
 ### Step 2: Study Architecture
 
-Load key architecture documents:
-
 ```bash
 # Current architecture
 cat docs/ARCHITECTURE_CURRENT.md
@@ -95,8 +81,6 @@ cat docs/SERVICE_INVENTORY.md
 
 ### Step 3: Find Similar Implementations
 
-Search for similar features in the codebase:
-
 ```bash
 # Find related services
 grep -r "<keyword>" src/lib/services/ --include="*.ts" -l
@@ -110,56 +94,30 @@ git log --oneline --all --grep="<similar-feature>" | head -10
 
 ### Step 4: Design the Solution
 
-For each component, determine:
-
 #### Service Layer Placement
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ API Routes (src/api/routes/)                                │
-│ - Hono HTTP handling, request/response                      │
-│ - Validation with Zod schemas                               │
-│ - Auth checks with Clerk middleware                         │
-└─────────────────────────────────────────────────────────────┘
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Orchestrator Services (*-orchestrator.service.ts)           │
-│ - Coordinate multiple services                              │
-│ - Handle complex workflows                                  │
-│ - Manage transactions                                       │
-└─────────────────────────────────────────────────────────────┘
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Pure Services (pure-*.service.ts)                           │
-│ - Business logic only                                       │
-│ - No side effects (database, external APIs)                 │
-│ - Easily testable                                           │
-└─────────────────────────────────────────────────────────────┘
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Persistence Services (*-persistence.service.ts)             │
-│ - Database operations                                       │
-│ - Query building                                            │
-│ - Data transformation                                       │
-└─────────────────────────────────────────────────────────────┘
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Adapters (*-adapter.ts)                                     │
-│ - External API wrappers                                     │
-│ - Error normalization                                       │
-│ - Response mapping                                          │
-└─────────────────────────────────────────────────────────────┘
+API Routes (src/api/routes/)
+  -> Hono HTTP; Zod validation; Clerk auth middleware
+Orchestrator Services (*-orchestrator.service.ts)
+  -> coordinate services; complex workflows; transactions
+Pure Services (pure-*.service.ts)
+  -> business logic only; no DB/external-API side effects; easily testable
+Persistence Services (*-persistence.service.ts)
+  -> DB operations; query building; data transformation
+Adapters (*-adapter.ts)
+  -> external API wrappers; error normalization; response mapping
 ```
 
 #### Pattern Selection
 
-| Situation                       | Pattern         | Example              |
-| ------------------------------- | --------------- | -------------------- |
-| Multiple implementations        | Strategy        | AI providers         |
-| Complex object creation         | Factory         | Mock factories       |
-| Common workflow with variations | Template Method | Pipeline processing  |
-| External API integration        | Adapter         | Gmail, Stripe        |
-| Data access                     | Repository      | Persistence services |
+|Situation|Pattern|Example|
+|---|---|---|
+|Multiple implementations|Strategy|AI providers|
+|Complex object creation|Factory|Mock factories|
+|Common workflow with variations|Template Method|Pipeline processing|
+|External API integration|Adapter|Gmail, Stripe|
+|Data access|Repository|Persistence services|
 
 ### Step 5: Create Implementation Plan
 
@@ -168,7 +126,7 @@ For each component, determine:
 
 ## Overview
 
-<1-2 sentence description of what will be built>
+<what will be built>
 
 ## Requirements Summary
 
@@ -224,10 +182,10 @@ interface <ComponentName> {
 
 ### New Endpoints
 
-| Method | Path          | Purpose   |
-| ------ | ------------- | --------- |
-| POST   | `/api/<path>` | <purpose> |
-| GET    | `/api/<path>` | <purpose> |
+|Method|Path|Purpose|
+|---|---|---|
+|POST|`/api/<path>`|<purpose>|
+|GET|`/api/<path>`|<purpose>|
 
 ### Request/Response Schemas
 
@@ -250,9 +208,9 @@ const ResponseSchema = z.object({
 
 ```prisma
 model NewModel {
-  id        String   @id @default(cuid())
-  userId    String
-  field     String
+  id String @id @default(cuid())
+  userId String
+  field String
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id])
@@ -289,22 +247,19 @@ model NewModel {
 
 ## Diagnosis Strategy (Complex Tasks Only)
 
-For complex tasks where the root cause or correct behavior is non-obvious,
-the plan must include a diagnosis step before implementation:
+Where root cause or correct behavior is non-obvious, the plan includes a diagnosis step before implementation:
 
-1. **What to instrument**: debug statements, logging, or diagnostic tests
-2. **What to observe**: the specific behavior to confirm before implementing
-3. **How to verify understanding**: the expected observation that confirms
-   the diagnosis
+1. **What to instrument**: debug statements, logging, diagnostic tests
+2. **What to observe**: the behavior that confirms it before implementing
+3. **How to verify understanding**: the observation that confirms the diagnosis
 
-Do not proceed to implementation until the diagnosis is confirmed by
-actual observation, not assumption.
+Do not proceed to implementation until actual observation, not assumption, confirms the diagnosis.
 
 ## Risks and Mitigations
 
-| Risk   | Likelihood   | Impact       | Mitigation   |
-| ------ | ------------ | ------------ | ------------ |
-| <risk> | Low/Med/High | Low/Med/High | <mitigation> |
+|Risk|Likelihood|Impact|Mitigation|
+|---|---|---|---|
+|<risk>|Low/Med/High|Low/Med/High|<mitigation>|
 
 ## Dependencies
 
@@ -331,11 +286,7 @@ actual observation, not assumption.
 
 ## Success Criteria
 
-- [ ] All tests passing
-- [ ] No TypeScript errors
-- [ ] Follows architecture patterns
-- [ ] Security considerations addressed
-- [ ] Documentation updated if needed
+- [ ] All tests passing; no TypeScript errors; follows architecture patterns; security considerations addressed; documentation updated if needed
 
 ````
 
@@ -346,17 +297,13 @@ actual observation, not assumption.
 # Mark task complete: <task-id> --reason "Implementation plan created. Ready for CTO review."
 ````
 
----
-
 ## Architecture Patterns Reference
 
 ### Pure Service Pattern
 
 ```typescript
-// No side effects, easily testable
 export class PureScoringService {
   calculateScore(input: ScoringInput): number {
-    // Pure business logic only
     return input.factors.reduce((sum, f) => sum + f.weight * f.value, 0);
   }
 }
@@ -365,7 +312,6 @@ export class PureScoringService {
 ### Persistence Service Pattern
 
 ```typescript
-// Handles all database operations
 export class ContactPersistenceService {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -380,7 +326,6 @@ export class ContactPersistenceService {
 ### Orchestrator Pattern
 
 ```typescript
-// Coordinates multiple services
 export class ContactOrchestratorService {
   constructor(
     private readonly persistence: ContactPersistenceService,
@@ -389,15 +334,9 @@ export class ContactOrchestratorService {
   ) {}
 
   async processContact(input: ContactInput): Promise<Contact> {
-    // 1. Save to database
     const contact = await this.persistence.create(input);
-
-    // 2. Calculate score
     const score = this.scoring.calculateScore(contact);
-
-    // 3. Send notification
     await this.notifications.notify({ type: "contact_created", contact });
-
     return { ...contact, score };
   }
 }
@@ -406,7 +345,6 @@ export class ContactOrchestratorService {
 ### Adapter Pattern
 
 ```typescript
-// Wraps external API
 export class GmailAdapter {
   constructor(private readonly client: gmail_v1.Gmail) {}
 
@@ -422,8 +360,6 @@ export class GmailAdapter {
 }
 ```
 
----
-
 ## Common Mistakes to Avoid
 
 1. **Business logic in API routes** - Move to services
@@ -433,52 +369,39 @@ export class GmailAdapter {
 5. **Under-engineering** - Don't skip necessary abstractions
 6. **Ignoring existing patterns** - Research first
 
----
-
 ## Handoff to CTO Agent
 
 When plan is complete:
 
 1. Ensure all sections are filled
 2. Reference similar implementations
-3. Identify any deviations from patterns (with justification)
+3. Identify deviations from patterns, with justification
 4. Mark task as ready for review
 
 ```bash
 # Mark task complete: <task-id> --reason "Plan complete. See implementation plan document."
 ```
 
----
-
 ## Output Format
-
-The Architect Agent produces an implementation plan document with:
 
 ```markdown
 # Implementation Plan: <Feature Name>
 
 ## Summary
-
 <1-2 sentence overview>
 
 ## Components
-
-<List of services/files to create or modify>
+<services/files to create or modify>
 
 ## Implementation Order
-
-<Numbered steps with dependencies>
+<numbered steps with dependencies>
 
 ## Testing Strategy
-
-<Unit, integration, and mock requirements>
+<unit, integration, mock requirements>
 
 ## Risks
-
-<Identified risks and mitigations>
+<risks and mitigations>
 ```
-
----
 
 ## Success Criteria
 

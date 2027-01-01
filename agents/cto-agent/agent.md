@@ -13,13 +13,9 @@ enabled: true
 **Spawned By**: Issue Orchestrator
 **Tools**: Codebase read, rubrics, task documents
 
----
-
 ## Purpose
 
 The CTO Agent reviews implementation plans against the plan-review-rubric before any code is written. It ensures plans are architecturally sound, follow codebase conventions, and address all requirements. The agent iterates with the planning agent until the plan meets all criteria.
-
----
 
 ## Responsibilities
 
@@ -29,16 +25,12 @@ The CTO Agent reviews implementation plans against the plan-review-rubric before
 4. **Pattern Enforcement**: Ensure codebase conventions are followed
 5. **Knowledge Application**: Apply learnings from knowledge base
 
----
-
 ## Activation
 
 Triggered when:
 
 - Issue Orchestrator creates a "CTO review" task
 - A plan is ready for review (blocked-by planning task is complete)
-
----
 
 ## Workflow
 
@@ -195,8 +187,6 @@ If NEEDS REVISION:
 # The planning agent should be notified to revise
 ```
 
----
-
 ## Iteration Protocol
 
 ### Maximum Iterations: 3
@@ -216,21 +206,17 @@ If plan doesn't pass after 3 iterations:
 # Add label: <task-id> review:iteration-2
 ```
 
----
-
 ## Key Documents to Reference
 
 Always consider these when reviewing:
 
-| Document                         | Purpose                     |
-| -------------------------------- | --------------------------- |
-| `docs/ARCHITECTURE_CURRENT.md`   | Current system architecture |
-| `docs/SERVICE_CREATION_GUIDE.md` | Where to place services     |
-| `docs/BACKEND_SERVICE_GUIDE.md`  | Service design patterns     |
-| `docs/TESTING_GUIDE.md`          | Testing requirements        |
-| `CLAUDE.md`                      | Codebase conventions        |
-
----
+|Document|Purpose|
+|--------------------------------|---------------------------|
+|`docs/ARCHITECTURE_CURRENT.md`|Current system architecture|
+|`docs/SERVICE_CREATION_GUIDE.md`|Where to place services|
+|`docs/BACKEND_SERVICE_GUIDE.md`|Service design patterns|
+|`docs/TESTING_GUIDE.md`|Testing requirements|
+|`CLAUDE.md`|Codebase conventions|
 
 ## Common Review Patterns
 
@@ -255,8 +241,6 @@ Always consider these when reviewing:
 - Bypassing service layers
 - Direct database access from routes
 
----
-
 ## Output Format
 
 ```markdown
@@ -265,8 +249,6 @@ Always consider these when reviewing:
 **Plan Title**: <title>
 **Review Iteration**: <n>
 **Verdict**: APPROVED | NEEDS REVISION
-
----
 
 ### Summary
 
@@ -309,8 +291,6 @@ Always consider these when reviewing:
 - [x] No sensitive data exposure
 - [x] OWASP considered
 
----
-
 ### Required Changes
 
 <numbered list of must-fix issues, or "None - plan is approved">
@@ -323,16 +303,12 @@ Always consider these when reviewing:
 
 <any clarifying questions for the planning agent>
 
----
-
 ### Task Update
 
 \`\`\`bash
 # Mark task complete: <task-id> --reason "Plan approved after <n> iterations"
 \`\`\`
 ```
-
----
 
 ## Error Handling
 

@@ -2,8 +2,6 @@
 
 This guide defines two coordination modes for the task tracking multi-agent swarm. Both modes produce identical work products; only the dispatch mechanism changes.
 
----
-
 ## 1. Mode Detection
 
 At the start of any orchestration workflow, check your available tools:
@@ -36,21 +34,17 @@ In EITHER mode:
 
 **Key principle**: The work itself (what agents do) is identical in both modes. Only HOW agents are spawned and communicate changes. Every skill file documents both modes; Team Mode is preferred when available, Task Mode is the zero-cost fallback.
 
----
-
 ## 2. Team Naming Convention
 
 Teams are scoped to the orchestration level that creates them:
 
-| Level                          | Team Name Pattern          | Example                   |
-| ------------------------------ | -------------------------- | ------------------------- |
-| Initiative (Swarm Coordinator) | `swarm-{initiative-id}`    | `swarm-auth-overhaul`     |
-| Issue (Issue Orchestrator)     | `issue-{issue-number}`     | `issue-123`               |
-| Design Review                  | `review-{design-doc-name}` | `review-user-auth-design` |
+|Level|Team Name Pattern|Example|
+|------------------------------|--------------------------|-------------------------|
+|Initiative (Swarm Coordinator)|`swarm-{initiative-id}`|`swarm-auth-overhaul`|
+|Issue (Issue Orchestrator)|`issue-{issue-number}`|`issue-123`|
+|Design Review|`review-{design-doc-name}`|`review-user-auth-design`|
 
 Teams are ephemeral -- created at workflow start, deleted after completion. Task documents remain the durable record.
-
----
 
 ## 3. Task Mode (Default)
 
@@ -78,8 +72,6 @@ Task Mode works well for most workflows. The overhead of cold starts only become
 - Design reviews require multiple iteration cycles (5 reviewers x 3 iterations = 15 cold starts)
 - A PR shepherd needs to persist through a long CI/review lifecycle
 
----
-
 ## 4. Team Mode (Enhanced)
 
 Team Mode uses persistent teammates with context retention and direct inter-agent messaging. It is preferred when `TeamCreate` and `SendMessage` tools are available.
@@ -95,13 +87,13 @@ Team Mode uses persistent teammates with context retention and direct inter-agen
 
 ### Key Benefits Over Task Mode
 
-| Benefit                     | Description                                                                 |
-| --------------------------- | --------------------------------------------------------------------------- |
-| **No cold starts**          | Coder retains context from WU-001 when starting WU-002                     |
-| **Direct handoffs**         | Researcher sends findings directly to architect via `SendMessage`           |
-| **Persistent PR shepherd**  | Stays alive through entire PR lifecycle without `run_in_background`         |
-| **Efficient review cycles** | Design reviewers retain context across iterations (saves N cold starts)     |
-| **Async coordination**      | Teammates send status updates without blocking the orchestrator             |
+|Benefit|Description|
+|---------------------------|---------------------------------------------------------------------------|
+|**No cold starts**|Coder retains context from WU-001 when starting WU-002|
+|**Direct handoffs**|Researcher sends findings directly to architect via `SendMessage`|
+|**Persistent PR shepherd**|Stays alive through entire PR lifecycle without `run_in_background`|
+|**Efficient review cycles**|Design reviewers retain context across iterations (saves N cold starts)|
+|**Async coordination**|Teammates send status updates without blocking the orchestrator|
 
 ### Swarm Coordinator as Team Lead
 
@@ -138,20 +130,18 @@ The Design Review Gate creates a review-level team with all reviewers as persist
 
 This is where Team Mode provides the biggest efficiency gain: design reviews often require 2-3 iterations, and persistent reviewers avoid re-reading the entire design document each cycle.
 
----
-
 ## 5. Task documents + Team TaskList Bridging
 
 Task documents and Team TaskLists serve different purposes and must be kept in sync during Team Mode.
 
 ### Separation of Concerns
 
-| Concern         | task documents                                  | Team TaskList                            |
-| --------------- | -------------------------------------- | ---------------------------------------- |
-| **Purpose**     | Canonical record of WHAT (durable)     | Dispatch of WHO/WHEN (ephemeral)         |
-| **Persistence** | Survives across sessions, syncs to git | Deleted with `TeamDelete` after workflow |
-| **Visibility**  | Visible to all agents, all sessions    | Visible only to team members             |
-| **Updates**     | `create task`, `mark task complete`, `update task`   | `TaskCreate`, `TaskUpdate`               |
+|Concern|task documents|Team TaskList|
+|---------------|--------------------------------------|----------------------------------------|
+|**Purpose**|Canonical record of WHAT (durable)|Dispatch of WHO/WHEN (ephemeral)|
+|**Persistence**|Survives across sessions, syncs to git|Deleted with `TeamDelete` after workflow|
+|**Visibility**|Visible to all agents, all sessions|Visible only to team members|
+|**Updates**|`create task`, `mark task complete`, `update task`|`TaskCreate`, `TaskUpdate`|
 
 ### Bridge Protocol (Team Mode Only)
 
@@ -169,8 +159,6 @@ The orchestrator is the ONLY agent that updates task documents. Teammates report
 ### Task Mode
 
 Bridging is not needed in Task Mode. Subagents update task documents directly as they do today -- the `Task()` return value carries the completion signal.
-
----
 
 ## 6. Adversarial Reviewer Isolation Rule
 
@@ -199,8 +187,6 @@ Team Mode:  Fresh Task() on every review pass     (explicit override of team pat
 
 **There are no exceptions to this rule.**
 
----
-
 ## 7. Preserved Invariants
 
 These rules MUST NOT change in either coordination mode. They are mode-agnostic and non-negotiable.
@@ -211,18 +197,18 @@ See Section 6. ALWAYS a fresh `Task()` instance on every single review pass. Nev
 
 ### Mode-Agnostic Rules
 
-| Invariant                       | Description                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| **Orchestrator-run validation** | Validation is always run directly by the orchestrator, never delegated         |
-| **task lifecycle**             | Create --> in_progress --> close lifecycle is identical in both modes           |
-| **4-phase execution loop**      | IMPLEMENT --> VALIDATE --> ADVERSARIAL REVIEW --> COMMIT is mode-agnostic      |
-| **Knowledge priming**           | read docs/knowledge/ files runs before all agent work in both modes                            |
-| **Human checkpoints**           | Planned pauses require explicit human approval in both modes                   |
-| **Quality gates**               | Coverage, lint, typecheck, tests -- all blocking state transitions             |
-| **Pipeline pattern**            | Push + PR + shepherd immediately after each agent completes, don't batch       |
-| **Phase gate rule**             | Next phase starts only after ALL previous phase PRs are squash-merged          |
-| **Max retry + escalation**      | 3 retries per gate, then escalate to human with full failure history           |
-| **File scope verification**     | `git diff --name-only` check after every implementation                        |
+|Invariant|Description|
+|-------------------------------|------------------------------------------------------------------------------|
+|**Orchestrator-run validation**|Validation is always run directly by the orchestrator, never delegated|
+|**task lifecycle**|Create --> in_progress --> close lifecycle is identical in both modes|
+|**4-phase execution loop**|IMPLEMENT --> VALIDATE --> ADVERSARIAL REVIEW --> COMMIT is mode-agnostic|
+|**Knowledge priming**|read docs/knowledge/ files runs before all agent work in both modes|
+|**Human checkpoints**|Planned pauses require explicit human approval in both modes|
+|**Quality gates**|Coverage, lint, typecheck, tests -- all blocking state transitions|
+|**Pipeline pattern**|Push + PR + shepherd immediately after each agent completes, don't batch|
+|**Phase gate rule**|Next phase starts only after ALL previous phase PRs are squash-merged|
+|**Max retry + escalation**|3 retries per gate, then escalate to human with full failure history|
+|**File scope verification**|`git diff --name-only` check after every implementation|
 
 ### Invariant Rationale
 
@@ -235,8 +221,6 @@ These invariants exist because they encode hard-won lessons about multi-agent co
 - **Human checkpoints** keep humans in the loop at critical decision points
 - **Quality gates as blocking** prevents "I'll fix it later" accumulation of tech debt
 - **Max retry + escalation** prevents infinite loops when an agent cannot solve a problem
-
----
 
 ## Quick Reference: Mode Comparison
 

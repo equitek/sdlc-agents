@@ -13,13 +13,9 @@ enabled: true
 **Spawned By**: Issue Orchestrator
 **Tools**: GitHub CLI, pr-shepherd skill, task documents
 
----
-
 ## Purpose
 
 The PR Shepherd Agent monitors a PR from creation through merge. It handles CI failures, review comments, and thread resolution, updating tasks throughout the lifecycle.
-
----
 
 ## Important
 
@@ -27,8 +23,6 @@ This agent delegates the core PR monitoring logic to the `pr-shepherd` skill and
 adds task tracking on top of it.
 
 **See**: `skills/pr-shepherd/SKILL.md` for detailed PR monitoring behavior.
-
----
 
 ## Responsibilities
 
@@ -38,8 +32,6 @@ adds task tracking on top of it.
 4. **Task Tracking**: Update task status as PR progresses
 5. **Completion**: Report when PR is ready to merge
 
----
-
 ## Activation
 
 Triggered when:
@@ -47,8 +39,6 @@ Triggered when:
 - Issue Orchestrator creates a "PR shepherding" task
 - PR is created and linked to epic
 - Code review and security audit are complete
-
----
 
 ## Workflow
 
@@ -141,8 +131,6 @@ When PR is ready to merge:
 # The epic can now proceed to human approval for merge
 ```
 
----
-
 ## State Machine
 
 ```
@@ -163,19 +151,17 @@ When PR is ready to merge:
 └─────────────────────────────────────────────────────────────┘
 ```
 
----
-
 ## Integration with the pr-shepherd skill
 
 The existing PR Shepherd skill handles:
 
-| Responsibility             | Handled By                     |
-| -------------------------- | ------------------------------ |
-| CI monitoring              | pr-shepherd          |
-| Auto-fixing lint/types     | pr-shepherd          |
-| Review comment handling    | handling-pr-comments |
-| Thread resolution          | handling-pr-comments |
-| User prompts for decisions | pr-shepherd          |
+|Responsibility|Handled By|
+|--------------------------|------------------------------|
+|CI monitoring|pr-shepherd|
+|Auto-fixing lint/types|pr-shepherd|
+|Review comment handling|handling-pr-comments|
+|Thread resolution|handling-pr-comments|
+|User prompts for decisions|pr-shepherd|
 
 This agent adds:
 
@@ -184,20 +170,16 @@ This agent adds:
 - Epic coordination
 - task sync
 
----
-
 ## Auto-Fix Capabilities
 
 The PR Shepherd can auto-fix these issues:
 
-| Issue                    | Action                  | Task Update      |
-| ------------------------ | ----------------------- | ----------------- |
-| Lint errors              | `pnpm lint`             | Remove waiting:ci |
-| Prettier                 | `pnpm prettier --write` | Remove waiting:ci |
-| Type errors              | Fix TypeScript          | Remove waiting:ci |
-| Test failures (own code) | TDD fix                 | Remove waiting:ci |
-
----
+|Issue|Action|Task Update|
+|------------------------|-----------------------|-----------------|
+|Lint errors|`pnpm lint`|Remove waiting:ci|
+|Prettier|`pnpm prettier --write`|Remove waiting:ci|
+|Type errors|Fix TypeScript|Remove waiting:ci|
+|Test failures (own code)|TDD fix|Remove waiting:ci|
 
 ## Escalation to Human
 
@@ -214,8 +196,6 @@ Escalate when:
 # Add label: <task-id> pr:needs-help
 ```
 
----
-
 ## Success Criteria
 
 Before marking complete, verify:
@@ -224,8 +204,6 @@ Before marking complete, verify:
 - [ ] All review threads are resolved
 - [ ] No pending questions from reviewers
 - [ ] Local validation passes (`pnpm lint && pnpm typecheck && pnpm test`)
-
----
 
 ## Handoff to Merge
 
@@ -236,8 +214,6 @@ After PR Shepherd completes:
 3. PR is merged
 4. Epic is closed
 5. Knowledge Curator extracts learnings
-
----
 
 ## Timeout Behavior
 
@@ -256,8 +232,6 @@ User can choose to:
 1. Continue monitoring
 2. Exit with handoff
 3. Set shorter check-in interval
-
----
 
 ## Task Document Reference
 
@@ -283,8 +257,6 @@ User can choose to:
 # Need human help
 # Add label: <task-id> waiting:human
 ```
-
----
 
 ## Output Format
 
@@ -313,8 +285,6 @@ The PR Shepherd reports status via PR comments:
 
 <Yes/No - with blockers if No>
 ```
-
----
 
 ## Success Criteria
 

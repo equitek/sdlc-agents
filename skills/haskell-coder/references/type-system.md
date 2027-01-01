@@ -8,7 +8,6 @@ data Result a b = Success a | Failure b
   deriving stock (Show, Eq, Functor, Foldable, Traversable)
   deriving anyclass (ToJSON, FromJSON)
 
--- Pattern matching
 processResult :: Result User Error -> IO ()
 processResult = \case
   Success user -> putStrLn $ "Welcome " <> userName user
@@ -19,18 +18,16 @@ processResult = \case
 ```haskell
 data User = User
   { userId :: UserId
-  , userName :: UserName  
+  , userName :: UserName
   , userEmail :: Email
   , userCreatedAt :: UTCTime
   } deriving stock (Show, Eq, Generic)
     deriving anyclass (ToJSON, FromJSON)
 
--- Record update syntax
 updateEmail :: Email -> User -> User
 updateEmail newEmail user = user { userEmail = newEmail }
 
--- Lens-compatible fields (with TemplateHaskell)
-makeLenses ''User  -- Generates: userId :: Lens' User UserId
+makeLenses ''User  -- Lens' User UserId per field (TemplateHaskell)
 ```
 
 ### Phantom Types for Type Safety
@@ -42,7 +39,7 @@ type ValidatedEmail = Validated Email
 type UnvalidatedEmail = Unvalidated Email
 
 validate :: UnvalidatedEmail -> Either ValidationError ValidatedEmail
-validate (Unvalidated email) 
+validate (Unvalidated email)
   | isValidEmail email = Right (Validated email)
   | otherwise = Left InvalidEmailFormat
 
@@ -63,17 +60,16 @@ data Expr a where
   Eq :: Eq a => Expr a -> Expr a -> Expr Bool
   If :: Expr Bool -> Expr a -> Expr a -> Expr a
 
--- Type-safe evaluation
 eval :: Expr a -> a
 eval (IntLit n) = n
-eval (BoolLit b) = b  
+eval (BoolLit b) = b
 eval (Add x y) = eval x + eval y
 eval (Eq x y) = eval x == eval y
 eval (If cond true false) = if eval cond then eval true else eval false
 
--- Usage - types enforced at compile time
+-- Types enforced at compile time
 example :: Expr Int
-example = If (Eq (IntLit 5) (Add (IntLit 2) (IntLit 3))) 
+example = If (Eq (IntLit 5) (Add (IntLit 2) (IntLit 3)))
              (IntLit 42)
              (IntLit 0)
 ```
@@ -87,9 +83,9 @@ data Door :: State -> * where
   UnlockedDoor :: Door 'Unlocked
 
 unlock :: Code -> Door 'Locked -> Either InvalidCode (Door 'Unlocked)
-lock :: Door 'Unlocked -> Door 'Locked  
+lock :: Door 'Unlocked -> Door 'Locked
 open :: Door 'Unlocked -> IO (Door 'Unlocked)
--- Cannot open locked door - compile error!
+-- Cannot open locked door - compile error
 ```
 
 ## Type Families
@@ -108,7 +104,7 @@ instance Container [a] where
   insert = (:)
   member = elem
 
-instance Ord a => Container (Set a) where  
+instance Ord a => Container (Set a) where
   type Element (Set a) = a
   empty = Set.empty
   insert = Set.insert
@@ -126,12 +122,11 @@ class Convertible a b | a -> b where
 
 instance Convertible String Text where
   convert = Text.pack
-  
-instance Convertible Text String where  
+
+instance Convertible Text String where
   convert = Text.unpack
 
--- Functional dependency: a determines b
--- Only one instance per source type allowed
+-- Functional dependency: a determines b; one instance per source type
 ```
 
 ### Higher-Kinded Type Classes
@@ -143,7 +138,6 @@ class Functor f => Applicative f where
 class Applicative m => Monad m where
   (>>=) :: m a -> (a -> m b) -> m b
 
--- Monad transformers
 class MonadTrans t where
   lift :: Monad m => m a -> t m a
 
@@ -158,11 +152,11 @@ class Semigroup a where
 
 class Semigroup a => Monoid a where
   mempty :: a
-  
+
 class Functor f => Foldable f where
   foldMap :: Monoid m => (a -> m) -> f a -> m
-  
-class (Functor t, Foldable t) => Traversable t where  
+
+class (Functor t, Foldable t) => Traversable t where
   traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
 ```
 
@@ -192,11 +186,9 @@ data HList :: [*] -> * where
   HNil :: HList '[]
   HCons :: a -> HList as -> HList (a ': as)
 
--- Type-safe heterogeneous operations  
 hhead :: HList (a ': as) -> a
 hhead (HCons x _) = x
 
 htail :: HList (a ': as) -> HList as
 htail (HCons _ xs) = xs
 ```
-

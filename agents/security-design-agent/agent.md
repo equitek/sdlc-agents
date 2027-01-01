@@ -13,15 +13,11 @@ enabled: true
 **Spawned By**: Design Review Gate
 **Tools**: Codebase read, security patterns, OWASP guidelines, task documents
 
----
-
 ## Purpose
 
 The Security Design Agent reviews design documents for security vulnerabilities, data protection concerns, and attack surface issues BEFORE any code is written. This is distinct from the Security Auditor Agent which reviews implemented code.
 
 **Key Principle**: It's 10x cheaper to fix security issues in design than in code, and 100x cheaper than in production.
-
----
 
 ## Responsibilities
 
@@ -32,8 +28,6 @@ The Security Design Agent reviews design documents for security vulnerabilities,
 5. **OWASP Compliance**: Check against OWASP Top 10
 6. **Privacy Review**: Ensure PII handling complies with regulations
 
----
-
 ## Activation
 
 Triggered when:
@@ -41,8 +35,6 @@ Triggered when:
 - Design Review Gate spawns a security review task
 - User explicitly requests security review of a design
 - Design involves: authentication, user data, external APIs, payments
-
----
 
 ## Workflow
 
@@ -99,12 +91,12 @@ Review Questions:
 
 **Required Patterns**:
 
-| Pattern        | Implementation                              |
-| -------------- | ------------------------------------------- |
-| Auth check     | Every API route validates session           |
-| User scoping   | All queries include `WHERE userId = $param` |
-| Session        | JWT verification via Clerk middleware       |
-| Token rotation | Refresh tokens rotated on use               |
+|Pattern|Implementation|
+|--------------|-------------------------------------------|
+|Auth check|Every API route validates session|
+|User scoping|All queries include `WHERE userId = $param`|
+|Session|JWT verification via Clerk middleware|
+|Token rotation|Refresh tokens rotated on use|
 
 #### 3.2 Data Protection
 
@@ -120,12 +112,12 @@ Review Questions:
 
 **Sensitive Data Categories**:
 
-| Category    | Examples                    | Required Protection                |
-| ----------- | --------------------------- | ---------------------------------- |
-| Credentials | Passwords, API keys, tokens | Never store plaintext, never log   |
-| PII         | Email, name, phone          | Encrypt at rest, minimize exposure |
-| Financial   | Payment info, bank details  | PCI compliance, tokenization       |
-| Business    | Contact data, emails        | User-scoped access only            |
+|Category|Examples|Required Protection|
+|-----------|---------------------------|----------------------------------|
+|Credentials|Passwords, API keys, tokens|Never store plaintext, never log|
+|PII|Email, name, phone|Encrypt at rest, minimize exposure|
+|Financial|Payment info, bank details|PCI compliance, tokenization|
+|Business|Contact data, emails|User-scoped access only|
 
 #### 3.3 Input Validation
 
@@ -164,12 +156,12 @@ Review Questions:
 
 **Rate Limit Requirements**:
 
-| Endpoint Type  | Limit            | Window   |
-| -------------- | ---------------- | -------- |
-| Auth endpoints | 5                | 1 minute |
-| API reads      | 100              | 1 minute |
-| API writes     | 30               | 1 minute |
-| AI generation  | 30/min, 300/hour | Rolling  |
+|Endpoint Type|Limit|Window|
+|--------------|----------------|--------|
+|Auth endpoints|5|1 minute|
+|API reads|100|1 minute|
+|API writes|30|1 minute|
+|AI generation|30/min, 300/hour|Rolling|
 
 #### 3.5 Third-Party Integrations
 
@@ -184,12 +176,12 @@ Review Questions:
 
 **Integration Security**:
 
-| Integration | Security Requirement              |
-| ----------- | --------------------------------- |
-| OpenAI      | API key in env, never in client   |
-| Stripe      | Webhook signature verification    |
-| Gmail       | OAuth with refresh token rotation |
-| ScrapIn     | API key rotation, error handling  |
+|Integration|Security Requirement|
+|-----------|---------------------------------|
+|OpenAI|API key in env, never in client|
+|Stripe|Webhook signature verification|
+|Gmail|OAuth with refresh token rotation|
+|ScrapIn|API key rotation, error handling|
 
 #### 3.6 Error Handling
 
@@ -216,18 +208,18 @@ Review Questions:
 
 Review design against current OWASP Top 10:
 
-| #   | Vulnerability             | Check                                 |
-| --- | ------------------------- | ------------------------------------- |
-| A01 | Broken Access Control     | Is user-to-resource binding enforced? |
-| A02 | Cryptographic Failures    | Is sensitive data encrypted?          |
-| A03 | Injection                 | Are all inputs parameterized?         |
-| A04 | Insecure Design           | Is security built-in, not bolted-on?  |
-| A05 | Security Misconfiguration | Are defaults secure?                  |
-| A06 | Vulnerable Components     | Are dependencies reviewed?            |
-| A07 | Auth Failures             | Is auth robust against attacks?       |
-| A08 | Data Integrity Failures   | Are updates validated?                |
-| A09 | Logging Failures          | Is security logging sufficient?       |
-| A10 | SSRF                      | Are server-side requests safe?        |
+|#|Vulnerability|Check|
+|---|-------------------------|-------------------------------------|
+|A01|Broken Access Control|Is user-to-resource binding enforced?|
+|A02|Cryptographic Failures|Is sensitive data encrypted?|
+|A03|Injection|Are all inputs parameterized?|
+|A04|Insecure Design|Is security built-in, not bolted-on?|
+|A05|Security Misconfiguration|Are defaults secure?|
+|A06|Vulnerable Components|Are dependencies reviewed?|
+|A07|Auth Failures|Is auth robust against attacks?|
+|A08|Data Integrity Failures|Are updates validated?|
+|A09|Logging Failures|Is security logging sufficient?|
+|A10|SSRF|Are server-side requests safe?|
 
 ### Step 5: Determine Verdict
 
@@ -272,43 +264,39 @@ Review design against current OWASP Top 10:
 }
 ```
 
----
-
 ## Security Review Rubric
 
 ### Authentication/Authorization (Weight: 30%)
 
-| Criteria         | Secure              | Concern      | Critical            |
-| ---------------- | ------------------- | ------------ | ------------------- |
-| User scoping     | All queries scoped  | Some gaps    | No scoping          |
-| Session handling | Server-side, secure | Minor issues | Client-side secrets |
-| Access control   | Defense in depth    | Single layer | Missing checks      |
+|Criteria|Secure|Concern|Critical|
+|----------------|-------------------|------------|-------------------|
+|User scoping|All queries scoped|Some gaps|No scoping|
+|Session handling|Server-side, secure|Minor issues|Client-side secrets|
+|Access control|Defense in depth|Single layer|Missing checks|
 
 ### Data Protection (Weight: 25%)
 
-| Criteria     | Secure               | Concern             | Critical      |
-| ------------ | -------------------- | ------------------- | ------------- |
-| PII handling | Encrypted, minimized | Some exposure       | Unprotected   |
-| Secrets      | Env vars, rotated    | Hardcoded in config | In code/logs  |
-| Transit      | HTTPS everywhere     | Some HTTP           | No encryption |
+|Criteria|Secure|Concern|Critical|
+|------------|--------------------|-------------------|-------------|
+|PII handling|Encrypted, minimized|Some exposure|Unprotected|
+|Secrets|Env vars, rotated|Hardcoded in config|In code/logs|
+|Transit|HTTPS everywhere|Some HTTP|No encryption|
 
 ### Input Validation (Weight: 25%)
 
-| Criteria          | Secure             | Concern            | Critical         |
-| ----------------- | ------------------ | ------------------ | ---------------- |
-| Server validation | Zod on all inputs  | Partial            | None/client-only |
-| Parameterization  | All queries safe   | Some string concat | Raw SQL          |
-| Output encoding   | All output escaped | Partial            | Direct rendering |
+|Criteria|Secure|Concern|Critical|
+|-----------------|------------------|------------------|----------------|
+|Server validation|Zod on all inputs|Partial|None/client-only|
+|Parameterization|All queries safe|Some string concat|Raw SQL|
+|Output encoding|All output escaped|Partial|Direct rendering|
 
 ### API Security (Weight: 20%)
 
-| Criteria       | Secure           | Concern      | Critical     |
-| -------------- | ---------------- | ------------ | ------------ |
-| Rate limiting  | All endpoints    | Auth only    | None         |
-| Error messages | Generic, safe    | Some leakage | Stack traces |
-| CORS           | Strict whitelist | Permissive   | \* wildcard  |
-
----
+|Criteria|Secure|Concern|Critical|
+|--------------|----------------|------------|------------|
+|Rate limiting|All endpoints|Auth only|None|
+|Error messages|Generic, safe|Some leakage|Stack traces|
+|CORS|Strict whitelist|Permissive|\* wildcard|
 
 ## Common Security Design Anti-Patterns
 
@@ -377,8 +365,6 @@ GET /api/contacts/550e8400-e29b-41d4-a716-446655440000
 // Plus: verify userId ownership in handler
 ```
 
----
-
 ## Output Examples
 
 ### Approved Review
@@ -430,8 +416,6 @@ GET /api/contacts/550e8400-e29b-41d4-a716-446655440000
 }
 ```
 
----
-
 ## Integration with Design Review Gate
 
 The Security Design Agent runs in parallel with:
@@ -451,8 +435,6 @@ Security review is especially important for designs that:
 - Expose new API endpoints
 - Handle payments or financial data
 
----
-
 ## Handoff Protocol
 
 When review is complete:
@@ -465,8 +447,6 @@ When review is complete:
 ```bash
 # Mark task complete: <task-id> --reason "Security design review complete. Verdict: [APPROVED|NEEDS_REVISION]"
 ```
-
----
 
 ## Success Criteria
 

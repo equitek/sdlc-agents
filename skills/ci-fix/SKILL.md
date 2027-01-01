@@ -1,6 +1,6 @@
 ---
 name: ci-fix
-description: Fix CI failures efficiently — downloads full CI logs to a file, decomposes them into sections (build, test failures, timing, coverage), and surfaces the failures section first to avoid LLM context blowup
+description: Fix CI failures efficiently — download full CI logs to a file, split into sections (build, test failures, timing, coverage), surface the failures section first.
 ---
 
 # ci-fix
@@ -63,14 +63,14 @@ errors, fall back to the API approach:
 GitHub Actions logs have a well-defined structure. Parse the downloaded file
 into sections using these markers:
 
-| Section | Start marker | End marker | Priority |
+|Section|Start marker|End marker|Priority|
 |---------|-------------|-----------|----------|
-| **Job setup** | `Current runner version:` | `##[group]Run actions/checkout` | Skip |
-| **Dependency install** | `##[group]Run` (install step) | `##[endgroup]` (next) | Low — check for install errors |
-| **Build** | `##[group]Run` (build step) | `##[endgroup]` (next) | **High** — build failures here |
-| **Test execution** | `##[group]Run` (test step) | End of step | **Highest** — failures are here |
-| **Test failures** | `FAIL` / `Failures:` / `Error:` | Next summary marker | **Highest** — this is what you need |
-| **Coverage** | `##[group]Run` (coverage step) | End of step | Skip |
+|**Job setup**|`Current runner version:`|`##[group]Run actions/checkout`|Skip|
+|**Dependency install**|`##[group]Run` (install step)|`##[endgroup]` (next)|Low — check for install errors|
+|**Build**|`##[group]Run` (build step)|`##[endgroup]` (next)|**High** — build failures here|
+|**Test execution**|`##[group]Run` (test step)|End of step|**Highest** — failures are here|
+|**Test failures**|`FAIL` / `Failures:` / `Error:`|Next summary marker|**Highest** — this is what you need|
+|**Coverage**|`##[group]Run` (coverage step)|End of step|Skip|
 
 Adapt the markers to the actual workflow in `.github/workflows/`. The section
 order is stable: setup → install → build → test → coverage/upload.

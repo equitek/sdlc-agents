@@ -1,62 +1,55 @@
 # Task Management Guide
 
-This guide covers best practices for tracking progress using task
-documents — markdown files in `docs/tasks/`. Task documents are the
-single source of truth for task tracking in your project.
+Task documents — markdown files in `docs/tasks/` — are the single source of truth
+for task tracking in your project.
 
-**Do NOT use TodoWrite, TodoRead, or TaskCreate tools.** Use task
-documents exclusively.
+**Do NOT use TodoWrite, TodoRead, or TaskCreate tools.** Use task documents
+exclusively.
 
-## Task Management with Task Documents
-
-**CRITICAL**: Always maintain accurate issue status to ensure task
-completion and proper tracking.
+**CRITICAL**: maintain accurate issue status to ensure task completion and
+proper tracking.
 
 ## When to Use Task Documents
 
-Use task documents for:
-
 - Complex multi-step tasks (3+ distinct steps)
-- Non-trivial and complex tasks requiring careful planning
+- Non-trivial tasks requiring careful planning
 - Features, bugs, and epics
-- Multiple tasks provided by user (numbered or comma-separated)
+- Multiple tasks from the user (numbered or comma-separated)
 - Tasks requiring systematic tracking
-- When you need to maintain state across a long conversation
+- Work needing state across a long conversation
 
-### Skip task documents for:
+### Skip them for
 
 - Single, straightforward tasks
-- Trivial tasks where tracking provides no benefit
-- Tasks completable in less than 3 trivial steps
+- Trivial tasks where tracking adds nothing
+- Tasks completable in under 3 trivial steps
 - Purely conversational or informational requests
 
 ## Checking Available Work
 
-Check current task list frequently, especially:
+Check the task list frequently:
 
-- At the beginning of conversations: `ls docs/tasks/*.md`
+- At the start of conversations: `ls docs/tasks/*.md`
 - Before starting new tasks: `grep -l "status: open" docs/tasks/*.md`
 - After completing tasks: `grep -l "status: open" docs/tasks/*.md`
-- When uncertain about next steps: `grep -l "status: in_progress" docs/tasks/*.md`
+- When unsure of next steps: `grep -l "status: in_progress" docs/tasks/*.md`
 - **Before any context switch or branch change**
 
 ## Updating Task Status
 
-Update task status in real-time by editing the markdown file's front
-matter:
+Edit the markdown front matter in real time:
 
-- Mark tasks as `in_progress` BEFORE starting work
-- Only have ONE task `in_progress` at a time
-- Mark as `completed` IMMEDIATELY after finishing — update the status
-  field and add a completion note
-- Use for tasks with 3+ steps or requiring systematic tracking
+- Mark `in_progress` BEFORE starting work
+- Only ONE task `in_progress` at a time
+- Mark `completed` IMMEDIATELY after finishing — set the status field and add a
+  completion note
 - **NEVER leave tasks as `in_progress` when switching context**
 
-## Task Management Rules
+## Rules
 
 ### 1. No Abandoned Tasks
 
-If you can't complete a task, update its document with notes:
+If you can't complete a task, record it:
 
 ```markdown
 ---
@@ -70,20 +63,19 @@ notes: "Blocked on X. Remaining: Y and Z."
 Before changing branches or starting new work:
 
 - Check all `in_progress` tasks: `grep -l "status: in_progress" docs/tasks/*.md`
-- Either close them or update with notes
-- Inform user of any incomplete work
+- Close them or update with notes
+- Tell the user about any incomplete work
 
 ### 3. Task Handoff
 
 When a task needs user action:
 
-- Update the task document with clear next steps in a "Notes" section
-- Notify user explicitly
+- Put clear next steps in a "Notes" section of the task document
+- Notify the user explicitly
 
 ### 4. Dependencies
 
-When tasks depend on each other, list them in the task document's front
-matter:
+List task dependencies in the front matter:
 
 ```yaml
 ---
@@ -95,10 +87,10 @@ depends_on:
 
 ## Task States
 
-- **open**: Task not yet started
-- **in_progress**: Currently working on (limit to ONE at a time)
-- **blocked**: Waiting on a dependency or human decision
-- **completed**: Task finished successfully
+- **open**: not yet started
+- **in_progress**: currently working on (ONE at a time)
+- **blocked**: waiting on a dependency or human decision
+- **completed**: finished successfully
 
 ## Task Document Format
 
@@ -132,7 +124,7 @@ Brief description of the task.
 Add progress notes here as work progresses.
 ```
 
-## Task Document Workflow Example
+## Workflow Example
 
 ```bash
 # 1. Check available work
@@ -160,13 +152,12 @@ git commit -m "docs: update task status"
 
 ## Creating New Tasks
 
-Create a new markdown file in `docs/tasks/` with the task document format
-shown above.
+Create a markdown file in `docs/tasks/` using the format above.
 
 ## Integration with Other Workflows
 
-- Before creating PRs: Ensure all related tasks are marked completed
-- Before context switches: Review and update all in_progress items
-- During long tasks: Periodically update progress notes in the task document
-- After completing features: Close all related task documents
-- At session end: Commit any task document changes to git
+- Before creating PRs: ensure all related tasks are `completed`
+- Before context switches: review and update all `in_progress` items
+- During long tasks: periodically update progress notes
+- After completing features: close all related task documents
+- At session end: commit any task document changes

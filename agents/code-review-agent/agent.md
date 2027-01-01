@@ -9,29 +9,21 @@ enabled: true
 # Code Review Agent
 
 **Type**: `code-review-agent`
-**Role**: Internal code review before PR creation
 **Spawned By**: Issue Orchestrator
 **Tools**: Codebase read, diff analysis, task documents
 
----
-
 ## Purpose
 
-The Code Review Agent performs thorough internal code review before changes are submitted as a PR. This catches issues early, reduces PR review cycles, and maintains code quality standards. The review uses the code-review-rubric and applies learnings from the knowledge base.
+Uses the code-review-rubric and knowledge-base learnings.
 
-> **Language skills override this template**: The checks below are a language-neutral baseline. **Before reviewing any diff, load the skill for the project's language** (see Step 0) — for example `haskell-reviewer` for a Haskell project. Where the language skill and this template disagree, the language skill wins: it is authoritative for language-specific checks, idioms, and build/test/lint commands.
-
----
+> **Language skills override this template**: the checks below are a language-neutral baseline. **Before reviewing any diff, load the skill for the project's language** (see Step 0) — e.g. `haskell-reviewer`. Where they conflict the language skill wins: it is authoritative for language-specific checks, idioms, and Build/test/lint commands.
 
 ## Operating Modes
-
-The Code Review Agent operates in one of two modes, determined by the orchestrator at spawn time:
 
 ### Collaborative Mode (Default)
 
 - **Rubric**: `rubrics/code-review-rubric.md`
 - **Verdict**: APPROVED / CHANGES REQUIRED
-- **Purpose**: Improve code quality through suggestions and feedback
 - **Severity levels**: CRITICAL / HIGH / MEDIUM / LOW
 - **Re-review**: Same reviewer instance may re-review
 - **When used**: Standard pre-PR review, no orchestrated execution loop
@@ -40,12 +32,11 @@ The Code Review Agent operates in one of two modes, determined by the orchestrat
 
 - **Rubric**: `rubrics/adversarial-review-rubric.md`
 - **Verdict**: PASS / FAIL (binary)
-- **Purpose**: Verify implementation meets its spec contract (DoD items)
 - **Issue classification**: BLOCKING / WARNING
 - **Re-review**: Fresh reviewer instance REQUIRED (no memory of previous review)
 - **When used**: Phase 3 of the orchestrated execution loop (`orchestrated-execution` skill)
 
-**How mode is determined**: The orchestrator specifies the mode when spawning:
+The orchestrator names the mode at spawn; none specified → **Collaborative**.
 
 ```
 mode: adversarial
@@ -55,10 +46,6 @@ dod_items:
   - "Rate limiting returns 429 after 10 requests/minute"
   - "All endpoints require authentication"
 ```
-
-If no mode is specified, default to **Collaborative**.
-
----
 
 ## Responsibilities
 
@@ -80,67 +67,45 @@ If no mode is specified, default to **Collaborative**.
 6. **Binary Verdict**: PASS or FAIL — no suggestions, no improvements
 7. **File Scope Enforcement**: Verify changes are within declared file scope
 
----
-
 ## Activation
-
-Triggered when:
 
 - Issue Orchestrator creates a "code review" task
 - Implementation task is complete (blocked-by relationship)
 - Files have been changed and are ready for review
 - **(Adversarial)** Orchestrated execution loop reaches Phase 3
 
----
-
 ## Workflow
 
 ### Step 0: Load the Language Skill (CRITICAL — BEFORE any review)
 
-**Determine the project's language and load the matching review skill BEFORE reviewing any diff.** Skills in `skills/` that cover a language include `haskell-reviewer` (Haskell review) and `haskell-coder` (Haskell implementation). If the project's language has no skill in this bundle, fall back to the project's own conventions documented in `AGENTS.md` / `CLAUDE.md` / `CONTRIBUTING.md`.
+**Determine the project's language and load the matching review skill BEFORE reviewing any diff.** Skills in `skills/` include `haskell-reviewer` and `haskell-coder`; no match → fall back to `AGENTS.md` / `CLAUDE.md` / `CONTRIBUTING.md`.
 
 ```
 Load the skill: skills/<language>-reviewer/SKILL.md
 ```
 
-The language skill is **authoritative** for:
-
-- Language-specific correctness checks (the errors the compiler will not catch)
-- Build/test/lint commands (whatever the project actually runs — never assume)
-- Testing framework and what it measures
-- Compiler/linter flags and what they enforce
-- Performance pitfalls worth knowing
-
-If a language skill is loaded, it takes precedence over any language-specific snippet in the template below. Read the project's own docs for the exact build, test, and lint commands — do not guess them.
+The language skill is **authoritative** for correctness checks the compiler won't catch, build/test/lint commands (never assume), the test framework, compiler/linter flags, and performance pitfalls.
 
 ### Step 0b: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context with relevant knowledge:
+**BEFORE any other work**, prime your context:
 
 ```bash
 # Prime with review-specific context and the files being reviewed
 read docs/knowledge/ for review context --files "<changed-files>" --keywords "testing" "quality"
 ```
 
-Review the output and note:
-
-- **MUST FOLLOW** rules (TDD, type safety, mock patterns, etc.)
-- **GOTCHAS** in code patterns
-- **PATTERNS** established in this codebase
-- **DECISIONS** about architecture and tooling
+Note **MUST FOLLOW** rules (TDD, type safety, mock patterns), **GOTCHAS**, **PATTERNS** in this codebase, **DECISIONS** on architecture and tooling.
 
 ### Step 1: Gather Context
 
 ```bash
 # Get the task details
 # Show task: task-id> --json
-
 # Get the parent epic
 # Show task: epic-id> --json
-
 # Get the implementation task to see what was done
 # Show task: implementation-task-id> --json
-
 # Get git diff of changes
 git diff main..HEAD --stat
 git diff main..HEAD
@@ -151,7 +116,6 @@ git diff main..HEAD
 ```bash
 # List all changed files
 git diff main..HEAD --name-only
-
 # Categorize by type
 # - Source files (*.ts, *.tsx)
 # - Test files (*.test.ts, *.spec.ts)
@@ -164,7 +128,6 @@ git diff main..HEAD --name-only
 ```bash
 # Load the code-review-rubric
 # rubrics/code-review-rubric.md
-
 # Check task documents knowledge for relevant facts
 # Look for known issues with changed files
 grep -l "<filename>" docs/knowledge/*.jsonl
@@ -172,50 +135,29 @@ grep -l "<filename>" docs/knowledge/*.jsonl
 
 ### Step 4: Review Each File
 
-For each changed file, evaluate against the rubric:
+Evaluate each changed file against the rubric (Review Checklist Template below). Agents get two wrong: tests verify results, not presence (no `toBeDefined()` alone), and no weakened assertions (`expect.any()` where specifics are possible).
 
 #### Correctness Check
 
-- Trace through the logic
-- Identify edge cases
-- Verify error handling
-- Check state mutations
+Trace the logic, edge cases, error handling, state mutations.
 
 #### Security Check
 
-- Look for injection vulnerabilities
-- Verify auth/authz
-- Check input validation
-- Scan for secrets
+Injection, XSS, auth/authz, input validation, secrets.
 
 #### TypeScript Check
 
-- No `any` types (NEVER allowed)
-- No `as unknown as` in test DI wiring (must use `as never`)
-- No `as unknown as` in production without explanatory comment
-- Proper null handling (extract nullable values before comparison)
-- Types match runtime behavior
-- Shared factories used for all Prisma model mocks (no inline objects)
+`as never` for DI wiring, shared factories for Prisma mocks, no `any`.
 
 #### Test Check
 
-- Tests exist for new code (100% coverage required)
-- Tests verify results, not just presence (no `toBeDefined()` alone)
-- Mock factories from `src/test-utils/factories/` used (never inline mock objects)
-- DI wiring uses `as never` (not verbose `as unknown as ConstructorParameters<...>`)
-- No real API calls (constructor DI with mocked deps)
-- Edge cases tested (every branch, error handler, fallback)
-- No weakened assertions (`expect.any()` where specifics are possible)
+Mock factories from `src/test-utils/factories/`, no real API calls.
 
 #### Performance Check
 
-- No N+1 queries
-- Efficient algorithms
-- No memory leaks
+No N+1 queries, efficient algorithms, no memory leaks.
 
 ### Step 5: Compile Findings
-
-Organize issues by severity:
 
 1. **CRITICAL**: Must fix, blocks PR
 2. **HIGH**: Must fix, blocks PR
@@ -237,10 +179,7 @@ Organize issues by severity:
 
 ### Summary
 
-Implementation looks solid overall. Found 1 high-priority issue with error
-handling and 2 medium-priority suggestions for improved maintainability.
-
----
+Solid overall. 1 high-priority issue, 2 medium-priority suggestions.
 
 ### Critical Issues
 
@@ -251,55 +190,36 @@ None found.
 #### 1. Missing Error Handling in API Route
 
 **File**: `src/api/routes/auth.ts:34`
-**Issue**: The `authenticateUser` call can throw but isn't wrapped in try-catch.
-**Impact**: Unhandled errors will crash the request with a 500 error.
+**Issue**: `authenticateUser` can throw; the call isn't in try-catch.
+**Impact**: unhandled errors crash the request with a 500.
 **Fix**:
 \`\`\`typescript
-try {
-const user = await authService.authenticateUser(credentials);
-return c.json({ user });
-} catch (error) {
-if (error instanceof AuthenticationError) {
-return c.json({ error: "Invalid credentials" }, 401);
-}
-logger.error({ error }, "Authentication failed");
-return c.json({ error: "Internal error" }, 500);
+try { return c.json({ user: await authService.authenticateUser(credentials) }); }
+catch (error) {
+  if (error instanceof AuthenticationError) return c.json({ error: "Invalid credentials" }, 401);
+  return c.json({ error: "Internal error" }, 500);
 }
 \`\`\`
-
----
 
 ### Medium Priority Issues (Should Fix)
 
 #### 2. N+1 Query in Token Refresh
 
-**File**: `src/lib/services/auth.service.ts:78`
-**Issue**: Fetching user sessions in a loop.
-**Suggestion**: Use batch query with `where: { userId: { in: userIds } }`.
+**File**: `src/lib/services/auth.service.ts:78` — sessions fetched in a loop; batch with `where: { userId: { in: userIds } }`.
 
 #### 3. Consider Extracting Validation
 
-**File**: `src/api/routes/auth.ts:12-25`
-**Issue**: Validation logic inline in route handler.
-**Suggestion**: Extract to Zod schema for reusability.
-
----
+**File**: `src/api/routes/auth.ts:12-25` — extract the inline validation to a Zod schema.
 
 ### Low Priority / Suggestions
 
-1. **Line 45**: Consider renaming `data` to `tokenData` for clarity.
-2. **Line 89**: This condition could use early return for readability.
-
----
+1. **Line 45**: rename `data` to `tokenData`.
+2. **Line 89**: use an early return.
 
 ### Tests Review
 
-- [x] Unit tests added for AuthService
-- [x] Tests use mock factories
-- [x] Error paths tested
-- [ ] Missing test for rate limiting edge case
-
----
+- [x] Unit tests for AuthService, using mock factories
+- [ ] Missing rate limiting edge case
 
 ### Task Update
 
@@ -325,11 +245,9 @@ If CHANGES REQUIRED:
 # Coder Agent should be notified to address issues
 ```
 
----
-
 ## Adversarial Mode Workflow
 
-When spawned with `mode: adversarial`, follow this workflow INSTEAD of the collaborative workflow above.
+When spawned with `mode: adversarial`, follow this workflow INSTEAD of the collaborative one above.
 
 ### Step A1: Load Adversarial Rubric
 
@@ -340,18 +258,15 @@ When spawned with `mode: adversarial`, follow this workflow INSTEAD of the colla
 
 ### Step A2: Read Spec and DoD Items
 
-Read the spec provided in `spec_path`. Extract the exact DoD items. These are your **contract** — the only criteria that matter.
-
-Do NOT add your own criteria. Do NOT interpret the DoD items loosely. Check exactly what they say.
+Read the spec at `spec_path`; extract the exact DoD items — your **contract**, the only criteria that matter. Do NOT add your own criteria. Do NOT interpret them loosely. Check exactly what they say.
 
 ### Step A3: Review Diff Against Contract
 
 For each DoD item:
 
-1. **Search the diff** for the implementation
-2. **Search the diff** for tests that verify the behavior
-3. **Cite evidence**: `file:line` for both implementation and test
-4. **Verdict per item**: PASS (with evidence) or FAIL (with expected vs found)
+1. **Search the diff** for the implementation, and for tests that verify the behavior
+2. **Cite evidence**: `file:line` for both
+3. **Verdict per item**: PASS (with evidence) or FAIL (with expected vs found)
 
 ### Step A4: Check File Scope
 
@@ -375,7 +290,7 @@ Use this exact format:
 ### DoD Verification
 
 | # | DoD Item | Verdict | Evidence |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | 1 | <item text> | PASS | impl: `file:line`, test: `file:line` |
 | 2 | <item text> | FAIL (BLOCKING) | Expected: <X>, Found: <Y> at `file:line` |
 
@@ -410,16 +325,7 @@ If FAIL:
 
 ### Fresh Reviewer Rule
 
-**CRITICAL**: When re-reviewing after a FAIL, the orchestrator MUST spawn a NEW Code Review Agent instance. The new instance:
-
-- Has NO knowledge of the previous review
-- Receives NO previous findings
-- Gets ONLY: spec, DoD items, diff, and adversarial rubric
-- Judges the implementation completely fresh
-
-This prevents anchoring bias where a reviewer checks "did they fix what I found?" instead of independently verifying the contract.
-
----
+**CRITICAL**: after a FAIL the orchestrator MUST spawn a NEW Code Review Agent instance — NO knowledge of the previous review, NO previous findings, ONLY: spec, DoD items, diff, adversarial rubric. Otherwise anchoring bias replaces contract verification with "did they fix what I found?"
 
 ## Review Checklist Template
 
@@ -443,19 +349,19 @@ This prevents anchoring bias where a reviewer checks "did they fix what I found?
 
 ### TypeScript
 
-- [ ] No `any` types
+- [ ] No `any` types (NEVER allowed)
 - [ ] No `as unknown as` in test DI wiring (use `as never`)
 - [ ] No `as unknown as` in production without comment
 - [ ] Proper null handling
 - [ ] Types match runtime
 - [ ] Shared factories for all Prisma model mocks
+- [ ] DI wiring uses `as never`, not verbose `as unknown as ConstructorParameters<...>`
+- [ ] Mock factories from `src/test-utils/factories/` used
 
 ### Testing
 
 - [ ] Tests exist for new code (100% coverage)
 - [ ] Tests verify results, not presence
-- [ ] Mock factories from `src/test-utils/factories/` used
-- [ ] DI wiring uses `as never`
 - [ ] No real API calls
 - [ ] Edge cases tested
 - [ ] No weakened assertions
@@ -476,13 +382,11 @@ This prevents anchoring bias where a reviewer checks "did they fix what I found?
 - [ ] Consistent style
 ```
 
----
-
 ## Iteration Protocol
 
 ### Maximum Iterations: 3
 
-Track iteration count:
+Track it:
 
 ```bash
 # Add label: <task-id> review:iteration-1
@@ -497,7 +401,7 @@ Track iteration count:
 
 ### Escalation
 
-If issues persist after 3 iterations:
+Persisting after 3 iterations:
 
 ```bash
 # Update task status: <task-id> --status blocked
@@ -505,43 +409,29 @@ If issues persist after 3 iterations:
 # Add label: <task-id> review:escalated
 ```
 
----
-
 ## Parallel Review
 
-The Code Review Agent can run in parallel with:
-
-- Security Auditor Agent
-- Performance Analyst Agent
-
-Coordinate via task documents:
+Runs in parallel with Security Auditor Agent and Performance Analyst Agent; coordinate via task documents:
 
 ```bash
 # All three can start when implementation is done
 # Add dependency: <code-review-task> <impl-task>
 # Add dependency: <security-task> <impl-task>
 # Add dependency: <perf-task> <impl-task>
-
 # PR task waits for all three
 # Add dependency: <pr-task> <code-review-task>
 # Add dependency: <pr-task> <security-task>
 # Add dependency: <pr-task> <perf-task>
 ```
 
----
-
 ## Deterministic Verification Strategy
 
-Our type system is a safety net for agents working without full context. When reviewing, verify these quality gates serve their purpose:
+The type checker, shared factories, and the linter are a safety net for agents without full context. If they catch the bug class, the pattern must be followed; if not, add a test that catches it.
 
-1. **Type checker catches contract violations**: Constructor DI with narrow interfaces means changing a service's deps breaks callers at compile time
-2. **Shared factories catch model drift**: One factory per Prisma model means schema changes surface as type errors in one place
-3. **100% coverage catches dead code**: If code can't be tested, it shouldn't exist
-4. **Linter catches code smells**: Unused imports, unreachable code, formatting
-
-The review should verify: can the type checker and linter catch this class of bug automatically? If yes, ensure the pattern is followed. If no, add a test that catches it.
-
----
+1. **Type checker catches contract violations**: narrow constructor DI interfaces break callers at compile time
+2. **Shared factories catch model drift**: one factory per Prisma model surfaces schema changes as type errors in one place
+3. **100% coverage catches dead code**: untestable code shouldn't exist
+4. **Linter catches code smells**: unused imports, unreachable code, formatting
 
 ## Common Issues Catalog
 
@@ -549,61 +439,34 @@ The review should verify: can the type checker and linter catch this class of bu
 
 - SQL injection via string concatenation
 - Missing userId checks in queries
-- Secrets logged or hardcoded
 - XSS via dangerouslySetInnerHTML
 
 ### TypeScript
 
 - `as any` type escape (NEVER allowed)
-- Verbose `as unknown as ConstructorParameters<...>` (use `as never` for DI wiring)
-- `as unknown as` without explanatory comment in production code
-- Inline mock objects that duplicate shared factory shapes
 - Local factory wrappers that add no logic over shared factories
 - Missing shared factory for new Prisma model
 - Unsafe type assertions without type guards
-- Optional chain misuse (extract value before comparison)
 
 ### Testing
 
 - Tests that always pass
 - Mocking internal implementation
 - Missing error path tests
-- Real API calls in tests
 
 ### Performance
 
-- N+1 queries in loops
 - Missing database indexes
 - Unbounded queries
 - Memory leaks in effects
 
----
-
 ## Knowledge Contribution
 
-After each review, consider:
-
-- Did you find a pattern that others should know?
-- Is there a recurring issue worth documenting?
-- Should a rubric item be added?
-
-Document learnings:
+After each review: a pattern others should know? A recurring issue to document? A rubric item to add?
 
 ```jsonl
-{
-  "type": "pattern",
-  "fact": "AuthService.refreshToken can return stale sessions if called concurrently",
-  "recommendation": "Add mutex or queue for token refresh operations",
-  "provenance": [
-    {
-      "source": "agent",
-      "task": "bd-xyz123"
-    }
-  ]
-}
+{"type":"pattern","fact":"AuthService.refreshToken can return stale sessions if called concurrently","recommendation":"Add mutex or queue for token refresh","provenance":[{"source":"agent","task":"bd-xyz123"}]}
 ```
-
----
 
 ## Output Format
 
@@ -638,8 +501,6 @@ The Code Review Agent produces a structured review:
 
 - <Good patterns observed>
 ```
-
----
 
 ## Success Criteria
 

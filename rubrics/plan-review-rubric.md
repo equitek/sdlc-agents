@@ -4,24 +4,20 @@
 **Purpose**: Evaluate implementation plans before coding begins
 **Version**: 1.0
 
----
-
 ## Overview
 
 This rubric ensures implementation plans are complete, correct, and aligned with codebase standards before any code is written. Plans that don't meet all REQUIRED criteria must be sent back for revision.
-
----
 
 ## Evaluation Categories
 
 ### 1. Requirements Alignment (REQUIRED)
 
-| Criterion                                         | Pass                  | Fail                      |
-| ------------------------------------------------- | --------------------- | ------------------------- |
-| Plan addresses ALL requirements from GitHub Issue | All items covered     | Missing requirements      |
-| Success criteria are measurable and testable      | Clear metrics defined | Vague or unmeasurable     |
-| Scope is appropriate (no under/over-engineering)  | Right-sized solution  | Too simple or too complex |
-| Edge cases are identified                         | Listed with handling  | Not considered            |
+|Criterion|Pass|Fail|
+|-------------------------------------------------|---------------------|-------------------------|
+|Plan addresses ALL requirements from GitHub Issue|All items covered|Missing requirements|
+|Success criteria are measurable and testable|Clear metrics defined|Vague or unmeasurable|
+|Scope is appropriate (no under/over-engineering)|Right-sized solution|Too simple or too complex|
+|Edge cases are identified|Listed with handling|Not considered|
 
 **Questions to Ask**:
 
@@ -29,16 +25,14 @@ This rubric ensures implementation plans are complete, correct, and aligned with
 - Are there requirements that seem implied but aren't explicitly addressed?
 - Is anything being built that wasn't asked for?
 
----
-
 ### 2. Architecture Fit (REQUIRED)
 
-| Criterion                          | Pass                         | Fail                   |
-| ---------------------------------- | ---------------------------- | ---------------------- |
-| Follows existing codebase patterns | Uses established conventions | Invents new patterns   |
-| Service placement is correct       | Correct directory/layer      | Wrong location         |
-| Dependencies flow correctly        | Proper DI, no circular deps  | Incorrect dependencies |
-| Naming follows conventions         | Matches existing style       | Inconsistent naming    |
+|Criterion|Pass|Fail|
+|----------------------------------|----------------------------|----------------------|
+|Follows existing codebase patterns|Uses established conventions|Invents new patterns|
+|Service placement is correct|Correct directory/layer|Wrong location|
+|Dependencies flow correctly|Proper DI, no circular deps|Incorrect dependencies|
+|Naming follows conventions|Matches existing style|Inconsistent naming|
 
 **Reference Docs** (supplied by the consuming project — if absent, the
 project has no such standard):
@@ -53,16 +47,14 @@ project has no such standard):
 - Are new abstractions justified or premature?
 - Does the service belong in the proposed location?
 
----
-
 ### 3. Technical Correctness (REQUIRED)
 
-| Criterion                       | Pass                    | Fail                         |
-| ------------------------------- | ----------------------- | ---------------------------- |
-| TypeScript types are sound      | Proper typing, no `any` | Loose types, `any` usage     |
-| Error handling is complete      | All error paths covered | Missing error handling       |
-| Database operations are correct | Proper queries, indexes | N+1 queries, missing indexes |
-| API contracts are well-defined  | Clear request/response  | Ambiguous contracts          |
+|Criterion|Pass|Fail|
+|-------------------------------|-----------------------|----------------------------|
+|TypeScript types are sound|Proper typing, no `any`|Loose types, `any` usage|
+|Error handling is complete|All error paths covered|Missing error handling|
+|Database operations are correct|Proper queries, indexes|N+1 queries, missing indexes|
+|API contracts are well-defined|Clear request/response|Ambiguous contracts|
 
 **Questions to Ask**:
 
@@ -70,16 +62,14 @@ project has no such standard):
 - Are failure modes handled appropriately?
 - Is the data model correct and normalized?
 
----
-
 ### 4. Testing Strategy (REQUIRED)
 
-| Criterion                    | Pass                        | Fail                          |
-| ---------------------------- | --------------------------- | ----------------------------- |
-| Test approach is defined     | Clear testing plan          | No testing mentioned          |
-| TDD workflow specified       | Tests before implementation | Implementation first          |
-| Mock strategy is appropriate | Uses mock factories         | Manual mocks or real services |
-| Coverage targets identified  | Specific areas to test      | Vague "will add tests"        |
+|Criterion|Pass|Fail|
+|----------------------------|---------------------------|-----------------------------|
+|Test approach is defined|Clear testing plan|No testing mentioned|
+|TDD workflow specified|Tests before implementation|Implementation first|
+|Mock strategy is appropriate|Uses mock factories|Manual mocks or real services|
+|Coverage targets identified|Specific areas to test|Vague "will add tests"|
 
 **Reference Docs** (supplied by the consuming project — if absent, the
 project has no such standard):
@@ -93,16 +83,14 @@ project has no such standard):
 - Is the mocking strategy sustainable?
 - Will tests catch regressions?
 
----
-
 ### 5. Security Considerations (REQUIRED)
 
-| Criterion                  | Pass                            | Fail                          |
-| -------------------------- | ------------------------------- | ----------------------------- |
-| Auth/authz is addressed    | Proper access controls          | Missing or wrong permissions  |
-| Input validation present   | Zod schemas, sanitization       | Direct user input usage       |
-| No sensitive data exposure | Proper data handling            | Logging secrets, exposing PII |
-| OWASP top 10 considered    | Known vulnerabilities addressed | Security not mentioned        |
+|Criterion|Pass|Fail|
+|--------------------------|-------------------------------|-----------------------------|
+|Auth/authz is addressed|Proper access controls|Missing or wrong permissions|
+|Input validation present|Zod schemas, sanitization|Direct user input usage|
+|No sensitive data exposure|Proper data handling|Logging secrets, exposing PII|
+|OWASP top 10 considered|Known vulnerabilities addressed|Security not mentioned|
 
 **Questions to Ask**:
 
@@ -110,16 +98,14 @@ project has no such standard):
 - Is user input properly validated?
 - Are secrets handled correctly?
 
----
-
 ### 6. Operational Readiness (RECOMMENDED)
 
-| Criterion                  | Pass                  | Needs Work          |
-| -------------------------- | --------------------- | ------------------- |
-| Logging is appropriate     | Key operations logged | Over/under logging  |
-| Metrics defined            | Observable operations | No observability    |
-| Error messages are helpful | Actionable messages   | Generic errors      |
-| Migration path clear       | Safe rollout plan     | Big bang deployment |
+|Criterion|Pass|Needs Work|
+|--------------------------|---------------------|-------------------|
+|Logging is appropriate|Key operations logged|Over/under logging|
+|Metrics defined|Observable operations|No observability|
+|Error messages are helpful|Actionable messages|Generic errors|
+|Migration path clear|Safe rollout plan|Big bang deployment|
 
 **Questions to Ask**:
 
@@ -127,17 +113,13 @@ project has no such standard):
 - How do we know if it's working?
 - What's the rollback strategy?
 
----
-
 ### 7. Documentation (RECOMMENDED)
 
-| Criterion                 | Pass                  | Needs Work          |
-| ------------------------- | --------------------- | ------------------- |
-| API documented            | Clear endpoint docs   | Undocumented APIs   |
-| Complex logic explained   | Comments where needed | Magic code          |
-| README updates identified | Doc changes listed    | Docs not considered |
-
----
+|Criterion|Pass|Needs Work|
+|-------------------------|---------------------|-------------------|
+|API documented|Clear endpoint docs|Undocumented APIs|
+|Complex logic explained|Comments where needed|Magic code|
+|README updates identified|Doc changes listed|Docs not considered|
 
 ## Scoring
 
@@ -148,8 +130,6 @@ All REQUIRED criteria must PASS. Any FAIL = plan needs revision.
 ### RECOMMENDED Categories (6-7)
 
 Should be addressed but won't block approval. Note for improvement.
-
----
 
 ## Review Output Format
 
@@ -206,8 +186,6 @@ Should be addressed but won't block approval. Note for improvement.
 - [x] Complex logic explained
 - [x] README updates identified
 
----
-
 ### Required Changes (Must Fix)
 
 1. Remove unnecessary caching layer - simplify to direct DB calls
@@ -222,8 +200,6 @@ Should be addressed but won't block approval. Note for improvement.
 
 1. Is the 1-hour cache TTL based on data requirements?
 ```
-
----
 
 ## Iteration Protocol
 
@@ -242,8 +218,6 @@ Should be addressed but won't block approval. Note for improvement.
 
 - All REQUIRED criteria pass
 - Update task status accordingly
-
----
 
 ## Common Rejection Reasons
 

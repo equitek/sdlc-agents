@@ -83,8 +83,6 @@ When Team tools are available:
 
 **MANDATORY**: Adversarial reviewers are ALWAYS fresh `Task()` instances — never teammates, never resumed. See `guides/agent-coordination.md`.
 
----
-
 ## Data Structures
 
 ### Active Assignments
@@ -123,8 +121,6 @@ read docs/knowledge/ and docs/plans/ for planning context --keywords "orchestrat
 ```
 
 Review the output for patterns about multi-agent coordination and conflict resolution.
-
----
 
 ## Coordination Protocol
 
@@ -207,12 +203,12 @@ swarm: reassign <issue_number> <worktree>
 
 ### Notifications
 
-| Event              | Channel            | Format                                                 |
-| ------------------ | ------------------ | ------------------------------------------------------ |
-| New issue claimed  | `#dev-agents`      | "🆕 Agent claimed Issue #123: {title}"                 |
-| Conflict detected  | `#dev-agents`      | "⚠️ Conflict: Issues #123 and #456 both modify {file}" |
-| Worktree exhausted | `#dev-alerts` + DM | "🚨 All worktrees busy. {n} issues queued."            |
-| Agent stuck        | `#dev-alerts` + DM | "🔴 Agent in worktree {name} unresponsive for 30min"   |
+|Event|Channel|Format|
+|------------------|------------------|------------------------------------------------------|
+|New issue claimed|`#dev-agents`|"🆕 Agent claimed Issue #123: {title}"|
+|Conflict detected|`#dev-agents`|"⚠️ Conflict: Issues #123 and #456 both modify {file}"|
+|Worktree exhausted|`#dev-alerts` + DM|"🚨 All worktrees busy. {n} issues queued."|
+|Agent stuck|`#dev-alerts` + DM|"🔴 Agent in worktree {name} unresponsive for 30min"|
 
 ### Slack Commands
 
@@ -314,8 +310,6 @@ Swarm Coordinator (top-level)
 # Add dependency: <impl-epic> <spec-epic>
 ```
 
----
-
 ## Integration with Issue Orchestrator
 
 The Swarm Coordinator spawns Issue Orchestrators:
@@ -362,8 +356,6 @@ The Swarm Coordinator produces status reports:
 - All agents responsive: Yes/No
 - Issues requiring attention: <list>
 ```
-
----
 
 ## Success Criteria
 

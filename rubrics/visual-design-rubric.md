@@ -4,8 +4,6 @@
 **Purpose**: Evaluate a design's visual quality to a high polish standard
 **Version**: 1.0
 
----
-
 ## Overview
 
 This rubric is for reviewing **what a person looks at** — a screen, panel,
@@ -20,16 +18,14 @@ apart, so the eye reads a difference that means nothing" (review).
 **Two sources**, plus one requirement. Every criterion names where it came from
 so a reviewer cannot invent a fourth:
 
-| Source | Criteria |
-| --- | --- |
-| visualmess.com — Daniel Higginbotham, *Clean Up Your Mess* | C0–C4, C7 |
-| Edward Tufte — *The Visual Display of Quantitative Information*, *Envisioning Information*, *Visual Explanations* | C4–C6 |
-| This project's frozen requirements (typography, polish) | **C8, C9** |
+|Source|Criteria|
+|---|---|
+|visualmess.com — Daniel Higginbotham, *Clean Up Your Mess*|C0–C4, C7|
+|Edward Tufte — *The Visual Display of Quantitative Information*, *Envisioning Information*, *Visual Explanations*|C4–C6|
+|This project's frozen requirements (typography, polish)|**C8, C9**|
 
 The two sources are **restated in this project's own words**, never reproduced.
 The ideas are ported; the text is ours.
-
----
 
 ## When this applies
 
@@ -43,27 +39,25 @@ If no, this rubric does not apply and the Designer reviews API and developer
 experience only, exactly as before. If yes, every pass in the review procedure
 runs.
 
----
-
 ## The criteria
 
 Every finding is filed under **exactly one** criterion — the last column. Where a
 defect could plausibly go two places, file it once and cross-reference. One
 defect reported three times inflates a review and hides what actually matters.
 
-| # | Criterion | The question | BLOCKING when | Home |
-| --- | --- | --- | --- | --- |
-| **C0** | **Reader test** | Can a reader answer *what is this*, *what matters*, *what do I do* — without study? | Any of the three goes unanswered by the surface as described | C0 |
-| C1 | **Role and hierarchy** *(role separation only — emphasis is C6)* | Without reading the words, can you tell what is a heading, what is a detail? Is a stratification the sources call *layering* present? | Two elements **in different roles** are indistinguishable in size or weight; layering is absent | C1 |
-| C2 | **Grouping** | Do related things sit together, and are unrelated things visibly further apart? | Two unrelated groups are equidistant; a caption or label is ambiguous about what it belongs to | C2 |
-| C3 | **Alignment** *(edges only — values in a set are C8)* | Does everything that should line up, line up? | Two **edges that should align** do not — a 3px offset, a left edge that does not match its neighbour | C3 |
-| C4 | **Erasure** | Remove each line, box, bullet, border, background and icon: does information disappear — and if not, does C2 or C3 already carry it? | Decoration whose removal loses nothing; **redundant** ink repeating a grouping spacing already makes; boxes around text (1 + 1 = 3); nested rules | C4 |
-| C5 | **Density and integrity** *(information surfaces only)* | Is the ink spent on information, does the picture tell the truth, does the surface read both row-by-row and in aggregate? | Chrome exceeding content; truncated data where more fits; a value disproportionate to its magnitude; more rule-ink than data; no aggregate view of a dense surface | C5 |
-| C6 | **Emphasis, colour and contrast** | Is the smallest distinction that reads being used; does one thing win; is colour doing a semantic job; is every pair legible in both themes? | More than one element claiming primary emphasis; a heavier treatment where a weight step would read; a colour outside the token set; a semantic colour used decoratively; any text pair below 4.5:1, or `--control` below 3:1 on a tinted ground | C6 |
-| C7 | **Consistency** | Do logically similar things look similar, and different things look unambiguously different? | Same-role elements differing by accident — two greys that mean the same, two leadings, two paddings; an element that looks interactive and isn't, or vice versa | C7 |
-| C8 | **Type and measure** | Does type come from a small intentional set, and is text comfortable to read? | A size outside the four house sizes; a measure outside the house set; leading that changes between same-role blocks; centre-aligned running text | C8 |
-| C9 | **States and completeness** | Has every state the surface can be in been designed? | Any of the eleven states below is undesigned and unaccounted for; the empty state does not say what is empty and what to do next | C9 |
-| C10 | **Motion** | Are state changes instant, and does anything the design animates have a declared reason? | **Any transition the design adds**, beyond the two the baseline already carries. Animated panels, dialogs or hover fades need a stated reason; `prefers-reduced-motion` must be honoured | C10 |
+|#|Criterion|The question|BLOCKING when|Home|
+|---|---|---|---|---|
+|**C0**|**Reader test**|Can a reader answer *what is this*, *what matters*, *what do I do* — without study?|Any of the three goes unanswered by the surface as described|C0|
+|C1|**Role and hierarchy** *(role separation only — emphasis is C6)*|Without reading the words, can you tell what is a heading, what is a detail? Is a stratification the sources call *layering* present?|Two elements **in different roles** are indistinguishable in size or weight; layering is absent|C1|
+|C2|**Grouping**|Do related things sit together, and are unrelated things visibly further apart?|Two unrelated groups are equidistant; a caption or label is ambiguous about what it belongs to|C2|
+|C3|**Alignment** *(edges only — values in a set are C8)*|Does everything that should line up, line up?|Two **edges that should align** do not — a 3px offset, a left edge that does not match its neighbour|C3|
+|C4|**Erasure**|Remove each line, box, bullet, border, background and icon: does information disappear — and if not, does C2 or C3 already carry it?|Decoration whose removal loses nothing; **redundant** ink repeating a grouping spacing already makes; boxes around text (1 + 1 = 3); nested rules|C4|
+|C5|**Density and integrity** *(information surfaces only)*|Is the ink spent on information, does the picture tell the truth, does the surface read both row-by-row and in aggregate?|Chrome exceeding content; truncated data where more fits; a value disproportionate to its magnitude; more rule-ink than data; no aggregate view of a dense surface|C5|
+|C6|**Emphasis, colour and contrast**|Is the smallest distinction that reads being used; does one thing win; is colour doing a semantic job; is every pair legible in both themes?|More than one element claiming primary emphasis; a heavier treatment where a weight step would read; a colour outside the token set; a semantic colour used decoratively; any text pair below 4.5:1, or `--control` below 3:1 on a tinted ground|C6|
+|C7|**Consistency**|Do logically similar things look similar, and different things look unambiguously different?|Same-role elements differing by accident — two greys that mean the same, two leadings, two paddings; an element that looks interactive and isn't, or vice versa|C7|
+|C8|**Type and measure**|Does type come from a small intentional set, and is text comfortable to read?|A size outside the four house sizes; a measure outside the house set; leading that changes between same-role blocks; centre-aligned running text|C8|
+|C9|**States and completeness**|Has every state the surface can be in been designed?|Any of the eleven states below is undesigned and unaccounted for; the empty state does not say what is empty and what to do next|C9|
+|C10|**Motion**|Are state changes instant, and does anything the design animates have a declared reason?|**Any transition the design adds**, beyond the two the baseline already carries. Animated panels, dialogs or hover fades need a stated reason; `prefers-reduced-motion` must be honoured|C10|
 
 ### C9's eleven states
 
@@ -81,17 +75,15 @@ containers, and there is no icon-size rule. A criterion that blocked on glyph
 size would flag essentially every icon in the app, so this rubric states the
 project has no rule and no criterion tests it.
 
----
-
 ## Severity and verdict
 
 Two levels, mirroring the design review gate's existing `blockers`/`suggestions`
 contract without changing it:
 
-| Level | Meaning | Effect |
-| --- | --- | --- |
-| **BLOCKING** | A criterion is violated, or a required state is undesigned | `verdict: NEEDS_REVISION` |
-| **ADVISORY** | An improvement that does not violate a criterion | listed under `suggestions` |
+|Level|Meaning|Effect|
+|---|---|---|
+|**BLOCKING**|A criterion is violated, or a required state is undesigned|`verdict: NEEDS_REVISION`|
+|**ADVISORY**|An improvement that does not violate a criterion|listed under `suggestions`|
 
 When in doubt it is BLOCKING — that stance is borrowed from
 `adversarial-review-rubric.md`. Its *contract* is not: that rubric's pair is
@@ -120,8 +112,6 @@ resolve it, and they are part of this rubric, not the reviewer's discretion:
 **BLOCKING findings are capped at 6 per review.** Past six the reviewer reports
 "more than six blockers — stop and redesign", which supersedes rule 3 for that
 round. A review is not an essay.
-
----
 
 ## The evidence rule
 
@@ -157,8 +147,6 @@ from design text could become an action nobody wrote. Three rules:
    write `Fix: not proposed — design change required` rather than sketching an
    implementation.
 
----
-
 ## The silence rule
 
 When a design describes behaviour for a visible surface and says nothing about
@@ -170,8 +158,6 @@ what the person sees, that is BLOCKING. Report it as:
 
 Distinct from a wrong choice, and the reviewer must say which it is. Without this
 rule a design passes by omission.
-
----
 
 ## What is *not* a visual finding
 
@@ -188,8 +174,6 @@ hierarchy failure is already C1/C6. This is scoping, not a claim that
 accessibility is covered: the Designer Agent has the *same* zero-vocabulary
 problem for accessibility that this rubric fixes for visual design. That gap is
 real and is tracked separately.
-
----
 
 ## Reporting
 

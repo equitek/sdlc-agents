@@ -1,6 +1,6 @@
 ---
 name: requirements-capture
-description: Write the operator's review surface (user-facing behaviour only) before any design work, so scope has a frozen baseline and reviewer findings can be triaged instead of all becoming requirements. Use when starting any feature that will go through a design or plan review gate.
+description: Write the operator's review surface (user-facing behaviour only) before any design work, so scope has a frozen baseline and reviewer findings get triaged instead of all becoming requirements. Use for any feature going through a design or plan review gate.
 ---
 
 # Requirements Capture
@@ -8,51 +8,43 @@ description: Write the operator's review surface (user-facing behaviour only) be
 Write the **operator's review surface** before any design work: the complete
 user-facing behaviour of a feature, and nothing else.
 
----
-
 ## Why this phase exists
 
 A design document reviewed by agents grows. Every reviewer finding becomes a
-"requirement" because the design is the only statement of intent, so nothing
-can be ruled out of scope. Observed failure mode: a chat command reached 11
-design revisions, ~50 findings, and a 1200-line spec for a ~200-line change.
+"requirement" because the design is the only statement of intent, so nothing can
+be ruled out of scope. Observed failure mode: a chat command reached 11 design
+revisions, ~50 findings, and a 1200-line spec for a ~200-line change.
 
-The fix is a separate artifact written **before** design, containing only what
-a user of the system would notice. Then "is this finding in scope?" has a
+The fix is a separate artifact written **before** design, containing only what a
+user of the system would notice. Then "is this finding in scope?" has a
 mechanical answer.
 
 **The filter is one question:**
 
 > Would the operator notice, or care, if this were wrong?
 
-If no — it is design detail or someone else's bug. It does not go here.
-
----
+If no — design detail or someone else's bug. It does not go here.
 
 ## When this applies: complex tasks only
 
-**Run requirements capture for tasks assessed as Complex. Skip it for Simple.**
+**Run for tasks assessed Complex. Skip for Simple.**
 
-| Assessment (from `start-task`) | Requirements phase? |
-| --- | --- |
-| Complex — new feature, multi-file, new surface, behaviour changes | **Yes** |
-| Simple — bug fix, single-file change, copy edit, config tweak | No |
+|Assessment (from `start-task`)|Requirements phase?|
+|---|---|
+|Complex — new feature, multi-file, new surface, behaviour changes|**Yes**|
+|Simple — bug fix, single-file change, copy edit, config tweak|No|
 
-The gate is the complexity assessment, not your optimism about the task. A
-feature that "feels simple" but introduces a new user-facing command is Complex
-by the assessment; a genuinely one-line fix is not, and writing a requirements
-doc for it is the *same* over-process this phase exists to prevent, just aimed
-the other way.
+The gate is the complexity assessment, not your optimism about the task. A feature
+that "feels simple" but introduces a new user-facing command is Complex by the
+assessment; a genuinely one-line fix is not, and writing a requirements doc for it
+is the *same* over-process this phase exists to prevent, aimed the other way.
 
 **If the assessment is genuinely ambiguous, ask the operator** — one line: what
 you would build and whether they want the requirements step. Do not default to
 Complex "to be safe"; that is how a one-line fix acquires a review gate.
 
-Simple tasks still get a brief statement of intent — the existing `start-task`
-flow already asks for one. They just do not get a frozen document and a human
-approval gate.
-
----
+Simple tasks still get a brief statement of intent — `start-task` already asks for
+one. They just do not get a frozen document and a human approval gate.
 
 ## Two rules
 
@@ -61,12 +53,12 @@ approval gate.
 A requirement states observable behaviour. Not architecture, not data flow, not
 error types, not which module owns what.
 
-| Belongs in requirements | Belongs in design |
+|Belongs in requirements|Belongs in design|
 |---|---|
-| "`/last b` shows tab b's last message." | "Tail-seek `conversation.jsonl` via `conversation.idx`." |
-| "Errors say `last failed: no such tab z`." | "`selectLastMessages` returns `Either Text`." |
-| "`/last` never changes the focused tab." | "Route through `handleInject`-shaped read-only path." |
-| "No secrets are ever sent to the chat platform." | "`cbInput` is stripped; only `cbName` crosses." |
+|"`/last b` shows tab b's last message."|"Tail-seek `conversation.jsonl` via `conversation.idx`."|
+|"Errors say `last failed: no such tab z`."|"`selectLastMessages` returns `Either Text`."|
+|"`/last` never changes the focused tab."|"Route through `handleInject`-shaped read-only path."|
+|"No secrets are ever sent to the chat platform."|"`cbInput` is stripped; only `cbName` crosses."|
 
 If you cannot phrase it as something a user does or sees, it is not a
 requirement.
@@ -78,8 +70,6 @@ explicit human approval — a **scope change request**, not a review fix.
 
 Fixing *within* declared requirements is free. Expanding *them* is a decision
 for the human, because it changes what they were promised.
-
----
 
 ## Workflow
 
@@ -141,35 +131,33 @@ Present it with a **flagged-issues block** (see below), not a wall of text.
 
 ### Step 2.5: Waivers — decide at approval time, never later
 
-Before you present the document for approval, identify any item an agent
-**cannot observe at all**, and propose it as a waiver in the flagged-issues block
-alongside everything else.
+Before presenting the document, identify any item an agent **cannot observe at
+all** and propose it as a waiver in the flagged-issues block.
 
 This is the only moment a waiver can be created. At acceptance time there is a
 finished feature, sunk cost, and an agent that would like to be done — the
 decision must precede the incentive to make it.
 
-What qualifies (the behaviour is unobservable regardless of environment):
+What qualifies (unobservable regardless of environment):
 
-| Category | Example |
-| --- | --- |
-| Physical world | Print output, LED state, hardware button, sensor reading |
-| Third-party system | App Store review, bank settlement, a vendor's UI |
-| Long duration | "stays up 30 days", "no memory growth over a week" |
-| Human judgement | "the wording reads well", "the chart is legible" |
-| Legal / compliance | Signature, regulatory filing, licence click-through |
-| Destructive at scale | "survives loss of a production replica" |
+|Category|Example|
+|---|---|
+|Physical world|Print output, LED state, hardware button, sensor reading|
+|Third-party system|App Store review, bank settlement, a vendor's UI|
+|Long duration|"stays up 30 days", "no memory growth over a week"|
+|Human judgement|"the wording reads well", "the chart is legible"|
+|Legal / compliance|Signature, regulatory filing, licence click-through|
+|Destructive at scale|"survives loss of a production replica"|
 
-What does **not** qualify — these are blockers, not impossibilities, and treating
-them as waivers is how the gate becomes a formality:
+What does **not** qualify — blockers, not impossibilities; treating them as
+waivers is how the gate becomes a formality:
 
 - No staging URL or credentials right now → the environment is the problem
 - "Only observable in production" → point the agent at production
 - "Expensive to test" → negotiate the substitute instead
 - "Too slow to run the full suite" → run the full suite
 
-Every waiver must name a **substitute** — the evidence that stands in for the
-observation:
+Every waiver must name a **substitute** — the evidence that stands in:
 
 ```markdown
 2. **WAIVED (2026-03-04, Mighty)** — "Stays responsive with 10k-message tabs."
@@ -177,24 +165,22 @@ observation:
    **Substitute**: `bench/last-seek.sh` in CI; human spot-check post-merge.
 ```
 
-A waiver with no substitute is not a waiver — it is an unchecked promise wearing
-a waiver's clothes. Present it that way to the human: the choice is between
-naming a substitute and dropping the requirement.
+A waiver with no substitute is an unchecked promise wearing a waiver's clothes.
+Present it that way: the choice is between naming a substitute and dropping the
+requirement.
 
 **Do not waive the whole document.** If every item is unobservable, the task
-should not have a requirements document; report an assessment defect and route
-to the Simple path instead.
+should not have a requirements document; report an assessment defect and route to
+the Simple path.
 
 Waived items are listed in the PR description with reason and substitute — same
-principle as auto-approved defaults. The human sees the decision after the fact
+principle as auto-approved defaults: the human sees the decision after the fact
 even if they did not examine it before.
 
 ### Step 3: Freeze
 
 Set `**Status**: approved (<date>, <who>)`. From here the design is measured
 against it.
-
----
 
 ## Reporting flagged issues to the human
 
@@ -209,16 +195,16 @@ Format — one line per issue, the decision, and a default:
 
 1. **`/last 3` — tab 3, or three messages?** Default: tab 3 (matches `/N`
    grammar); replies name the tab so a mistake is visible.
-2. **Rate limiting in scope?** Default: no — pre-existing gap, every command
-   lacks it, not specific to `/last`.
-3. **Show tool call arguments?** Default: no — they are not the assistant's
-   text, and they can carry secrets.
+2. **Rate limiting in scope?** Default: no — pre-existing gap, every command lacks
+   it, not specific to `/last`.
+3. **Show tool call arguments?** Default: no — not the assistant's text, and they
+   can carry secrets.
 
 Reply with corrections, or "defaults" to accept all three.
 ```
 
-Waivers belong in this same block — they are a decision the human makes, with a
-recommended default like everything else:
+Waivers belong in this same block — a decision the human makes, with a recommended
+default like everything else:
 
 ```markdown
 4. **Waive "stays responsive with 10k-message tabs"?** An agent cannot observe
@@ -226,23 +212,20 @@ recommended default like everything else:
    `bench/last-seek.sh` in CI plus a post-merge human spot-check.
 ```
 
-Never present a waiver without a named substitute. "Waive it, we can't test it"
-is not a proposal — it is asking the human to do design work you were supposed to
-do.
+Never present a waiver without a named substitute. "Waive it, we can't test it" is
+not a proposal — it asks the human to do design work you were supposed to do.
 
 Rules for this block:
 
-- **Cap it at ~5 items.** If there are more, the request is underspecified —
-  ask the one question that unblocks the rest instead.
-- **Every item gets a default.** The human must be able to say "defaults" and
-  move on. Never present an issue with no recommended answer.
-- **State the consequence** of the default in the same line, so the human is
-  choosing with information, not on trust.
-- **Prominent**: put it above the document summary, not after it.
-- Never re-raise a decided question. If it comes back, it is a scope change
-  request, not a flag.
-
----
+- **Cap it at ~5 items.** More than that means the request is underspecified — ask
+  the one question that unblocks the rest instead.
+- **Every item gets a default.** The human must be able to say "defaults" and move
+  on. Never present an issue with no recommended answer.
+- **State the consequence** of the default in the same line, so the human chooses
+  with information, not on trust.
+- **Prominent**: above the document summary, not after it.
+- Never re-raise a decided question. If it returns, it is a scope change request,
+  not a flag.
 
 ## Automated mode
 
@@ -259,81 +242,69 @@ automated setting (unattended pipelines, batch work):
 Unattended is not unattended-and-unrecorded. The decisions are still surfaced;
 only the timing moves.
 
----
-
 ## Downstream: how requirements gate later phases
 
-The requirements document is not filed and forgotten. It has three downstream
-consumers, and they use it differently.
+The document has three downstream consumers, and they use it differently.
 
 ### Design Review Gate
 
-Reviewers receive the requirements as **fixed premises**, with:
+Reviewers receive it as **fixed premises**:
 
 > "Do not reopen these. A finding that contradicts a stated constraint or an
-> out-of-scope item is a **CONSTRAINT CORRECTION** — report it as such, not as
-> a blocker."
+> out-of-scope item is a **CONSTRAINT CORRECTION** — report it as such, not as a
+> blocker."
 
 Every finding is then triaged into exactly one bucket:
 
-| Bucket | Meaning | Action |
+|Bucket|Meaning|Action|
 |---|---|---|
-| **IN SCOPE — design defect** | Violates a requirement, or fails to meet one | Fix the design |
-| **CONSTRAINT CORRECTION** | Reviewer lacked a premise | Fix the reviewer prompt; the design is unchanged |
-| **PRE-EXISTING** | A real bug, not this feature's | File an issue; one line in the design pointing at it |
-| **NEW REQUIREMENT** | Would change user-facing behaviour | **Human approval required — default is decline** |
+|**IN SCOPE — design defect**|Violates a requirement, or fails to meet one|Fix the design|
+|**CONSTRAINT CORRECTION**|Reviewer lacked a premise|Fix the reviewer prompt; design unchanged|
+|**PRE-EXISTING**|A real bug, not this feature's|File an issue; one line in the design|
+|**NEW REQUIREMENT**|Would change user-facing behaviour|**Human approval required — default decline**|
 
 A reviewer finding may never add scope on its own authority.
 
 ### Plan Review Gate
 
-The Scope & Alignment reviewer gets the requirements document as its baseline,
-so "no scope creep" becomes measurable against something instead of being a
-judgement call.
+The Scope & Alignment reviewer gets the document as its baseline, so "no scope
+creep" is measurable against something rather than a judgement call.
 
 ### Acceptance Gate (the valuable use)
 
-The two gates above use this document as a **fence** — "is this finding in
-scope?" That is the cheap use.
-
-The expensive use is as an **oracle**. The `## What the user sees` examples,
-the `## Behaviour` grammar, the `## Constraints` invariants, and the
-`## Done when` criteria together are a UAT script. The `acceptance-gate` skill
-walks them against a running system and quotes the observed output for each
-item.
+The two gates above use it as a **fence** — "is this finding in scope?" The cheap
+use. The expensive use is as an **oracle**: the `## What the user sees` examples,
+`## Behaviour` grammar, `## Constraints` invariants, and `## Done when` criteria
+together are a UAT script, which `acceptance-gate` walks against a running system
+and quotes the observed output for each item.
 
 This is why the document demands **literal rendered examples** rather than
 descriptions, and **independently observable** Done-when items rather than
-intent. A vague requirements document is unverifiable, and an unverifiable
-document means acceptance degrades into a second code review — the outcome this
-whole phase exists to prevent.
+intent. A vague document is unverifiable, and acceptance then degrades into a
+second code review — the outcome this phase exists to prevent.
 
-Two consequences when you write the document:
+Two consequences:
 
 - Every "never does X" you state will be **actively probed** by attempting the
   violation. State invariants you can test, not aspirations you cannot.
 - Every flagged-issue default the human accepts becomes a **verified behaviour
-  commitment**, not just a recorded decision. Defaults need to be things that
-  are observable.
+  commitment**. Defaults need to be things that are observable.
 
-If acceptance later turns out to be expensive or ambiguous, the defect is here —
-an underspecified document — not in the acceptance reviewer's effort.
-
----
+If acceptance later turns out expensive or ambiguous, the defect is here — an
+underspecified document — not in the acceptance reviewer's effort.
 
 ## Anti-patterns
 
-| # | Anti-pattern | Why it is wrong |
+|#|Anti-pattern|Why it is wrong|
 |---|---|---|
-| 1 | Requirements that describe implementation | Then it is a design doc, and design review has nothing to check against |
-| 2 | A requirements doc that grows as findings arrive | That is the failure this phase exists to prevent |
-| 3 | Skipping human approval *silently* | If you auto-approve, record why and list the defaults taken |
-| 4 | Presenting 20 flagged issues | Signals an underspecified request; ask the one unblocking question |
-| 5 | Flagging issues with no default | Forces the human to do design work; you were supposed to do that |
-| 6 | Treating "out of scope" as "not a real problem" | It usually IS a real problem — it is just not *this* problem. File it |
-| 7 | Re-opening a decided requirement during design review | Scope change request, needs human sign-off |
+|1|Requirements that describe implementation|Then it is a design doc; design review has nothing to check against|
+|2|A document that grows as findings arrive|The failure this phase exists to prevent|
+|3|Skipping human approval *silently*|If you auto-approve, record why and list the defaults taken|
+|4|Presenting 20 flagged issues|Signals an underspecified request; ask the one unblocking question|
+|5|Flagging issues with no default|Forces the human to do design work you were supposed to do|
+|6|Treating "out of scope" as "not a real problem"|It usually IS real — just not *this* problem. File it|
+|7|Re-opening a decided requirement during design review|Scope change request, needs human sign-off|
 
----
 
 ## Relationship to other skills
 

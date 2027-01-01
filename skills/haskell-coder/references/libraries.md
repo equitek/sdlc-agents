@@ -13,19 +13,19 @@ userVector :: V.Vector User
 userVector = V.fromList [alice, bob, charlie]
 
 -- Unboxed vectors for primitives (memory efficient)
-scores :: U.Vector Int  
+scores :: U.Vector Int
 scores = U.fromList [85, 92, 78, 96]
 
 -- High-performance operations
 averageScore :: U.Vector Int -> Double
-averageScore scores = 
+averageScore scores =
   fromIntegral (U.sum scores) / fromIntegral (U.length scores)
 
 -- Parallel processing
 parallelSum :: U.Vector Int -> Int
 parallelSum vec = runEval $ do
   let (left, right) = U.splitAt (U.length vec `div` 2) vec
-  leftSum <- rpar (U.sum left)  
+  leftSum <- rpar (U.sum left)
   rightSum <- rseq (U.sum right)
   pure (leftSum + rightSum)
 ```
@@ -56,7 +56,7 @@ scoreMap :: IntMap Int
 scoreMap = IntMap.fromList [(1, 100), (2, 85), (3, 92)]
 
 -- Sequence for efficient append/prepend
-messageQueue :: Seq Message  
+messageQueue :: Seq Message
 messageQueue = Seq.empty
   |> message1
   |> message2
@@ -78,7 +78,7 @@ instance Hashable UserId where
   hashWithSalt salt (UserId n) = hashWithSalt salt n
 
 -- HashSet for fast membership
-bannedUsers :: HashSet UserId  
+bannedUsers :: HashSet UserId
 bannedUsers = HS.fromList [UserId 5, UserId 12]
 ```
 
@@ -116,12 +116,12 @@ import qualified Data.ByteString.Builder as B
 strictRead :: FilePath -> IO ByteString
 strictRead = BS.readFile  -- Entire file in memory
 
-lazyRead :: FilePath -> IO LBS.ByteString  
+lazyRead :: FilePath -> IO LBS.ByteString
 lazyRead = LBS.readFile   -- Streaming
 
 -- Efficient building
 buildResponse :: [ByteString] -> LBS.ByteString
-buildResponse chunks = B.toLazyByteString $ 
+buildResponse chunks = B.toLazyByteString $
   foldMap B.byteString chunks
 ```
 
@@ -133,25 +133,25 @@ buildResponse chunks = B.toLazyByteString $
 import Data.Aeson
 import GHC.Generics
 
-data User = User 
+data User = User
   { name :: Text
-  , age :: Int  
+  , age :: Int
   , email :: Maybe Text
   } deriving stock (Generic, Show)
     deriving anyclass (ToJSON, FromJSON)
 
 -- Custom instances for control
 instance ToJSON User where
-  toJSON User{..} = object 
+  toJSON User{..} = object
     [ "name" .= name
     , "age" .= age
-    , "email" .= email  
+    , "email" .= email
     ]
 
 instance FromJSON User where
   parseJSON = withObject "User" $ \o -> User
     <$> o .: "name"
-    <*> o .: "age"  
+    <*> o .: "age"
     <*> o .:? "email"
 
 -- Parsing with error handling
@@ -159,7 +159,7 @@ parseUser :: ByteString -> Either String User
 parseUser = eitherDecodeStrict
 
 -- Optics integration
-userEmail :: Lens' User (Maybe Text)  
+userEmail :: Lens' User (Maybe Text)
 userEmail = key "email" . _Just . _String
 ```
 
@@ -172,14 +172,14 @@ instance Binary User where
     put name
     put age
     put email
-    
+
   get = User <$> get <*> get <*> get
 
 -- Smaller, faster than JSON for internal communication
 serialize :: User -> ByteString
 serialize = encode
 
-deserialize :: ByteString -> User  
+deserialize :: ByteString -> User
 deserialize = decode
 ```
 
@@ -196,11 +196,11 @@ app request respond = do
   putStrLn $ "Request: " <> show (pathInfo request)
   respond $ responseLBS status200 [] "Hello World"
 
-main :: IO ()  
+main :: IO ()
 main = do
   putStrLn "Starting server on port 8080"
   run 8080 app
-  
+
 -- With TLS
 -- runTLS (tlsSettings "cert.pem" "key.pem") (setPort 443 defaultSettings) app
 ```
@@ -218,16 +218,16 @@ userServer :: Server UserAPI
 userServer = listUsers :<|> createUser :<|> getUser
   where
     listUsers = liftIO getAllUsers
-    createUser user = liftIO $ saveUser user  
+    createUser user = liftIO $ saveUser user
     getUser userId = liftIO $ findUser userId
 
 -- Automatic client generation
-userClient :: ClientM [User] 
-         :<|> ClientM User 
+userClient :: ClientM [User]
+         :<|> ClientM User
          :<|> ClientM User
 userClient = client (Proxy @UserAPI)
 
--- Documentation generation  
+-- Documentation generation
 userDocs :: API
 userDocs = docs (Proxy @UserAPI)
 ```
@@ -248,23 +248,23 @@ import Database.PostgreSQL.Simple.FromRow
 instance FromRow User where
   fromRow = User <$> field <*> field <*> field
 
-instance ToRow User where  
+instance ToRow User where
   toRow User{..} = [toField name, toField age, toField email]
 
 -- Connection management
 connectDB :: IO Connection
-connectDB = connect defaultConnectInfo 
+connectDB = connect defaultConnectInfo
   { connectDatabase = "myapp"
-  , connectUser = "postgres" 
+  , connectUser = "postgres"
   }
 
 -- Queries with type safety
 getUsers :: Connection -> IO [User]
 getUsers conn = query_ conn "SELECT name, age, email FROM users"
 
-getUserById :: Connection -> Int -> IO (Maybe User)  
+getUserById :: Connection -> Int -> IO (Maybe User)
 getUserById conn userId = do
-  results <- query conn "SELECT name, age, email FROM users WHERE id = ?" 
+  results <- query conn "SELECT name, age, email FROM users WHERE id = ?"
                         (Only userId)
   case results of
     [user] -> pure (Just user)
@@ -289,17 +289,17 @@ spec = describe "User module" $ do
   describe "validateEmail" $ do
     it "accepts valid emails" $ do
       validateEmail "test@example.com" `shouldBe` Right (Email "test@example.com")
-      
-    it "rejects invalid emails" $ do  
+
+    it "rejects invalid emails" $ do
       validateEmail "invalid" `shouldBe` Left InvalidEmailFormat
-      
+
     prop "roundtrip property" $ \email ->
       either (const True) (\e -> renderEmail e == email) (validateEmail email)
 
   describe "User creation" $ do
     context "with valid data" $ do
       it "creates user successfully" $ do
-        let user = createUser "Alice" 25 "alice@example.com"  
+        let user = createUser "Alice" 25 "alice@example.com"
         userName user `shouldBe` "Alice"
         userAge user `shouldBe` 25
 
@@ -314,16 +314,16 @@ import Test.QuickCheck
 
 -- Custom generators
 instance Arbitrary User where
-  arbitrary = User 
+  arbitrary = User
     <$> genName
-    <*> choose (0, 120)  
+    <*> choose (0, 120)
     <*> arbitrary
     where
       genName = elements ["Alice", "Bob", "Charlie"]
 
 instance Arbitrary Email where
   arbitrary = Email <$> genEmail
-    where  
+    where
       genEmail = do
         local <- listOf1 (choose ('a', 'z'))
         domain <- listOf1 (choose ('a', 'z'))
@@ -331,18 +331,18 @@ instance Arbitrary Email where
 
 -- Properties
 prop_serializeDeserialize :: User -> Property
-prop_serializeDeserialize user = 
+prop_serializeDeserialize user =
   deserialize (serialize user) === user
 
-prop_emailValidation :: Text -> Property  
-prop_emailValidation email = 
+prop_emailValidation :: Text -> Property
+prop_emailValidation email =
   case validateEmail email of
     Right (Email e) -> e === email
     Left _ -> property True  -- Invalid input is fine
 
 -- Conditional properties
 prop_positiveAge :: User -> Property
-prop_positiveAge user = userAge user >= 0 ==> 
+prop_positiveAge user = userAge user >= 0 ==>
   isValidUser user === True
 ```
 
@@ -355,7 +355,7 @@ import Test.Tasty.QuickCheck
 tests :: TestTree
 tests = testGroup "All Tests"
   [ unitTests
-  , propertyTests  
+  , propertyTests
   ]
 
 unitTests :: TestTree
@@ -365,7 +365,7 @@ unitTests = testGroup "Unit Tests"
       result @?= Right (User "Alice" 25 "alice@example.com")
   ]
 
-propertyTests :: TestTree  
+propertyTests :: TestTree
 propertyTests = testGroup "Property Tests"
   [ testProperty "Serialize roundtrip" prop_serializeDeserialize
   , testProperty "Email validation" prop_emailValidation
@@ -389,7 +389,7 @@ processLogFile inputFile outputFile = runConduitRes $
   sourceFile inputFile
   .| CB.lines
   .| CL.map (processLogLine . decodeUtf8)
-  .| CL.filter isImportantLog  
+  .| CL.filter isImportantLog
   .| CL.map encodeUtf8
   .| CB.unlines
   .| sinkFile outputFile
@@ -397,7 +397,7 @@ processLogFile inputFile outputFile = runConduitRes $
 -- Memory-efficient aggregation
 countWords :: FilePath -> IO Int
 countWords file = runConduitRes $
-  sourceFile file  
+  sourceFile file
   .| CB.lines
   .| CL.concatMap T.words
   .| CL.length

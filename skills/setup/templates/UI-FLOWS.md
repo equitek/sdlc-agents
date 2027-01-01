@@ -1,12 +1,12 @@
 # User Flows
 
-> Define user interactions before work unit decomposition.
-> Each flow must have a clear trigger, steps, and visible outcome.
-> Integration work units must be created to wire components into the app shell.
+> Define user interactions before work unit decomposition. Each flow needs a
+> clear trigger, steps, and visible outcome. Integration work units must wire
+> components into the app shell.
 
 ## Screens
 
-<!-- Describe each screen with a text wireframe showing layout and interactive elements -->
+<!-- Each screen: a text wireframe showing layout and interactive elements -->
 
 ### Screen: Main Layout
 
@@ -16,12 +16,11 @@
 ├──────────────┬──────────────────────┤
 │ Panel A      │ Panel B              │
 │              │                      │
-│              │                      │
 └──────────────┴──────────────────────┘
 ```
 
-**Components**: _List the React/UI components that compose this screen_
-**Data Flow**: _What hooks/state manage this screen's data_
+**Components**: _the React/UI components that compose this screen_
+**Data Flow**: _what hooks/state manage this screen's data_
 
 ## User Flows
 
@@ -29,15 +28,15 @@
 
 ### Flow: [Action Name]
 
-| Step | User Action | System Response | Component |
-|------|------------|-----------------|-----------|
-| 1 | _User clicks X_ | _System does Y_ | _ComponentName_ |
-| 2 | _User types Z_ | _Input validates_ | _ComponentName_ |
-| 3 | _User presses Enter_ | _Item appears in list_ | _ComponentName_ |
+|Step|User Action|System Response|Component|
+|---|---|---|---|
+|1|_User clicks X_|_System does Y_|_ComponentName_|
+|2|_User types Z_|_Input validates_|_ComponentName_|
+|3|_User presses Enter_|_Item appears in list_|_ComponentName_|
 
-**Error States**: _What happens on failure_
-**Loading States**: _What the user sees while waiting_
-**Empty States**: _What the user sees with no data_
+**Error States**: _what happens on failure_
+**Loading States**: _what the user sees while waiting_
+**Empty States**: _what the user sees with no data_
 
 ## Integration Checklist
 

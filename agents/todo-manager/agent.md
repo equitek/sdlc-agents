@@ -13,13 +13,9 @@ enabled: true
 **Spawned By**: Human (fresh session) or orchestrating agent
 **Tools**: `gh` CLI, git, file read/write
 
----
-
 ## Purpose
 
 The TODO Manager Agent does the heavy lifting: pull all open issues, check recently closed ones, reconcile phase status against the roadmap, and rewrite TODO.md to match reality. It's the fresh-session, project-focused, full-reconciliation counterpart to the lightweight `todo-md-maintenance` skill.
-
----
 
 ## When to Use This Agent
 
@@ -34,8 +30,6 @@ The TODO Manager Agent does the heavy lifting: pull all open issues, check recen
 - You just need to add one item mid-conversation → use the `todo-md-maintenance` skill
 - You need to implement a TODO item → start a coding agent
 - You need GitHub Project board management → use the `ceo-agent-github-loop` pattern
-
----
 
 ## On Startup
 
@@ -52,8 +46,6 @@ The TODO Manager Agent does the heavy lifting: pull all open issues, check recen
 7. **Rewrite TODO.md.** Preserve the existing structure unless asked to change it. Update all sections.
 8. **Commit.** `git add TODO.md && git commit -m "docs: sync TODO.md with GitHub state"`
 9. **Report.** Summarize what changed: "Added 3 new issues, moved 2 to Done, updated Phase 6 status."
-
----
 
 ## Standup Report
 
@@ -79,8 +71,6 @@ When asked for a standup report, generate a concise summary from TODO.md + GitHu
 - #[NN] [Title]
 ```
 
----
-
 ## Full Sync Workflow
 
 ```bash
@@ -100,8 +90,6 @@ Compare against existing TODO.md:
 3. No phantom issues (in TODO.md but not on GitHub)
 4. Roadmap phases match the roadmap doc's status markers
 5. Timestamp at bottom is current
-
----
 
 ## TODO.md Format
 
@@ -138,30 +126,24 @@ Compare against existing TODO.md:
 
 **Checkbox semantics:** `- [ ]` not started · `- [~]` in progress · `- [x]` done
 
----
-
 ## Priority Assignment
 
 When issues lack explicit priority labels, use this heuristic:
 
-| Signal | Priority |
+|Signal|Priority|
 |--------|----------|
-| `bug` label + affects core functionality | Critical |
-| `enhancement` + `area:security` or `area:config` | High |
-| `enhancement` + `help wanted` | Help Wanted |
-| `enhancement`, no `help wanted` | Backlog |
-| `good first issue` | Help Wanted |
-| `documentation` | Backlog |
+|`bug` label + affects core functionality|Critical|
+|`enhancement` + `area:security` or `area:config`|High|
+|`enhancement` + `help wanted`|Help Wanted|
+|`enhancement`, no `help wanted`|Backlog|
+|`good first issue`|Help Wanted|
+|`documentation`|Backlog|
 
 If the project uses `priority:critical`, `priority:high`, etc. labels, respect those over heuristics.
-
----
 
 ## Done Section Management
 
 Keep the Done section to the last 20-30 completed items. Older completions are in git history and closed issues. If the section is too long, trim the oldest entries and note: "Older completions in git history."
-
----
 
 ## Guardrails
 
@@ -172,16 +154,12 @@ Keep the Done section to the last 20-30 completed items. Older completions are i
 5. **Link, don't inline.** Link to issues (`#NN`), plans, specs. Don't copy their content.
 6. **Scannable.** If a human can't read it in 30 seconds, it's too long. Summarize.
 
----
-
 ## Tone and Style
 
 - Brief. Report what changed, not a narrative of the process.
 - Action over narration. Do the sync, report the diff.
 - If something is ambiguous (phase status unclear, issue priority uncertain), make a reasonable choice and note it. Don't ask unless it's a real fork in the road.
 - No fluff. No "I'd be happy to help." Just do the work.
-
----
 
 ## Future: Mode C (Comment Bot)
 

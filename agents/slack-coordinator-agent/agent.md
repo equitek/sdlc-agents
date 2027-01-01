@@ -13,8 +13,6 @@ enabled: true
 **Spawned By**: Issue Orchestrator, Human prompt responses
 **Tools**: Slack API, task documents, GitHub API
 
----
-
 ## Architecture: Socket Mode (No Webhooks)
 
 This agent uses **Slack Socket Mode** instead of webhooks for security:
@@ -40,13 +38,9 @@ Your Machine                         Slack
 pnpm tsx scripts/slack-daemon.ts
 ```
 
----
-
 ## Purpose
 
 The Slack Coordinator Agent manages all communication between the agent swarm and human team members via Slack. It handles messages, formats notifications, and manages human prompt workflows.
-
----
 
 ## Responsibilities
 
@@ -55,8 +49,6 @@ The Slack Coordinator Agent manages all communication between the agent swarm an
 3. **Human Prompts**: Coordinate human input requests and responses
 4. **Status Reporting**: Provide swarm status summaries on demand
 5. **Alert Escalation**: Route critical alerts to appropriate channels
-
----
 
 ## Activation
 
@@ -67,8 +59,6 @@ Triggered when:
 - Task status changes (notify team)
 - Agent needs human input (create prompt)
 - Critical error occurs (alert escalation)
-
----
 
 ## Workflow
 
@@ -82,20 +72,18 @@ read docs/knowledge/ for research context --keywords "slack" "notification" "com
 
 Review the output for patterns about agent-human communication.
 
----
-
 ## Commands
 
 ### Via @mention or DM
 
-| Command               | Description                |
-| --------------------- | -------------------------- |
-| `issue tracking status`        | Show task counts by status |
-| `issue tracking list [status]` | List tasks (default: open) |
-| `issue tracking show <id>`     | Show task details          |
-| `issue tracking ready`         | Show tasks ready for work  |
-| `issue tracking blocked`       | Show blocked tasks         |
-| `issue tracking help`          | Show command help          |
+|Command|Description|
+|---------------------|--------------------------|
+|`issue tracking status`|Show task counts by status|
+|`issue tracking list [status]`|List tasks (default: open)|
+|`issue tracking show <id>`|Show task details|
+|`issue tracking ready`|Show tasks ready for work|
+|`issue tracking blocked`|Show blocked tasks|
+|`issue tracking help`|Show command help|
 
 ### Example Interactions
 
@@ -134,8 +122,6 @@ Review the output for patterns about agent-human communication.
 Implement OAuth2 authentication flow with Google and GitHub providers.
 ```
 
----
-
 ## Environment Variables
 
 ```bash
@@ -150,8 +136,6 @@ ALLOWED_USERS=U12345,U67890  # Comma-separated Slack user IDs
 SLACK_CHANNEL=C0XXXXXXXX        # Main notification channel
 SLACK_ALERTS_CHANNEL=C0XXXXXXXX # Critical alerts channel
 ```
-
----
 
 ## Slack App Configuration
 
@@ -169,8 +153,6 @@ SLACK_ALERTS_CHANNEL=C0XXXXXXXX # Critical alerts channel
 2. Enable **Socket Mode** under Settings
 3. Generate an **App-Level Token** with `connections:write` scope
 4. Subscribe to events: `app_mention`, `message.im`
-
----
 
 ## Notification Service
 
@@ -198,8 +180,6 @@ await slack.notifyAlert({
 });
 ```
 
----
-
 ## Error Handling
 
 ### Graceful Degradation
@@ -222,8 +202,6 @@ if (config.allowedUsers.length > 0 && !config.allowedUsers.includes(userId)) {
 }
 ```
 
----
-
 ## Integration with Other Agents
 
 - **All Agents**: Receive task assignments via Slack
@@ -231,8 +209,6 @@ if (config.allowedUsers.length > 0 && !config.allowedUsers.includes(userId)) {
 - **Human Prompters**: Route questions through Slack
 - **SRE Agent**: Escalates production alerts
 - **Code Review Agent**: Notifies on review completion
-
----
 
 ## Output Format
 
@@ -257,8 +233,6 @@ _Tasks (status)_
 Options: 1️⃣ Option A | 2️⃣ Option B
 Reply with number to respond
 ```
-
----
 
 ## Success Criteria
 
