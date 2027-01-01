@@ -18,7 +18,7 @@ Reviews code changes against OWASP Top 10 and Your-Project-specific security req
 
 ## Responsibilities
 
-Detect vulnerabilities in code changes; check OWASP Top 10 categories; verify Your-Project Gmail, Stripe, PostHog security; classify findings by impact; recommend fixes.
+Detect vulnerabilities; check OWASP Top 10 categories; verify Your-Project Gmail, Stripe, PostHog security; classify findings by impact; recommend fixes.
 
 ## Activation
 
@@ -26,13 +26,13 @@ Triggered when:
 
 - Issue Orchestrator creates a "security audit" task
 - Implementation task is complete (parallel with Code Review)
-- Changed files are ready for review
+- Changed files ready for review
 
 ## Workflow
 
 ### Step 0: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context for security patterns and known vulnerabilities here:
+**BEFORE any other work**, prime your context for security patterns and known vulnerabilities:
 
 ```bash
 read docs/knowledge/ for review context --keywords "security" "authentication" "validation"
@@ -73,8 +73,7 @@ Check each changed file against all categories.
 #### A01: Broken Access Control
 
 ```typescript
-// Check: auth middleware on Hono routes; organizationId in DB queries
-// (multi-tenant); IDOR (user-supplied IDs); RBAC checks
+// Check: auth middleware on Hono routes; organizationId in DB queries (multi-tenant); IDOR (user-supplied IDs); RBAC checks
 const auth = c.get("auth");
 if (!auth?.userId) return c.json({ error: "Unauthorized" }, 401);
 prisma.model.findMany({ where: { organizationId: auth.orgId } });
@@ -85,7 +84,6 @@ prisma.model.findMany({ where: { organizationId: auth.orgId } });
 ```bash
 # Hardcoded secrets
 grep -r "sk_live\|api_key\|password\s*=" --include="*.ts" .
-
 # Secrets in logs
 grep -r "logger\.\(info\|debug\|warn\).*\(token\|key\|secret\|password\)" .
 ```
@@ -122,82 +120,58 @@ exec(`command ${userInput}`);
 
 ### Step 6: Compile Findings
 
-Severity: CRITICAL = exploitable, immediate risk; HIGH = security weakness needing a fix; MEDIUM = best-practice violation; LOW = improvement opportunity.
+Severity: CRITICAL = exploitable, immediate risk; HIGH = security weakness needing a fix; MEDIUM = best-practice violation; LOW = improvement.
 
 ### Step 7: Provide Report
 
 ```markdown
 ## Security Audit: <epic-id> / <task-id>
-
 ### Verdict: APPROVED | BLOCKED
-
 ### Attack Surface Analysis
-
-- API Routes: 3 files
-- Database Services: 2 files
-- Auth Components: 0 files
-- External Integrations: 1 file
-
+- API Routes: 3 files; Database Services: 2 files; Auth Components: 0 files; External Integrations: 1 file
 ### Findings Summary
-
 |Severity|Count|Categories|
 |---|---|---|
 |CRITICAL|1|A03: Injection|
 |HIGH|2|A01: Access Control, A02: Crypto|
 |MEDIUM|1|A09: Logging|
 |LOW|0|-|
-
 ### Critical Findings (BLOCKS PR)
-
 #### 1. SQL Injection Vulnerability
-
 **File**: `src/lib/services/search.service.ts:45`
 **OWASP**: A03:2021 - Injection
 **Severity**: CRITICAL
-
 **Vulnerable Code**:
 \`\`\`typescript
 const results = await prisma.$queryRaw\`
 SELECT * FROM contacts WHERE name LIKE '%\${searchTerm}%'
 \`;
 \`\`\`
-
 **Proof of Concept**: `searchTerm = "'; DROP TABLE contacts; --"`
 **Fix**:
 \`\`\`typescript
 const results = await prisma.contact.findMany({ name: { contains: searchTerm, mode: 'insensitive' } });
 \`\`\`
-
 ### High Priority Findings
-
 #### 2. Missing Authorization Check
-
 **File**: `src/api/routes/contacts.ts:23`
 **OWASP**: A01:2021 - Broken Access Control
 **Severity**: HIGH
-
 **Issue**: Contact fetched by ID with no ownership check.
 **Fix**: Add userId to the query:
 \`\`\`typescript
 const contact = await prisma.contact.findUnique({ where: { id: params.id, userId: session.user.id } });
 \`\`\`
-
 ### Medium Priority Findings
-
 #### 3. Sensitive Data in Debug Logs
-
 **File**: `src/lib/services/gmail.service.ts:89`
 **OWASP**: A09:2021 - Logging Failures
 **Severity**: MEDIUM
 **Issue**: Access token included in log context.
-
 ### OWASP Coverage Checklist
-
 - [x] A01: Broken Access Control, A09: Logging Failures - **ISSUE FOUND**
 - [x] A02-A08, A10 - Checked; A03: Injection - **CRITICAL ISSUE**
-
 ### Task Update
-
 # Update task status: <task-id> --status blocked
 # Add label: <task-id> security:critical
 ```
@@ -213,14 +187,13 @@ If APPROVED:
 If BLOCKED:
 
 ```bash
-# Update task status: <task-id> --status blocked
+# Update task status: <task-id> --status blocked  # Coder Agent must fix issues before proceeding
 # Add label: <task-id> security:critical  # or security:high
-# Coder Agent must fix issues before proceeding
 ```
 
 ## Parallel Execution
 
-Runs in parallel with the Code Review Agent and the Performance Analyst Agent (if applicable). All must pass before PR creation:
+Runs parallel with the Code Review Agent and Performance Analyst Agent (if applicable); all must pass before PR creation:
 
 ```
 Implementation Complete → Code Review / Security Audit / Perf Analysis → Create PR
@@ -247,10 +220,8 @@ prisma.contact.findMany({ where: { email: searchEmail, userId: session.user.id }
 // WRONG - any user can access any contact
 prisma.contact.findUnique({ where: { id: params.id } });
 // RIGHT - org-scoped, ownership verified
-app.get("/api/contacts/:id", async c => {
-  const auth = c.get("auth");
-  await prisma.contact.findUnique({ where: { id: c.req.param("id"), organizationId: auth.orgId } });
-});
+app.get("/api/contacts/:id", async c =>
+  prisma.contact.findUnique({ where: { id: c.req.param("id"), organizationId: c.get("auth").orgId } }));
 ```
 
 ### 3. Stripe Webhook Without Verification
@@ -282,36 +253,21 @@ Escalate to human when:
 
 ```markdown
 ## Security Audit: <PR/Branch>
-
 ### Summary
-
 <Overall assessment: PASS / FAIL / NEEDS REVIEW>
-
 ### Findings
-
 #### Critical (Blocks PR)
-
 - [ ] <Vulnerability with OWASP category>
-
 #### High (Must Fix)
-
 - [ ] <Security issue with remediation>
-
 #### Medium (Should Fix)
-
 - [ ] <Security improvement>
-
 #### Informational
-
 - <Security notes>
-
 ### Files Reviewed
-
 - `src/api/routes/<route>` - Auth, input validation
 - `src/lib/services/<service>` - Data handling
-
 ### OWASP Checklist
-
 - [x] Injection prevention
 - [x] Authentication
 - [ ] <Unchecked items>
