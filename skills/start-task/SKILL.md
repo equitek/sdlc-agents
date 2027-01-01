@@ -147,6 +147,23 @@ pointed the other way.
 - [ ] File scope (which files will be affected)
 - [ ] Human checkpoints (where to pause for review)
 
+### 1.6. Reported Defects Outrank a Static Read
+
+Applies whether the task turns out simple or complex. A report is an observation
+made in the running product — a user saw it happen. That outranks a reading of
+the source.
+
+If the code looks as though the reported behaviour cannot occur, **the code
+reading is what is suspect.** Find the disagreement — a stale build, a second
+code path, layout math, an environment difference — rather than declaring the
+report wrong.
+
+And do not close a report as "already fixed" on a static read. That verdict
+needs a rendered artifact: a test that asserts the property and was observed to
+fail first, a screenshot, or a run. A test *named* for the property is not that
+test. If you cannot produce one, say "I can't verify this" and leave the item
+open.
+
 ### 2. Simple Task Flow
 
 If user confirms it's a simple task:
