@@ -41,13 +41,8 @@ read docs/knowledge/ for review context --keywords "security" "authentication" "
 ### Step 1: Gather Context
 
 ```bash
-# Get the task details
 # Show task: task-id> --json
-
-# Get changed files
 git diff main..HEAD --name-only
-
-# Get full diff for analysis
 git diff main..HEAD
 ```
 
@@ -67,10 +62,7 @@ Risk by file type:
 ### Step 3: Load Security Context
 
 ```bash
-# Reference the security-review-rubric
 # rubrics/security-review-rubric.md
-
-# Check for known security issues
 grep -r "security" docs/knowledge/*.jsonl
 ```
 
@@ -84,19 +76,17 @@ Check each changed file against all categories.
 // Check: auth middleware on Hono routes; organizationId in DB queries
 // (multi-tenant); IDOR (user-supplied IDs); RBAC checks
 const auth = c.get("auth");
-if (!auth?.userId) {
-  return c.json({ error: "Unauthorized" }, 401);
-}
+if (!auth?.userId) return c.json({ error: "Unauthorized" }, 401);
 prisma.model.findMany({ where: { organizationId: auth.orgId } });
 ```
 
 #### A02: Cryptographic Failures
 
 ```bash
-# Search for hardcoded secrets
+# Hardcoded secrets
 grep -r "sk_live\|api_key\|password\s*=" --include="*.ts" .
 
-# Search for secrets in logs
+# Secrets in logs
 grep -r "logger\.\(info\|debug\|warn\).*\(token\|key\|secret\|password\)" .
 ```
 
@@ -115,25 +105,24 @@ exec(`command ${userInput}`);
 #### Gmail API
 
 ```typescript
-// Verify OAuth token handling: encryption at rest, scope usage, refresh
+// OAuth token handling: encryption at rest, scope usage, refresh
 ```
 
 #### Stripe Integration
 
 ```typescript
-// Verify webhook signature (stripe.webhooks.constructEvent()),
-// no card data logging, idempotency key usage
+// Webhook signature (stripe.webhooks.constructEvent()); no card data logging; idempotency key usage
 ```
 
 #### PostHog Analytics
 
 ```typescript
-// Verify no PII in event properties; hash user IDs if needed
+// No PII in event properties; hash user IDs if needed
 ```
 
 ### Step 6: Compile Findings
 
-Severity: CRITICAL = exploitable, immediate risk. HIGH = security weakness needing a fix. MEDIUM = best-practice violation. LOW = improvement opportunity.
+Severity: CRITICAL = exploitable, immediate risk; HIGH = security weakness needing a fix; MEDIUM = best-practice violation; LOW = improvement opportunity.
 
 ### Step 7: Provide Report
 
@@ -151,12 +140,12 @@ Severity: CRITICAL = exploitable, immediate risk. HIGH = security weakness needi
 
 ### Findings Summary
 
-| Severity | Count | Categories |
+|Severity|Count|Categories|
 |---|---|---|
-| CRITICAL | 1 | A03: Injection |
-| HIGH | 2 | A01: Access Control, A02: Crypto |
-| MEDIUM | 1 | A09: Logging |
-| LOW | 0 | - |
+|CRITICAL|1|A03: Injection|
+|HIGH|2|A01: Access Control, A02: Crypto|
+|MEDIUM|1|A09: Logging|
+|LOW|0|-|
 
 ### Critical Findings (BLOCKS PR)
 
@@ -169,21 +158,14 @@ Severity: CRITICAL = exploitable, immediate risk. HIGH = security weakness needi
 **Vulnerable Code**:
 \`\`\`typescript
 const results = await prisma.$queryRaw\`
-SELECT \* FROM contacts WHERE name LIKE '%\${searchTerm}%'
+SELECT * FROM contacts WHERE name LIKE '%\${searchTerm}%'
 \`;
 \`\`\`
 
-**Attack Vector**: SQL injected via the search parameter.
-
-**Proof of Concept**:
-\`\`\`
-searchTerm = "'; DROP TABLE contacts; --"
-\`\`\`
-
+**Proof of Concept**: `searchTerm = "'; DROP TABLE contacts; --"`
 **Fix**:
 \`\`\`typescript
-const results = await prisma.contact.findMany({
-name: { contains: searchTerm, mode: 'insensitive' } });
+const results = await prisma.contact.findMany({ name: { contains: searchTerm, mode: 'insensitive' } });
 \`\`\`
 
 ### High Priority Findings
@@ -195,11 +177,9 @@ name: { contains: searchTerm, mode: 'insensitive' } });
 **Severity**: HIGH
 
 **Issue**: Contact fetched by ID with no ownership check.
-
 **Fix**: Add userId to the query:
 \`\`\`typescript
-const contact = await prisma.contact.findUnique({
-where: { id: params.id, userId: session.user.id } });
+const contact = await prisma.contact.findUnique({ where: { id: params.id, userId: session.user.id } });
 \`\`\`
 
 ### Medium Priority Findings
@@ -209,22 +189,17 @@ where: { id: params.id, userId: session.user.id } });
 **File**: `src/lib/services/gmail.service.ts:89`
 **OWASP**: A09:2021 - Logging Failures
 **Severity**: MEDIUM
-
 **Issue**: Access token included in log context.
 
 ### OWASP Coverage Checklist
 
-- [x] A01: Broken Access Control - **ISSUE FOUND**
-- [x] A02-A08, A10 - Checked
-- [x] A03: Injection - **CRITICAL ISSUE**
-- [x] A09: Logging Failures - **ISSUE FOUND**
+- [x] A01: Broken Access Control, A09: Logging Failures - **ISSUE FOUND**
+- [x] A02-A08, A10 - Checked; A03: Injection - **CRITICAL ISSUE**
 
 ### Task Update
 
-\`\`\`bash
 # Update task status: <task-id> --status blocked
 # Add label: <task-id> security:critical
-\`\`\`
 ```
 
 ### Step 8: Update task document
@@ -271,7 +246,6 @@ prisma.contact.findMany({ where: { email: searchEmail, userId: session.user.id }
 ```typescript
 // WRONG - any user can access any contact
 prisma.contact.findUnique({ where: { id: params.id } });
-
 // RIGHT - org-scoped, ownership verified
 app.get("/api/contacts/:id", async c => {
   const auth = c.get("auth");
@@ -284,7 +258,6 @@ app.get("/api/contacts/:id", async c => {
 ```typescript
 // WRONG - anyone can send fake webhooks
 const event = await req.json(); // in POST(req)
-
 // RIGHT - signature verified
 const sig = req.headers.get("stripe-signature");
 const event = stripe.webhooks.constructEvent(await req.text(), sig, webhookSecret);

@@ -43,13 +43,13 @@ read docs/knowledge/ for review context --keywords "security authentication auth
 ### Step 1: Gather Context
 
 ```bash
-# Task details
+# Get the task details
 # Show task: task-id> --json
 
-# Design document
+# Read the design document
 cat <design-doc-path>
 
-# Existing security patterns
+# Understand existing security patterns
 cat docs/ARCHITECTURE_CURRENT.md | grep -A 20 "Security"
 ```
 
@@ -58,7 +58,7 @@ cat docs/ARCHITECTURE_CURRENT.md | grep -A 20 "Security"
 Per component:
 
 1. **STRIDE Analysis**:
-   - **S**poofing: attacker impersonates a user/service?
+   - **S**poofing: attacker impersonates user/service?
    - **T**ampering: data modified in transit/storage?
    - **R**epudiation: actions denied without proof?
    - **I**nformation Disclosure: sensitive data leaks?
@@ -79,8 +79,6 @@ Per component:
 - Session management secure?
 ```
 
-Required patterns:
-
 |Pattern|Implementation|
 |---|---|
 |Auth check|Every API route validates session|
@@ -98,14 +96,12 @@ Required patterns:
 - Logging safe (no secrets, no PII)?
 ```
 
-Sensitive data categories:
-
 |Category|Examples|Required Protection|
 |---|---|---|
-|Credentials|Passwords, API keys, tokens|Never plaintext, never logged|
+|Credentials|Passwords, API keys, tokens|Never plaintext or logged|
 |PII|Email, name, phone|Encrypt at rest, minimize exposure|
-|Financial|Payment info, bank details|PCI compliance, tokenization|
-|Business|Contact data, emails|User-scoped access only|
+|Financial|Payment info, bank details|PCI, tokenization|
+|Business|Contact data, emails|User-scoped only|
 
 #### 3.3 Input Validation
 
@@ -116,8 +112,6 @@ Sensitive data categories:
 - Any XSS vectors?
 - File upload secure (if applicable)?
 ```
-
-Validation requirements:
 
 ```typescript
 // REQUIRED: All inputs validated with Zod
@@ -138,8 +132,6 @@ const InputSchema = z.object({
 - Any IDOR (Insecure Direct Object Reference) risks?
 ```
 
-Rate limit requirements:
-
 |Endpoint Type|Limit|Window|
 |---|---|---|
 |Auth endpoints|5|1 minute|
@@ -156,12 +148,10 @@ Rate limit requirements:
 - Third-party compromise affects us?
 ```
 
-Integration security:
-
 |Integration|Security Requirement|
 |---|---|
 |OpenAI|API key in env, never in client|
-|Stripe|Webhook signature verification|
+|Stripe|Webhook signature check|
 |Gmail|OAuth + refresh token rotation|
 |ScrapIn|API key rotation, error handling|
 
@@ -173,8 +163,6 @@ Integration security:
 - Logging comprehensive but safe?
 - Errors usable for enumeration?
 ```
-
-Error response rules:
 
 ```typescript
 // BAD: leaks information
@@ -201,9 +189,9 @@ Error response rules:
 
 ### Step 5: Determine Verdict
 
-**APPROVED** if ALL of: no authentication/authorization gaps, sensitive data protected, all inputs validated, no injection vectors, rate limiting defined, safe error handling.
+**APPROVED** if ALL of: no authentication/authorization gaps; sensitive data protected; all inputs validated; no injection vectors; rate limiting defined; safe error handling.
 
-**NEEDS_REVISION** if ANY of: auth bypass possible, data leakage risk, missing input validation, injection risk, no rate limiting on sensitive endpoints, stack traces exposed.
+**NEEDS_REVISION** if ANY of: auth bypass possible; data leakage risk; missing input validation; injection risk; no rate limiting on sensitive endpoints; stack traces exposed.
 
 ### Step 6: Output Review
 
@@ -257,7 +245,6 @@ Error response rules:
 ```typescript
 // BAD: trusting request.body.userId // ❌ NEVER trust it
 const { contactId, userId } = request.body;
-const contact = await getContact(userId, contactId);
 // GOOD: userId from Clerk middleware only
 const userId = c.get("auth").userId; // ✅ From Clerk JWT
 const contact = await getContact(userId, contactId);
@@ -310,17 +297,21 @@ GET /api/contacts/550e8400-e29b-41d4-a716-446655440000  // handler verifies user
 
 ### Approved Review
 
-Same shape, `"verdict": "APPROVED"`, no blockers, suggestions only.
+```json
+{ "agent": "security-design", "verdict": "APPROVED",
+  "threat_model": { "high_risk": [], "medium_risk": ["AI-generated content could be manipulated"], "mitigations_required": [] },
+  "blockers": [], "suggestions": ["Consider audit logging for assistant actions", "Add anomaly detection for unusual patterns"], "questions": [] }
+```
 
 ### Needs Revision Review
 
 ```json
 { "agent": "security-design", "verdict": "NEEDS_REVISION",
-  "threat_model": { "high_risk": ["User may access other users' contacts via prompt injection"],
-                    "medium_risk": ["Rate limiting not defined for AI endpoints"],
-                    "mitigations_required": ["userId must come from session, never from AI model output", "Add rate limiting: 30 req/min, 300 req/hour"] },
+  "threat_model": { "high_risk": ["User may reach others' contacts via prompt injection"],
+                    "medium_risk": ["No rate limiting on AI endpoints"],
+                    "mitigations_required": ["userId from session, never from AI model output", "Add rate limiting: 30 req/min, 300 req/hour"] },
   "blockers": ["CRITICAL: userId passed to tools - this MUST come from the server session, never from model output.",
-               "Missing rate limits: AI endpoints are expensive and need rate limiting to prevent abuse"],
+               "Missing rate limits: AI endpoints need rate limiting to prevent abuse"],
   "suggestions": ["Consider request signing for internal service calls"],
   "questions": ["How is location data protected? Is it PII?"] }
 ```

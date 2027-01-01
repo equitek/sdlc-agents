@@ -23,8 +23,8 @@ Reviews designs for clear use cases, articulated user benefits, product-goal ali
 
 1. **Use Case Validation**: use cases clear and realistic
 2. **User Benefit Review**: user value articulated and measurable
-3. **Scope Assessment**: feature creep or missing MVP functionality
-4. **User Story Completeness**: user stories in proper format
+3. **Scope Assessment**: feature creep, missing MVP functionality
+4. **User Story Completeness**: proper user story format
 5. **Success Metrics**: success criteria user-focused
 6. **Prioritization Check**: feature priority aligns with user needs
 
@@ -78,7 +78,7 @@ For each use case in the design:
 ```markdown
 - [ ] Happy path described
 - [ ] Edge cases considered
-- [ ] Error scenarios handled gracefully from user perspective
+- [ ] Error scenarios handled gracefully from the user's view
 - [ ] User's mental model matches system behavior
 ```
 
@@ -111,7 +111,7 @@ Unfillable → benefit isn't clear.
 #### 2.3 User Journey Impact
 
 ```markdown
-- How does this fit into the user's overall workflow?
+- Fits the user's overall workflow?
 - Any new friction?
 - Replaces something worse, or adds something new?
 - Will users discover it naturally?
@@ -253,7 +253,7 @@ Bad:
 
 ```markdown
 ❌ BAD: "User searches for contacts"
-✅ GOOD: "Sales rep prepping a meeting wants contacts at the prospect company they've talked to before"
+✅ GOOD: "Sales rep prepping a meeting wants contacts at the prospect company they've talked to"
 ```
 
 ### 3. Unmeasurable Benefits
