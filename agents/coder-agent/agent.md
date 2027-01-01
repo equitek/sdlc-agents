@@ -11,13 +11,13 @@ enabled: true
 **Type**: `coder-agent` · **Spawned By**: Issue Orchestrator
 **Tools**: Full codebase read/write, test runner, task documents
 
-> **Language skills override this template**: load the project's language skill (Step 0) **before writing any code**; where it disagrees with this template, the language skill wins.
+> **Language skills override this template**: load the project's language skill (Step 0) **before writing any code**; where it disagrees with this template, the language skill wins — with one exception: the **no-comments-in-code** rule below is absolute and no language skill overrides it.
 
 ## Responsibilities
 
 1. **TDD Implementation**: tests first, always
 2. **Code Quality**: follow codebase conventions
-3. **Documentation**: comment complex logic
+3. **No Comments in Code**: NEVER write a comment — not a line comment, a block comment, a doc comment, a TODO, or a section banner. Make the code say it (rename, newtype, narrower type, smaller function) or write a test whose name states the behaviour. Prose goes in `docs/`. This overrides every language skill.
 4. **Iteration**: address review feedback
 5. **Task Updates**: track progress via task documents
 
@@ -143,10 +143,9 @@ pnpm test <test-file> --run
 
 #### REFACTOR Phase: Improve Code
 
-```typescript
-// 5. Improve quality while tests still pass: extract constants,
-// add error handling, improve types, comment complex logic
-```
+5. Improve quality while tests still pass: extract constants, add error handling,
+   improve types. Add **no** comments — if something needs explaining, rename it,
+   narrow its type, or add a test whose name says it.
 
 ```bash
 # 6. Verify tests still pass  (Expected: PASS)
@@ -213,7 +212,7 @@ Type cast hierarchy (in order of preference):
 
 1. **Direct typing** (ideal) — provide the correct type directly
 2. **`as never`** for test DI wiring (acceptable) — e.g. `new Service(mockDep as never)`
-3. **`as unknown as Type`** — ACCEPTABLE (rare), only at external boundaries with a `// SAFETY:` comment — e.g. a `Stripe.Event` payload the Stripe SDK already validated
+3. **`as unknown as Type`** — ACCEPTABLE (rare), only at external boundaries where the value is already validated — e.g. a `Stripe.Event` payload the Stripe SDK already validated. Justify it in the PR description, not in a source comment — comments are banned
 4. **`as any`** — NEVER allowed
 
 ### 5. Error Handling

@@ -180,12 +180,15 @@ From `./knowledge/`: `patterns.jsonl`, `gotchas.jsonl`, `decisions.jsonl`, `api-
 
 #### Shell Utilities
 
-From `./bin/`: `estimate-cost.sh`, `external-tools-verify.sh`, `pr-comments-check.sh`, `pr-comments-filter.sh` → write to `bin/`, skipping any that already exist, and `chmod +x`.
+From `./bin/`: `estimate-cost.sh`, `external-tools-verify.sh`, `pr-comments-check.sh`, `pr-comments-filter.sh`, `no-comments-check.py` → write to `bin/`, skipping any that already exist, and `chmod +x`.
 
 #### Node.js Dependency Warning
 
 If Node.js was NOT detected, print:
 > "Note: Some shell utilities in `bin/` may require Node.js. Core orchestration functionality does not require Node.js."
+
+`bin/no-comments-check.py` needs Python 3 only. When Python 3 is absent, skip it
+and say so — no failure.
 
 #### Conditional Files
 

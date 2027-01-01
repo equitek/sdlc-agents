@@ -281,7 +281,7 @@ If yes, each visual finding carries the rubric's four fields — Criterion, Elem
 - [ ] Types well-designed, reusable
 - [ ] Interfaces easy to implement against
 - [ ] Mocking straightforward
-- [ ] Documentation complete
+- [ ] Documented in types/names/`docs/`, not in source comments
 
 ### 4. Consistency
 - [ ] Follows existing codebase conventions

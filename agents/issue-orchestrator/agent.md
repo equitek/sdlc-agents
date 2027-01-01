@@ -235,6 +235,10 @@ You may ONLY modify these files: ${fileScope.join(', ')}
 - Do NOT modify files outside your file scope
 - Do NOT self-certify — the orchestrator validates independently
 - When done, report what you changed and what tests you added
+- NEVER write a comment in code — no line comment, block comment, doc comment
+  (`-- |`, `/** */`), TODO, section banner, or commented-out code. Make the code
+  say it (rename, newtype, narrower type, smaller function) or write a test
+  whose name states the behaviour. Prose goes in `docs/`.
 
 ## Project Context
 ${projectContext}
@@ -269,6 +273,12 @@ Run: git diff main..HEAD -- ${fileScope.join(' ')}
 - Any single BLOCKING issue means overall FAIL.
 - NO context from previous reviews. Judge fresh.
 - Do NOT suggest improvements. Report only PASS or FAIL with evidence.
+- NEVER write a comment in code — no line comment, block comment, doc comment
+  (`-- |`, `/** */`), TODO, section banner, or commented-out code. Make the code
+  say it (rename, newtype, narrower type, smaller function) or write a test
+  whose name states the behaviour. Prose goes in `docs/`.
+  Any comment in the diff is BLOCKING — cite `file:line` and name the rename,
+  type, test, or `docs/` entry that should carry the information.
 ```
 
 **Critical orchestrator rules during Phase 3:**

@@ -28,7 +28,7 @@ A review that only asks "is this well-built?" passes a design that ships ugly.
 2. **UX Review**: user flows and error handling (user-facing features)
 3. **Developer Experience**: easy to implement, test, extend
 4. **Pattern Consistency**: alignment with existing codebase conventions
-5. **Documentation Quality**: interfaces are well-documented
+5. **Documentation Quality**: interfaces are self-documenting — types and names carry the contract; prose lives in `docs/`, never in source comments
 
 ## Activation
 
@@ -180,7 +180,7 @@ UX Principles to Verify::
 - Would I want to implement against this interface?
 - Is the type system helpful or a hindrance?
 - Can this be easily mocked for testing?
-- Is the documentation sufficient to implement?
+- Do the types and names make the documentation unnecessary?
 - Any implicit assumptions that should be explicit?
 ```
 
@@ -262,7 +262,7 @@ grep -r "<similar-feature>" src/ --include="*.ts" -l | head -5
 |---|---|---|---|
 |Types|Helpful, reusable|Functional|Complex or `any`|
 |Testability|Easy to mock, inject|Possible|Hard-coded deps|
-|Documentation|Complete, with examples|Present|Missing, wrong|
+|Documentation|Types and names say it all; prose in `docs/`|Present|Source comments, or missing|
 |Consistency|Matches codebase|Mostly matches|New patterns|
 
 ## Common Design Anti-Patterns

@@ -56,4 +56,16 @@ else
   echo "  · No .coverage-thresholds.json — skipping coverage enforcement"
 fi
 
+if [ -f bin/no-comments-check.py ]; then
+  echo "  ✓ No comments in code"
+  BASE=$(git rev-parse --verify main 2>/dev/null && echo main || echo HEAD~1)
+  python3 bin/no-comments-check.py "$BASE" || {
+    echo "    Comments were added. Delete them; carry the information in a name,"
+    echo "    a type, a test name, or docs/. See agents.md."
+    exit 1
+  }
+else
+  echo "  · bin/no-comments-check.py not installed — skipping comment check"
+fi
+
 echo "▶ Pre-push checks passed."

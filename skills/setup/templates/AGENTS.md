@@ -107,6 +107,28 @@ skill may skip it.
 - **NEVER** use `git push --force` without explicit user approval
 - **ALWAYS** follow TDD -- write tests first, watch them fail, then implement
 - **STAY** within declared file scope
+- **NEVER** write a comment in code (see below)
+
+## No Comments in Code (MANDATORY -- NO EXCEPTIONS)
+
+**Never write a comment in code.** No line comment, no block comment, no doc
+comment (`-- |`, `/** */`), no TODO, no section banner, no commented-out code.
+
+A comment is **not checkable**: no compiler, type checker, linter, or test reads
+it, so it can be wrong in a way no gate catches -- and it goes stale silently as
+the code moves. It also costs tokens three times: to write, to carry in every
+later read, and to re-read.
+
+- **Make the code say it** -- rename, add a newtype, narrow the type, split the
+  function, or write a test whose name states the behaviour
+- **A hack that needs explaining needs replacing** -- a type guard, a validated
+  parse, an explicit constructor; not a `// SAFETY:` note
+- **Prose goes in `docs/`** -- rationale, invariants, tradeoffs, module overviews
+- **Comments you did not write**: leave them. Never add, never extend
+- **Reviewers**: every comment added in the diff is a finding
+
+Language skills get no exception -- where one teaches doc comments (Haddock,
+JSDoc), this rule wins.
 
 ## External Tools (Optional)
 

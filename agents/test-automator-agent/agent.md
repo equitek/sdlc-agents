@@ -428,4 +428,5 @@ mark complete (docs/tasks/): <task-id> --reason "Tests written. Coverage: 100%"`
 - [ ] No `as any` type casting (NEVER)
 - [ ] DI wiring uses `as never` (not `as unknown as ConstructorParameters<...>`)
 - [ ] SERVICE_INVENTORY.md updated for new factories
+- [ ] No comments in test code — the test name is the description, not a comment
 - [ ] task closed with coverage report

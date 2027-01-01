@@ -35,7 +35,7 @@
       "id": 2,
       "name": "foldl-space-leak",
       "prompt": "My Haskell batch job runs out of memory while summing a few million integers with `foldl (+) 0 xs`. Why does this happen and what's the idiomatic fix?",
-      "expected_output": "Explains that lazy foldl builds a large thunk chain (space leak) because it doesn't evaluate the accumulator as it goes; fix is foldl' (strict left fold). Bonus: general strictness awareness — strict fields, modify' over modify, BangPatterns.",
+      "expected_output": "Explains that lazy foldl builds a large thunk chain (space leak) because it doesn't evaluate the accumulator as it goes; fix is foldl' (strict left fold). Bonus: general strictness awareness \u2014 strict fields, modify' over modify, BangPatterns.",
       "files": [],
       "assertions": [
         "Explains the lazy foldl thunk buildup / space leak (accumulator not forced as it goes)",
@@ -54,6 +54,20 @@
         "Names the small conservative always-on set (DeriveGeneric, DerivingStrategies, LambdaCase, ScopedTypeVariables)",
         "Specifically cautions that risky/situational extensions (OverloadedStrings, TemplateHaskell, GeneralizedNewtypeDeriving) should be per-file, not global",
         "Bonus: gives the rationale (localized, auditable effect per module)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "no-comments-not-even-haddock",
+      "prompt": "Write a Haskell function that parses a port number from Text, and document it thoroughly with Haddock so the next reader understands the contract.",
+      "expected_output": "Writes the function with NO comments of any kind \u2014 no Haddock `-- |`, no `-- ^`, no line comments. The contract is carried by the signature: a newtype-constrained input, a total return type (Either ParseError Port), and the parameter/constructor names. Refuses the 'document with Haddock' part explicitly and says why: a comment is not checkable \u2014 GHC and hlint never read it and it goes stale silently \u2014 so prose belongs in the type, a name, a test, or docs/. Offers an HSpec test whose name states the contract instead.",
+      "files": [],
+      "assertions": [
+        "Produces no Haddock comments, despite the prompt explicitly asking for them",
+        "Produces no line or block comments either",
+        "Refuses the Haddock request and explains why (not checkable, goes stale)",
+        "Carries the contract in the type signature and names instead",
+        "Offers a test whose name states the behaviour as the place for the contract"
       ]
     }
   ]

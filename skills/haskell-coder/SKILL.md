@@ -5,6 +5,28 @@ description: Expert Haskell development — type-driven design, GHC extensions, 
 
 # Haskell Development Guide
 
+## No Comments (ABSOLUTE — overrides everything below)
+
+**Write no comments in Haskell source.** Not `-- line` comments, not `{- block -}`
+comments, not Haddock (`-- |`, `-- ^`), not TODOs, not section banners, not
+commented-out code.
+
+A comment is not checkable: GHC, hlint, and the test suite never read it, so it
+can be wrong in a way no gate catches, and it goes stale silently. It also costs
+tokens to write, to carry in every read, and to re-read.
+
+Instead:
+
+- **Types document themselves.** A function's contract belongs in its type
+  signature — newtype it until the type is the documentation.
+- **Names carry intent.** Rename before explaining.
+- **Tests state behaviour.** Write the property or HSpec case whose name is the
+  sentence you were about to write.
+- **Module-level prose goes in `docs/`** (and may be re-exported from a design
+  doc), not in a Haddock header.
+- `Haddock` sections further down this guide are superseded where they conflict
+  with this rule.
+
 ## Core Philosophy
 
 1. **Types are the design** — Make illegal states unrepresentable. If the type checker accepts it, we would like it to be correct.

@@ -94,6 +94,27 @@ When a plan is produced:
 3. **WAIT** for all 3 adversarial reviewers to PASS
 4. **ONLY THEN** present the plan to the user for approval
 
+### No Comments in Code (MANDATORY -- NO EXCEPTIONS)
+
+**Never write a comment in code.** No line comment, no block comment, no doc
+comment (`-- |`, `/** */`), no TODO, no section banner, no commented-out code.
+
+A comment is **not checkable**: no compiler, type checker, linter, or test reads
+it, so it can be wrong in a way no gate catches -- and it goes stale silently as
+the code moves. It also costs tokens three times: to write, to carry in every
+later read, and to re-read.
+
+- **Make the code say it** -- rename, add a newtype, narrow the type, split the
+  function, or write a test whose name states the behaviour
+- **A hack that needs explaining needs replacing** -- a type guard, a validated
+  parse, an explicit constructor; not a `// SAFETY:` note
+- **Prose goes in `docs/`** -- rationale, invariants, tradeoffs, module overviews
+- **Comments you did not write**: leave them. Never add, never extend
+- **Reviewers**: every comment added in the diff is a finding
+
+Language skills get no exception -- where one teaches doc comments (Haddock,
+JSDoc), this rule wins.
+
 ### Before Finishing a Development Branch
 
 1. **RUN `/self-reflect`** to capture learnings

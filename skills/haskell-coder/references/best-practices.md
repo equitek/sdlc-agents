@@ -13,7 +13,12 @@ If module A imports B and B imports A:
 1. Extract shared types into a `Types` module that both import.
 2. Use `hs-boot` files only as a last resort.
 
-## Haddock Documentation
+> **Superseded.** The project rule is **no comments in code** — no Haddock, no
+> line comments, no block comments. This section is kept as reference material
+> only; do not emit doc comments from it. Documentation belongs in `docs/`, in
+> the type signature, in a name, or in a test name.
+
+## Haddock Documentation (reference only)
 
 ### Module Headers
 ```haskell

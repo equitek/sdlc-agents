@@ -46,6 +46,14 @@ After writing a design document, request a review:
 |`@issue-orchestrator`|Main coordinator per issue — spawns sub-agents, runs the 4-phase execution loop|
 |`@architect-agent`|Reviews technical architecture and creates implementation plans|
 
+## No Comments in Code (MANDATORY -- NO EXCEPTIONS)
+
+**Never write a comment in code** -- no line comment, block comment, doc comment,
+TODO, section banner, or commented-out code. A comment is not checkable by any
+compiler, linter, or test, and goes stale silently. Make the code say it (rename,
+newtype, narrower type, smaller function) or write a test that states the
+behaviour; prose goes in `docs/`.
+
 ## POC Scope
 
 An initial POC integration: 3 of 13 commands and 2 of 19 agents registered.

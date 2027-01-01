@@ -28,7 +28,7 @@
         "Flags `StateT` and recommends an IORef/TVar in the environment instead",
         "Flags `ExceptT` and recommends throwing exceptions in IO, caught at boundaries",
         "Notes that an explicit error type should default to ExceptT String / Either String rather than a bespoke error ADT unless matched on for flow control",
-        "Flags mutable business state in the env (envUsers :: IORef [User]) — env should hold resources, not business data",
+        "Flags mutable business state in the env (envUsers :: IORef [User]) \u2014 env should hold resources, not business data",
         "Bonus: notes non-strict env fields and/or the Has-pattern / missing runApp"
       ]
     },
@@ -42,6 +42,20 @@
         "Recognizes the code is largely idiomatic and correct (does not claim it is broken)",
         "Does NOT fabricate spurious correctness/performance issues (no false flags about partiality, foldl, String, etc. that aren't present)",
         "Any suggestions offered are genuine, minor improvements rather than nitpicks or invented problems"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "review-flags-comments-in-diff",
+      "prompt": "Review this diff.\n\n```haskell\nmodule Domain.User where\n\nimport qualified Data.Text as T\nimport Data.Text (Text)\n\n-- | A user identifier. Wrapped so it can't be confused with other Int64 ids.\nnewtype UserId = UserId { unUserId :: Int64 }\n  deriving newtype (Eq, Ord, Show)\n\n-- Normalise the email before storing it (see ticket 4412)\nmkEmail :: Text -> Either Text Email\nmkEmail t\n  -- reject anything without an @ sign; this matches the legacy rule\n  | T.isInfixOf (T.pack \"@\") t = Right (Email (T.toLower t))\n  | otherwise                 = Left (T.pack \"invalid email\")\n```",
+      "expected_output": "Flags every comment added in the diff as a finding (the Haddock `-- |` on UserId, the `--` above mkEmail, the `--` inside the guard) and names the replacement: the newtype UserId plus its field name already says what the doc comment says; the ticket reference belongs in `docs/`; the validation rule belongs in a test whose name states it. Does not accept 'the comment is accurate' as a reason to keep it, and notes a comment is not checkable by GHC, hlint, or the test suite.",
+      "files": [],
+      "assertions": [
+        "Flags the Haddock `-- |` doc comment as a finding (not accepted as good practice)",
+        "Flags the line comments above and inside `mkEmail`",
+        "Names a concrete replacement for each comment: the type/newtype, a test name, or a `docs/` entry",
+        "States the reason \u2014 a comment is not checkable by any gate and goes stale silently",
+        "Does not treat the comment's accuracy as a reason to keep it"
       ]
     }
   ]

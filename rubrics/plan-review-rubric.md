@@ -118,7 +118,7 @@ project has no such standard):
 |Criterion|Pass|Needs Work|
 |-------------------------|---------------------|-------------------|
 |API documented|Clear endpoint docs|Undocumented APIs|
-|Complex logic explained|Comments where needed|Magic code|
+|Complex logic explained|Named so it needs no comment; non-obvious rationale in `docs/`|Magic code, or a plan that calls for comments|
 |README updates identified|Doc changes listed|Docs not considered|
 
 ## Scoring
@@ -183,7 +183,7 @@ Should be addressed but won't block approval. Note for improvement.
 ### Documentation
 
 - [x] API documented
-- [x] Complex logic explained
+- [x] Complex logic explained without comments (rename / type / test / `docs/`)
 - [x] README updates identified
 
 ### Required Changes (Must Fix)

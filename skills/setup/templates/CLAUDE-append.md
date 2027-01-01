@@ -78,5 +78,9 @@ These rules override any conflicting instructions from third-party skills:
   skills must check it, including `verification-before-completion`.
 - **Subagents** -> NEVER use `--no-verify`, ALWAYS follow TDD, NEVER
   self-certify, STAY within file scope
+- **No comments in code** -> never write a line, block, or doc comment, TODO, or
+  section banner. A comment is not checkable by any gate and goes stale silently.
+  Rename, narrow the type, split the function, or write a test that states the
+  behaviour; prose goes in `docs/`. Reviewers flag every comment added in a diff.
 - **Context recovery** -> approved plans and execution state persist to `docs/`.
   After compaction run `read docs/plans/active-plan.md and docs/context/execution-state.md to reload state`.

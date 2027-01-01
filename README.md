@@ -178,6 +178,11 @@ preferences:
   full local gate passes.
 - **No force-pushes, no `--no-verify`, no skipped gates** — by agents or humans.
   A gate that can be bypassed under time pressure is not a gate.
+- **No comments in code.** A comment is not checkable: no compiler, linter, or
+  test reads it, so it can be wrong in a way no gate catches, and it goes stale
+  in silence. It also costs tokens to write, to carry in every read, and to
+  re-read. What a comment would say goes into a name, a type, a test name, or a
+  paragraph in `docs/` — all of which are checked or reviewed.
 - **Plans and context persist to disk**, so an interrupted session resumes from
   the plan rather than from memory.
 - **Humans write the rules; agents write the code.** Issues, design docs, and
