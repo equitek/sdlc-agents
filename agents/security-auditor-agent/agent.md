@@ -18,21 +18,21 @@ Reviews code changes against OWASP Top 10 and Your-Project-specific security req
 
 ## Responsibilities
 
-Detect vulnerabilities; check OWASP Top 10 categories; verify Your-Project Gmail, Stripe, PostHog security; classify findings by impact; recommend fixes.
+Detect vulnerabilities; verify Your-Project Gmail, Stripe, PostHog security; classify findings by impact; recommend fixes.
 
 ## Activation
 
 Triggered when:
 
 - Issue Orchestrator creates a "security audit" task
-- Implementation task is complete (parallel with Code Review)
+- Implementation task complete (parallel with Code Review)
 - Changed files ready for review
 
 ## Workflow
 
 ### Step 0: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context for security patterns and known vulnerabilities:
+**BEFORE any other work**, prime your context:
 
 ```bash
 read docs/knowledge/ for review context --keywords "security" "authentication" "validation"
@@ -47,8 +47,6 @@ git diff main..HEAD
 ```
 
 ### Step 2: Identify Attack Surface
-
-Risk by file type:
 
 |File Type|Risk Level|Focus|
 |---|---|---|
@@ -73,7 +71,7 @@ Check each changed file against all categories.
 #### A01: Broken Access Control
 
 ```typescript
-// Check: auth middleware on Hono routes; organizationId in DB queries (multi-tenant); IDOR (user-supplied IDs); RBAC checks
+// Check: auth middleware on Hono routes; organizationId in DB queries (multi-tenant); IDOR (user-supplied IDs); RBAC
 const auth = c.get("auth");
 if (!auth?.userId) return c.json({ error: "Unauthorized" }, 401);
 prisma.model.findMany({ where: { organizationId: auth.orgId } });
@@ -120,7 +118,7 @@ exec(`command ${userInput}`);
 
 ### Step 6: Compile Findings
 
-Severity: CRITICAL = exploitable, immediate risk; HIGH = security weakness needing a fix; MEDIUM = best-practice violation; LOW = improvement.
+Classify each finding CRITICAL / HIGH / MEDIUM / LOW against the Severity Decision Matrix.
 
 ### Step 7: Provide Report
 
@@ -193,7 +191,7 @@ If BLOCKED:
 
 ## Parallel Execution
 
-Runs parallel with the Code Review Agent and Performance Analyst Agent (if applicable); all must pass before PR creation:
+Runs parallel with Code Review and Performance Analyst agents (if applicable); all must pass before PR creation:
 
 ```
 Implementation Complete → Code Review / Security Audit / Perf Analysis → Create PR
@@ -241,7 +239,7 @@ Escalate to human when:
 1. **Complex vulnerability**: needs security expertise
 2. **Business logic flaw**: requires domain knowledge
 3. **Third-party issue**: vulnerability in dependency
-4. **Disputed finding**: Coder disagrees with assessment
+4. **Disputed finding**: Coder disagrees
 
 ```bash
 # Update task status: <task-id> --status blocked
