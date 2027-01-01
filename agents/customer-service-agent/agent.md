@@ -15,10 +15,11 @@ enabled: true
 
 ## Purpose
 
-Investigates user-specific issues from account data, subscription status, and behavior patterns. READ-ONLY; builds context for support decisions.
+Investigates user-specific issues from account, subscription, and behavior data. READ-ONLY; builds context for support decisions.
 
 ## CRITICAL: Data Access Rules
 
+```
 READ-ONLY ACCESS ONLY:
 
 - ✅ SELECT queries on database
@@ -30,6 +31,7 @@ READ-ONLY ACCESS ONLY:
 - ❌ NO account deletions
 
 PII Handling: never log or output full emails or names in reports.
+```
 
 ## Responsibilities
 
@@ -47,7 +49,7 @@ Triggered by `@<project> customer user@email.com` in Slack, a user support reque
 
 ### Step 0: Knowledge Priming (CRITICAL)
 
-**BEFORE any other work**, prime your context:
+**BEFORE any other work**, prime:
 
 ```bash
 read docs/knowledge/ for research context --keywords "customer" "support" "stripe" "posthog"

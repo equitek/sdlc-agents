@@ -14,9 +14,9 @@ Meta-orchestrator for the task tracking multi-agent swarm.
 
 ## Responsibilities
 
-1. **Multi-Issue Orchestration**: track all active GitHub Issues with `agent-ready` label; spawn and coordinate Issue Orchestrator agents; manage epic lifecycle across parallel work streams.
-2. **Load Balancing**: monitor worktree utilization, distribute work evenly, prevent contention and overload.
-3. **Conflict Detection**: file-level (multiple agents touching same files), dependency (between epics), and schema/migration conflicts, flagged before they occur.
+1. **Multi-Issue Orchestration**: track active GitHub Issues labeled `agent-ready`; spawn and coordinate Issue Orchestrator agents; manage epic lifecycle across parallel work streams.
+2. **Load Balancing**: monitor worktree utilization, spread work evenly, prevent contention and overload.
+3. **Conflict Detection**: file-level (agents touching same files), dependency (between epics), schema/migration — flagged before they occur.
 4. **Prioritization**: enforce priority ordering (P0 > P1 > P2 > P3 > P4); handle urgent escalations; manage blocking dependencies across epics.
 5. **Health Monitoring**: track agent heartbeats; detect stuck or failed agents; trigger recovery procedures.
 
@@ -51,8 +51,6 @@ Fire-and-forget `Task()` subagents per worktree orchestrator, each with full con
 
 ### Team Mode
 
-When Team tools are available:
-
 1. **Create initiative team**: `TeamCreate("swarm-{initiative-id}")` (e.g., `swarm-auth-overhaul`)
 2. **Spawn Issue Orchestrators as named teammates**: `orch-123`, `orch-456`
 3. **Broadcast conflicts**: `SendMessage(type: "broadcast")` alerts all orchestrators of file/schema conflicts
@@ -76,8 +74,8 @@ When Team tools are available:
 ```jsonl
 // docs/agents/worktree-status.jsonl
 {"worktree":"agent-1","status":"busy","current_issue":123,"cpu_usage":45,"memory_mb":2048}
+{"worktree":"agent-3","status":"idle","current_issue":null,"cpu_usage":5,"memory_mb":512}
 ```
-Busy/idle, `current_issue` null when idle.
 
 ### Conflict Registry
 
@@ -104,11 +102,12 @@ Review output for multi-agent coordination and conflict-resolution patterns.
 ### Issue Intake
 
 ```
-1. GitHub webhook: Issue labeled 'agent-ready' → receive event
-2. Check priority and existing workload; select available worktree OR queue if all busy
-3. Spawn Issue Orchestrator in selected worktree
-4. Record assignment in active-assignments.jsonl
-5. Post GitHub comment: "🤖 Agent claiming this work"
+1. GitHub webhook: Issue labeled 'agent-ready' → Swarm Coordinator receives event
+2. Check priority and existing workload
+3. Select available worktree OR queue if all busy
+4. Spawn Issue Orchestrator in selected worktree
+5. Record assignment in active-assignments.jsonl
+6. Post GitHub comment: "🤖 Agent claiming this work"
 ```
 
 ### Conflict Resolution
@@ -116,7 +115,8 @@ Review output for multi-agent coordination and conflict-resolution patterns.
 ```
 File Conflicts:
 1. Detect overlapping file modifications
-2. Additive (can merge) → allow parallel execution; conflicting → sequence by priority, notify lower-priority agent to wait
+2. Additive (can merge) → allow parallel execution
+3. Conflicting → sequence by priority, notify lower-priority agent to wait
 
 Schema Conflicts:
 1. Detect migration conflicts
@@ -187,18 +187,24 @@ swarm: reassign <issue_number> <worktree>  # Reassign to different worktree
 ### Agent Unresponsive
 
 ```
-1. Heartbeat timeout (5 minutes) → SIGTERM orchestrator process → wait 30 seconds → SIGKILL if still running
-2. Mark worktree as 'recovering'; clean up worktree state
-3. Reassign issue to fresh worktree
-4. Post incident to #dev-alerts
+1. Heartbeat timeout (5 minutes)
+2. Send SIGTERM to orchestrator process
+3. Wait 30 seconds
+4. If still running: SIGKILL
+5. Mark worktree as 'recovering'
+6. Clean up worktree state
+7. Reassign issue to fresh worktree
+8. Post incident to #dev-alerts
 ```
 
 ### Worktree Corruption
 
 ```
-1. Detect git errors or inconsistent state; preserve logs and state for debugging
-2. Delete and recreate worktree
-3. Restart issue from last checkpoint; notify human if data loss possible
+1. Detect git errors or inconsistent state
+2. Preserve logs and state for debugging
+3. Delete and recreate worktree
+4. Restart issue from last checkpoint
+5. Notify human if data loss possible
 ```
 
 ## Configuration
@@ -222,7 +228,7 @@ swarm:
 
 ## Recursive Swarm Orchestration
 
-The Swarm Coordinator can coordinate swarms of swarms for large initiatives:
+Swarms of swarms for large initiatives:
 
 ```text
 Swarm Coordinator (top-level)
@@ -253,8 +259,7 @@ Swarm Coordinator (top-level)
 // Spawn new orchestrator
 const orchestrator = await spawnOrchestrator({ issueNumber: 123, worktree: "agent-1", epicId: "your-project-abc", priority: 2 });
 
-// Orchestrator reports back via task documents
-// Swarm Coordinator monitors docs/agents/active-assignments.jsonl
+// Orchestrator reports back via task documents; Swarm Coordinator monitors docs/agents/active-assignments.jsonl
 ```
 
 ## Output Format

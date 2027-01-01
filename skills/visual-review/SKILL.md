@@ -57,7 +57,7 @@ No allowlist → **there is no allowlist**: review from prose and say so. Do not
 |Any route rendering secret, vault, or credential material — key **names** included|A screenshot of one is a read of it; names disclose which integrations exist. The rule is over the data, not the screen, so other screens showing those names are refused too|
 |Any screen with a credential entry field|Same reason|
 
-**Named fixtures are the one exception.** A fixture directory served on its own localhost port, with a fixed rooted directory and a stated invariant, is how a controlled page gets reviewed. Give it its own constant and name what it serves — a general "serve it locally and screenshot it" grant is a second arbitrary-target channel beside the allowlist, and a served directory is a directory read of the class the traversal rule refuses.
+**Named fixtures are the one exception.** A fixture directory served on its own localhost port, with a fixed rooted directory and a stated invariant, is how a controlled page gets reviewed. Give it its own constant and name what it serves. A general "serve it locally and screenshot it" grant is a second arbitrary-target channel beside the allowlist — a served directory is a directory read of the class the traversal rule refuses.
 
 ### No interaction, no scripting
 
@@ -68,7 +68,7 @@ No allowlist → **there is no allowlist**: review from prose and say so. Do not
 
 Scripting bypasses the allowlist: `page.evaluate` can call an API that reads a file and render the result **inside the permitted origin with no path ever appearing in a URL**.
 
-Review interaction states from the **static fixture** — author the markup with the project's state classes applied, so `focused`, `hover`, `pressed`, `selected` and `disabled` come from real CSS. The base stylesheet should supply those classes; if not, file the gap — do not script the page.
+Review interaction states from the **static fixture**: author the markup with the project's state classes applied, so `focused`, `hover`, `pressed`, `selected` and `disabled` come from real CSS. The base stylesheet should supply those classes; if not, file the gap — do not script the page.
 
 ### Phase 1: Setup
 
@@ -101,7 +101,7 @@ Capture all five:
 |Size|Why|
 |---|---|
 |`1456×816`|the design's default desktop|
-|`1050×800`|the **narrow-only** band (800–1100px): the rail becomes a button but the page does not yet scroll as one|
+|`1050×800`|the **narrow-only** band (800–1100px): the rail becomes a button but the page does not scroll as one|
 |`390×844`|phone width — triggers both `.is-narrow` and `.is-slim`|
 |`700×900`|the e2e suite's canonical narrow case|
 |`720×450` at 2×|200% zoom on a 1440p screen|
@@ -120,7 +120,7 @@ done
 
 #### Reveal.js presentations
 
-**Presentation decks are out of scope for capture by default.** They are not allowlisted routes; review a deck from its source or by eye. Capturing one later needs the fixture treatment — its own named constant, fixed explicit served root, stated invariant — never a general grant.
+**Presentation decks are out of scope for capture by default.** They are not allowlisted routes; review a deck from its source or by eye. Capturing one later needs the fixture treatment — own named constant, fixed explicit served root, stated invariant — never a general grant.
 
 ### Phase 3: Show and Review Screenshots
 
@@ -133,7 +133,7 @@ open "$dir/page.png"          # local machine with a display
 open "$dir"/*.png
 ```
 
-On a headless or remote machine, **do not** start a web server on the review path — it serves screenshots of the app's own UI, which can hold session content, to every interface.
+On a headless or remote machine, **do not** start a web server on the review path — it exposes screenshots of the app's own UI, which can hold session content, to every interface. Ask the user to open the files directly, or copy them out of the session directory deliberately.
 
 ### Design critique mode
 
@@ -194,7 +194,7 @@ Re-capture only the affected views, review the new images, repeat until the pass
 
 ## Integration Points
 
-**Upstream:** the design review gate's orchestrator (it captures and hands over image paths) and any skill producing visual output. **Downstream:** fixes feed back into the source, then re-capture to verify.
+**Upstream:** the design review gate's orchestrator (it captures and hands over image paths) and any skill producing visual output. **Downstream:** fixes feed back into the source, then re-capture.
 
 ## Verification Checklist
 

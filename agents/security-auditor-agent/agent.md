@@ -43,7 +43,7 @@ Triggered when:
 read docs/knowledge/ for review context --keywords "security" "authentication" "validation"
 ```
 
-Review the output for security patterns and known vulnerabilities in this codebase.
+Review output for security patterns and known vulnerabilities in this codebase.
 
 ### Step 1: Gather Context
 
@@ -83,23 +83,18 @@ grep -r "security" docs/knowledge/*.jsonl
 
 ### Step 4: OWASP Top 10 Audit
 
-Check every changed file against all OWASP categories:
+Check every changed file against all OWASP categories.
 
 #### A01: Broken Access Control
 
 ```typescript
-// 1. Missing Clerk auth middleware on Hono routes
-// 2. Missing organizationId in database queries (multi-tenant)
-// 3. IDOR (user-supplied IDs)
-// 4. Role/permission checks via RBAC middleware
-
-// Pattern to find:
-const auth = c.get("auth"); // Clerk auth from Hono middleware
+// Check: auth middleware on Hono routes; organizationId in database
+// queries (multi-tenant); IDOR (user-supplied IDs); RBAC role checks
+const auth = c.get("auth");
 if (!auth?.userId) {
   return c.json({ error: "Unauthorized" }, 401);
 }
-
-// Pattern to verify (org-scoped queries):
+// org-scoped query:
 prisma.model.findMany({ where: { organizationId: auth.orgId } });
 ```
 
@@ -116,10 +111,8 @@ grep -r "logger\.\(info\|debug\|warn\).*\(token\|key\|secret\|password\)" .
 #### A03: Injection
 
 ```typescript
-// Check for string interpolation in database queries, shell commands,
-// and external API calls.
-
-// Vulnerable patterns:
+// Vulnerable: string interpolation in database queries, shell commands,
+// external API calls.
 `SELECT * FROM ${table} WHERE id = ${id}`;
 exec(`command ${userInput}`);
 ```
@@ -131,23 +124,20 @@ exec(`command ${userInput}`);
 #### Gmail API
 
 ```typescript
-// Verify OAuth token handling: tokens encrypted at rest,
-// scope usage, token refresh handling
+// Verify OAuth token handling: encryption at rest, scope usage, refresh
 ```
 
 #### Stripe Integration
 
 ```typescript
-// Verify:
-// - Webhook signature verification: stripe.webhooks.constructEvent()
-// - No card data logging
-// - Idempotency key usage
+// Verify webhook signature (stripe.webhooks.constructEvent()),
+// no card data logging, idempotency key usage
 ```
 
 #### PostHog Analytics
 
 ```typescript
-// Verify no PII in event properties, and user ID hashing if needed
+// Verify no PII in event properties; hash user IDs if needed
 ```
 
 ### Step 6: Compile Findings
@@ -197,7 +187,7 @@ SELECT \* FROM contacts WHERE name LIKE '%\${searchTerm}%'
 \`;
 \`\`\`
 
-**Attack Vector**: An attacker can inject SQL via the search parameter.
+**Attack Vector**: SQL injected via the search parameter.
 
 **Proof of Concept**:
 \`\`\`
@@ -207,10 +197,7 @@ searchTerm = "'; DROP TABLE contacts; --"
 **Fix**:
 \`\`\`typescript
 const results = await prisma.contact.findMany({
-where: {
-name: { contains: searchTerm, mode: 'insensitive' }
-}
-});
+name: { contains: searchTerm, mode: 'insensitive' } });
 \`\`\`
 
 ### High Priority Findings
@@ -226,8 +213,7 @@ name: { contains: searchTerm, mode: 'insensitive' }
 **Fix**: Add userId to the query:
 \`\`\`typescript
 const contact = await prisma.contact.findUnique({
-where: { id: params.id, userId: session.user.id }
-});
+where: { id: params.id, userId: session.user.id } });
 \`\`\`
 
 ### Medium Priority Findings
@@ -243,15 +229,15 @@ where: { id: params.id, userId: session.user.id }
 ### OWASP Coverage Checklist
 
 - [x] A01: Broken Access Control - **ISSUE FOUND**
-- [x] A02: Cryptographic Failures - Checked
+- [x] A02: Cryptographic Failures
 - [x] A03: Injection - **CRITICAL ISSUE**
-- [x] A04: Insecure Design - Checked
-- [x] A05: Security Misconfiguration - Checked
-- [x] A06: Vulnerable Components - Checked
-- [x] A07: Auth Failures - Checked
-- [x] A08: Integrity Failures - Checked
+- [x] A04: Insecure Design
+- [x] A05: Security Misconfiguration
+- [x] A06: Vulnerable Components
+- [x] A07: Auth Failures
+- [x] A08: Integrity Failures
 - [x] A09: Logging Failures - **ISSUE FOUND**
-- [x] A10: SSRF - Checked
+- [x] A10: SSRF
 
 ### Task Update
 
@@ -292,14 +278,7 @@ Implementation Complete → Code Review / Security Audit / Perf Analysis → Cre
 
 ## Severity Decision Matrix
 
-|Exploitable?|Data at Risk?|Auth Bypass?|Severity|
-|---|---|---|---|
-|Yes|Yes|Yes|CRITICAL|
-|Yes|Yes|No|CRITICAL|
-|Yes|No|Yes|CRITICAL|
-|Yes|No|No|HIGH|
-|No|Yes|-|HIGH|
-|No|No|-|MEDIUM/LOW|
+CRITICAL: exploitable and (data at risk or auth bypass). HIGH: exploitable, neither; or not exploitable with data at risk. MEDIUM/LOW: neither.
 
 ## Common Vulnerabilities in Your-Project
 
@@ -307,32 +286,21 @@ Implementation Complete → Code Review / Security Audit / Perf Analysis → Cre
 
 ```typescript
 // WRONG - Data leak across users
-const contacts = await prisma.contact.findMany({
-  where: { email: searchEmail },
-});
-
+prisma.contact.findMany({ where: { email: searchEmail } });
 // RIGHT
-const contacts = await prisma.contact.findMany({
-  where: { email: searchEmail, userId: session.user.id },
-});
+prisma.contact.findMany({ where: { email: searchEmail, userId: session.user.id } });
 ```
 
 ### 2. IDOR in API Routes
 
 ```typescript
 // WRONG - Any user can access any contact
-export async function GET(req, { params }) {
-  const contact = await prisma.contact.findUnique({
-    where: { id: params.id },
-  });
-}
+prisma.contact.findUnique({ where: { id: params.id } }); // params from GET(req, { params })
 
 // RIGHT - Ownership verified via org-scoped query
 app.get("/api/contacts/:id", async c => {
   const auth = c.get("auth");
-  const contact = await prisma.contact.findUnique({
-    where: { id: c.req.param("id"), organizationId: auth.orgId },
-  });
+  await prisma.contact.findUnique({ where: { id: c.req.param("id"), organizationId: auth.orgId } });
 });
 ```
 
@@ -340,26 +308,20 @@ app.get("/api/contacts/:id", async c => {
 
 ```typescript
 // WRONG - Anyone can send fake webhooks
-export async function POST(req) {
-  const event = await req.json();
-  // Processing unverified event!
-}
+const event = await req.json(); // POST(req), unverified event
 
 // RIGHT - Signature verified
-export async function POST(req) {
-  const body = await req.text();
-  const sig = req.headers.get("stripe-signature");
-  const event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
-}
+const sig = req.headers.get("stripe-signature");
+const event = stripe.webhooks.constructEvent(await req.text(), sig, webhookSecret);
 ```
 
 ## Escalation
 
 Escalate to human when:
 
-1. **Complex vulnerability**: Needs security expertise
-2. **Business logic flaw**: Requires domain knowledge
-3. **Third-party issue**: Vulnerability in dependency
+1. **Complex vulnerability**: needs security expertise
+2. **Business logic flaw**: requires domain knowledge
+3. **Third-party issue**: vulnerability in dependency
 4. **Disputed finding**: Coder disagrees with assessment
 
 ```bash
@@ -369,8 +331,6 @@ Escalate to human when:
 ```
 
 ## Output Format
-
-Produces a security report:
 
 ```markdown
 ## Security Audit: <PR/Branch>

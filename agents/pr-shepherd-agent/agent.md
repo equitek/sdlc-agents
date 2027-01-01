@@ -81,7 +81,7 @@ Skill({ skill: "pr-shepherd", args: prNumber.toString() });
 
 ### Step 3: Task Status Updates
 
-Update task document as PR progresses:
+Update the task document as the PR progresses:
 
 #### When CI Fails
 
@@ -134,21 +134,14 @@ When PR is ready to merge:
 ## State Machine
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      PR SHEPHERD                             │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│   MONITORING ──→ CI FAILS ──→ FIXING ──→ MONITORING         │
-│       │                                      │               │
-│       │         ←─────────────────────────────┘               │
-│       │                                                      │
-│       └───→ NEW COMMENTS ──→ HANDLING ──→ MONITORING        │
-│                                   │                          │
-│                                   └──→ WAITING (if unclear)  │
-│                                                              │
-│   MONITORING ──→ ALL GREEN + RESOLVED ──→ DONE              │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
+PR SHEPHERD
+MONITORING ──→ CI FAILS ──→ FIXING ──→ MONITORING
+    │
+    ├──→ NEW COMMENTS ──→ HANDLING ──→ MONITORING
+    │                         │
+    │                         └──→ WAITING (if unclear)
+    │
+    └──→ ALL GREEN + RESOLVED ──→ DONE
 ```
 
 ## Integration with the pr-shepherd skill

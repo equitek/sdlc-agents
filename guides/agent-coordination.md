@@ -1,30 +1,20 @@
 # Agent Coordination Guide
 
-This guide defines two coordination modes for the task tracking multi-agent swarm. Both modes produce identical work products; only the dispatch mechanism changes.
+Two coordination modes for the task tracking multi-agent swarm. Both produce identical work products; only the dispatch mechanism changes.
 
 ## 1. Mode Detection
 
-At the start of any orchestration workflow, check your available tools:
+At workflow start, check your available tools:
 
 - **If `TeamCreate` and `SendMessage` are available** --> Use Team Mode
-- **Otherwise** --> Use Task Mode (follow existing workflow exactly as documented)
+- **Otherwise** --> Task Mode (follow existing workflow exactly as documented)
 
-This is a single check at workflow start. There is no runtime switching between modes. Task Mode incurs zero overhead -- it is the existing workflow unchanged.
+One check at workflow start; no runtime switching. Task Mode incurs zero overhead -- it is the existing workflow unchanged.
 
 ```text
-Workflow starts
-      |
-      v
-  TeamCreate and SendMessage available?
-      |
-   +--+--+
-   | YES |  --> Team Mode (persistent teammates, direct messaging)
-   +--+--+
-      |
-   +--+--+
-   | NO  |  --> Task Mode (existing workflow, zero changes)
-   +-----+
-
+Workflow starts -> TeamCreate and SendMessage available?
+  YES -> Team Mode (persistent teammates, direct messaging)
+  NO  -> Task Mode (existing workflow, zero changes)
 In EITHER mode:
   - Adversarial reviewers = ALWAYS fresh Task()
   - task documents = source of truth
@@ -32,14 +22,14 @@ In EITHER mode:
   - Human checkpoints = mandatory
 ```
 
-**Key principle**: The work itself (what agents do) is identical in both modes. Only HOW agents are spawned and communicate changes. Every skill file documents both modes; Team Mode is preferred when available, Task Mode is the zero-cost fallback.
+**Key principle**: The work itself (what agents do) is identical in both modes. Only HOW agents are spawned and communicate changes. Every skill file documents both modes; Team Mode is preferred when available, Task Mode the zero-cost fallback.
 
 ## 2. Team Naming Convention
 
 Teams are scoped to the orchestration level that creates them:
 
 |Level|Team Name Pattern|Example|
-|------------------------------|--------------------------|-------------------------|
+|---|---|---|
 |Initiative (Swarm Coordinator)|`swarm-{initiative-id}`|`swarm-auth-overhaul`|
 |Issue (Issue Orchestrator)|`issue-{issue-number}`|`issue-123`|
 |Design Review|`review-{design-doc-name}`|`review-user-auth-design`|
@@ -48,33 +38,33 @@ Teams are ephemeral -- created at workflow start, deleted after completion. Task
 
 ## 3. Task Mode (Default)
 
-Task Mode is the baseline coordination mechanism. It uses fire-and-forget `Task()` subagents. This mode is always available and requires no special tooling.
+Task Mode is the baseline: fire-and-forget `Task()` subagents. Always available, no special tooling.
 
 ### How It Works
 
 1. **Orchestrator spawns subagent** via `Task()` with full context in the prompt
 2. **Subagent executes** independently -- no cross-agent communication
-3. **Subagent returns result** to the orchestrator upon completion
-4. **Orchestrator proceeds** to the next step in the workflow
+3. **Subagent returns result** to the orchestrator on completion
+4. **Orchestrator proceeds** to the next workflow step
 
 ### Characteristics
 
 - Each subagent gets the complete context it needs in its spawn prompt
-- No persistent state between subagent invocations (cold start every time)
+- No persistent state between invocations (cold start every time)
 - Sequential handoffs go through the orchestrator (researcher result fed into architect prompt)
 - Parallel work uses parallel `Task()` calls (e.g., design review panel)
 - This is the current behavior documented in all agent and skill files
 
 ### When Task Mode Is Sufficient
 
-Task Mode works well for most workflows. The overhead of cold starts only becomes significant when:
-- The same agent needs to work on multiple sequential units (e.g., a coder across work units)
-- Design reviews require multiple iteration cycles (5 reviewers x 3 iterations = 15 cold starts)
-- A PR shepherd needs to persist through a long CI/review lifecycle
+Task Mode works for most workflows. Cold-start overhead becomes significant only when:
+- The same agent works on multiple sequential units (e.g., a coder across work units)
+- Design reviews need multiple iteration cycles (5 reviewers x 3 iterations = 15 cold starts)
+- A PR shepherd must persist through a long CI/review lifecycle
 
 ## 4. Team Mode (Enhanced)
 
-Team Mode uses persistent teammates with context retention and direct inter-agent messaging. It is preferred when `TeamCreate` and `SendMessage` tools are available.
+Team Mode uses persistent teammates with context retention and direct inter-agent messaging. Preferred when `TeamCreate` and `SendMessage` are available.
 
 ### How It Works
 
@@ -88,7 +78,7 @@ Team Mode uses persistent teammates with context retention and direct inter-agen
 ### Key Benefits Over Task Mode
 
 |Benefit|Description|
-|---------------------------|---------------------------------------------------------------------------|
+|---|---|
 |**No cold starts**|Coder retains context from WU-001 when starting WU-002|
 |**Direct handoffs**|Researcher sends findings directly to architect via `SendMessage`|
 |**Persistent PR shepherd**|Stays alive through entire PR lifecycle without `run_in_background`|
@@ -97,7 +87,7 @@ Team Mode uses persistent teammates with context retention and direct inter-agen
 
 ### Swarm Coordinator as Team Lead
 
-The Swarm Coordinator creates an initiative-level team and spawns Issue Orchestrators as persistent teammates:
+Creates an initiative-level team and spawns Issue Orchestrators as persistent teammates:
 
 1. `TeamCreate("swarm-{initiative-id}")`
 2. Spawn orchestrators as named teammates (`orch-123`, `orch-456`)
@@ -108,7 +98,7 @@ The Swarm Coordinator creates an initiative-level team and spawns Issue Orchestr
 
 ### Issue Orchestrator as Sub-Team Lead
 
-The Issue Orchestrator creates an issue-level team and spawns specialist agents:
+Creates an issue-level team and spawns specialist agents:
 
 1. `TeamCreate("issue-{number}")`
 2. Spawn specialists: `researcher`, `architect`, `coder`, `shepherd`
@@ -125,10 +115,10 @@ The Design Review Gate creates a review-level team with all reviewers as persist
 1. `TeamCreate("review-{design-doc-name}")`
 2. Spawn reviewers as named teammates (e.g., `pm`, `architect`, `designer`, `security`, `cto`)
 3. Collect verdicts via `SendMessage` to the orchestrator
-4. On revision: message "revised design, please re-review" -- reviewers retain context from previous round
+4. On revision: message "revised design, please re-review" -- reviewers retain context from the previous round
 5. After approval: `shutdown_request` to all reviewers, then `TeamDelete`
 
-This is where Team Mode provides the biggest efficiency gain: design reviews often require 2-3 iterations, and persistent reviewers avoid re-reading the entire design document each cycle.
+Biggest efficiency gain: design reviews often need 2-3 iterations, and persistent reviewers avoid re-reading the entire design document each cycle.
 
 ## 5. Task documents + Team TaskList Bridging
 
@@ -137,7 +127,7 @@ Task documents and Team TaskLists serve different purposes and must be kept in s
 ### Separation of Concerns
 
 |Concern|task documents|Team TaskList|
-|---------------|--------------------------------------|----------------------------------------|
+|---|---|---|
 |**Purpose**|Canonical record of WHAT (durable)|Dispatch of WHO/WHEN (ephemeral)|
 |**Persistence**|Survives across sessions, syncs to git|Deleted with `TeamDelete` after workflow|
 |**Visibility**|Visible to all agents, all sessions|Visible only to team members|
@@ -154,7 +144,7 @@ Task documents and Team TaskLists serve different purposes and must be kept in s
 
 The orchestrator is the ONLY agent that updates task documents. Teammates report completion via `SendMessage` or `TaskUpdate` on the Team TaskList; the orchestrator then runs `mark task complete` on the corresponding task.
 
-**Why**: This prevents race conditions and ensures a single source of truth. Task documents track the canonical state; Team TaskList is just a dispatch mechanism.
+**Why**: Prevents race conditions and keeps a single source of truth. Task documents track canonical state; Team TaskList is just a dispatch mechanism.
 
 ### Task Mode
 
@@ -164,7 +154,7 @@ Bridging is not needed in Task Mode. Subagents update task documents directly as
 
 **Adversarial reviewers MUST be fresh `Task()` instances on EVERY review pass -- even in Team Mode.**
 
-This is the single most important invariant in the entire coordination system. Violating it destroys the adversarial review's value.
+The single most important invariant in the coordination system. Violating it destroys the adversarial review's value.
 
 ### The Rule
 
@@ -176,7 +166,7 @@ This is the single most important invariant in the entire coordination system. V
 
 ### Why
 
-This prevents **anchoring bias**, where a reviewer unconsciously checks for previously-found issues rather than reviewing independently. After a FAIL --> fix --> re-validate cycle, the next reviewer MUST be a completely new `Task()` instance with zero memory of prior reviews.
+This prevents **anchoring bias**, where a reviewer checks for previously-found issues instead of reviewing independently. After a FAIL --> fix --> re-validate cycle, the next reviewer MUST be a completely new `Task()` instance with zero memory of prior reviews.
 
 ### Applies In Both Modes
 
@@ -189,7 +179,7 @@ Team Mode:  Fresh Task() on every review pass     (explicit override of team pat
 
 ## 7. Preserved Invariants
 
-These rules MUST NOT change in either coordination mode. They are mode-agnostic and non-negotiable.
+These rules MUST NOT change in either mode. They are mode-agnostic and non-negotiable.
 
 ### Critical: Adversarial Reviewer Isolation
 
@@ -198,7 +188,7 @@ See Section 6. ALWAYS a fresh `Task()` instance on every single review pass. Nev
 ### Mode-Agnostic Rules
 
 |Invariant|Description|
-|-------------------------------|------------------------------------------------------------------------------|
+|---|---|
 |**Orchestrator-run validation**|Validation is always run directly by the orchestrator, never delegated|
 |**task lifecycle**|Create --> in_progress --> close lifecycle is identical in both modes|
 |**4-phase execution loop**|IMPLEMENT --> VALIDATE --> ADVERSARIAL REVIEW --> COMMIT is mode-agnostic|
@@ -212,39 +202,20 @@ See Section 6. ALWAYS a fresh `Task()` instance on every single review pass. Nev
 
 ### Invariant Rationale
 
-These invariants exist because they encode hard-won lessons about multi-agent coordination failure modes:
-
-- **Orchestrator-run validation** prevents subagents from self-certifying their own work
-- **task lifecycle** ensures every piece of work has a durable, auditable trail
-- **4-phase loop** prevents the "implement and hope" anti-pattern
-- **Knowledge priming** prevents agents from making decisions in ignorance of established patterns
-- **Human checkpoints** keep humans in the loop at critical decision points
-- **Quality gates as blocking** prevents "I'll fix it later" accumulation of tech debt
-- **Max retry + escalation** prevents infinite loops when an agent cannot solve a problem
+These invariants encode hard-won lessons about multi-agent coordination failure modes: orchestrator-run validation stops subagents self-certifying their own work; task lifecycle gives every work unit a durable, auditable trail; the 4-phase loop prevents "implement and hope"; knowledge priming prevents decisions made in ignorance of established patterns; human checkpoints keep humans in the loop at critical decision points; blocking quality gates prevent "I'll fix it later" tech-debt accumulation; max retry + escalation prevents infinite loops when an agent cannot solve a problem.
 
 ## Quick Reference: Mode Comparison
 
 ```text
-+---------------------------+----------------------------+----------------------------+
-|                           |       TASK MODE            |       TEAM MODE            |
-+---------------------------+----------------------------+----------------------------+
-| Availability              | Always                     | When TeamCreate +          |
-|                           |                            | SendMessage available      |
-+---------------------------+----------------------------+----------------------------+
-| Agent lifecycle           | Fire-and-forget            | Persistent teammates       |
-+---------------------------+----------------------------+----------------------------+
-| Context retention         | None (cold start each)     | Retained across work items |
-+---------------------------+----------------------------+----------------------------+
-| Communication             | Via orchestrator only      | Direct SendMessage         |
-+---------------------------+----------------------------+----------------------------+
-| Adversarial reviewer      | Fresh Task() (natural)     | Fresh Task() (enforced)    |
-+---------------------------+----------------------------+----------------------------+
-| update tasks             | Subagent direct            | Orchestrator only          |
-+---------------------------+----------------------------+----------------------------+
-| Team TaskList bridging    | Not needed                 | Required (see Section 5)   |
-+---------------------------+----------------------------+----------------------------+
-| Overhead                  | Zero (existing behavior)   | Team setup/teardown        |
-+---------------------------+----------------------------+----------------------------+
-| Best for                  | Simple issues, single WU   | Multi-WU, iterative review |
-+---------------------------+----------------------------+----------------------------+
+                              TASK MODE                   TEAM MODE
+Availability                  Always                     When TeamCreate +
+                                                         SendMessage available
+Agent lifecycle               Fire-and-forget            Persistent teammates
+Context retention             None (cold start each)     Retained across work items
+Communication                 Via orchestrator only      Direct SendMessage
+Adversarial reviewer          Fresh Task() (natural)     Fresh Task() (enforced)
+update tasks                  Subagent direct            Orchestrator only
+Team TaskList bridging        Not needed                 Required (see Section 5)
+Overhead                      Zero (existing behavior)   Team setup/teardown
+Best for                      Simple issues, single WU   Multi-WU, iterative review
 ```
