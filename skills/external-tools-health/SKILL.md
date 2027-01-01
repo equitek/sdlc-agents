@@ -1,11 +1,8 @@
 ---
 name: external-tools-health
-description: Check whether external AI CLI tools (Codex, Gemini) are installed and configured, and report what is available
+description: Check whether external AI CLI tools (Codex, Gemini) are installed and configured; report what is available.
 ---
 # External Tools Health Check
-
-Check the status of external AI tools (Codex CLI, Gemini CLI) and their
-configuration.
 
 ## Usage
 
@@ -21,16 +18,14 @@ configuration.
    command -v gemini >/dev/null 2>&1 && echo "gemini: available" || echo "gemini: not found"
    ```
 
-2. **Check configuration**: If a `docs/external-tools.yaml` file exists,
-   read it and report which adapters are enabled/disabled.
+2. **Check configuration**: if `docs/external-tools.yaml` exists, read it and report which adapters are enabled/disabled.
 
 3. **Run verification scripts** (if available):
    ```bash
    bash bin/external-tools-verify.sh
    ```
 
-4. **Report status**: Summary table showing each tool's install status,
-   configuration, and reachability.
+4. **Report status**: summary table of each tool's install status, configuration, reachability.
 
 ## Related
 

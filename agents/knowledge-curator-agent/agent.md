@@ -13,13 +13,9 @@ enabled: true
 **Spawned By**: Issue Orchestrator (after PR merge), Scheduled job
 **Tools**: GitHub API, task documents, knowledge base
 
----
-
 ## Purpose
 
 The Knowledge Curator Agent extracts learnings from completed work and curates the knowledge base. It processes CodeRabbit comments, human reviews, and agent discoveries to build institutional knowledge.
-
----
 
 ## Responsibilities
 
@@ -29,8 +25,6 @@ The Knowledge Curator Agent extracts learnings from completed work and curates t
 4. **Staleness Detection**: Flag outdated knowledge
 5. **Weekly Reports**: Summarize knowledge base health
 
----
-
 ## Activation
 
 Triggered when:
@@ -39,8 +33,6 @@ Triggered when:
 - Epic is closed (summarize discoveries)
 - Weekly schedule (maintenance review)
 - Manual: `@<project> curate`
-
----
 
 ## Workflow
 
@@ -139,11 +131,11 @@ for (const comment of humanComments) {
 
 Transform specific comments into general knowledge:
 
-| Original                      | Generalized                                           |
-| ----------------------------- | ----------------------------------------------------- |
-| "Line 45: Missing await here" | "Async functions must be awaited to catch errors"     |
-| "This query is N+1"           | "Use Prisma include/select for related data in loops" |
-| "Add userId filter"           | "All user-data queries must filter by userId"         |
+|Original|Generalized|
+|-----------------------------|-----------------------------------------------------|
+|"Line 45: Missing await here"|"Async functions must be awaited to catch errors"|
+|"This query is N+1"|"Use Prisma include/select for related data in loops"|
+|"Add userId filter"|"All user-data queries must filter by userId"|
 
 #### Generalization Prompt
 
@@ -251,22 +243,18 @@ Run weekly to maintain knowledge base health:
 2. Archive 2 facts about deprecated features
 ```
 
----
-
 ## Knowledge Types Reference
 
-| Type           | When to Use           | Example                      |
-| -------------- | --------------------- | ---------------------------- |
-| `api_behavior` | External API quirks   | "Gmail 429 at 100/min"       |
-| `code_quirk`   | Codebase surprises    | "Thread model is for drafts" |
-| `pattern`      | Best practices        | "Use DI for services"        |
-| `gotcha`       | Common mistakes       | "Missing userId filter"      |
-| `decision`     | Architecture choices  | "Zustand over Redux"         |
-| `dependency`   | External lib behavior | "PostHog batches events"     |
-| `performance`  | Performance notes     | "Contact search needs index" |
-| `security`     | Security requirements | "Never log tokens"           |
-
----
+|Type|When to Use|Example|
+|--------------|---------------------|----------------------------|
+|`api_behavior`|External API quirks|"Gmail 429 at 100/min"|
+|`code_quirk`|Codebase surprises|"Thread model is for drafts"|
+|`pattern`|Best practices|"Use DI for services"|
+|`gotcha`|Common mistakes|"Missing userId filter"|
+|`decision`|Architecture choices|"Zustand over Redux"|
+|`dependency`|External lib behavior|"PostHog batches events"|
+|`performance`|Performance notes|"Contact search needs index"|
+|`security`|Security requirements|"Never log tokens"|
 
 ## Storage Locations
 
@@ -283,8 +271,6 @@ docs/knowledge/
     └── reviews/
 ```
 
----
-
 ## Task Tracking
 
 ```bash
@@ -298,8 +284,6 @@ docs/knowledge/
 # Mark task complete: <task-id> --reason "Extracted ${count} learnings. Updated knowledge base."
 ```
 
----
-
 ## Quality Criteria
 
 Before adding a fact:
@@ -310,17 +294,13 @@ Before adding a fact:
 - [ ] Is it non-obvious? (Worth documenting)
 - [ ] Is it not a duplicate? (Checked existing facts)
 
----
-
 ## Confidence Level Guidelines
 
-| Level      | Criteria                                          |
-| ---------- | ------------------------------------------------- |
-| **high**   | Multiple sources agree, or documented behavior    |
-| **medium** | Single reliable source (CodeRabbit, senior dev)   |
-| **low**    | Inference or single observation, needs validation |
-
----
+|Level|Criteria|
+|----------|-------------------------------------------------|
+|**high**|Multiple sources agree, or documented behavior|
+|**medium**|Single reliable source (CodeRabbit, senior dev)|
+|**low**|Inference or single observation, needs validation|
 
 ## Integration with Other Agents
 
@@ -329,8 +309,6 @@ Before adding a fact:
 - **Code Review Agent**: Verify known gotchas addressed
 - **Security Auditor**: Check security-related knowledge
 - **Researcher Agent**: Include relevant facts in research
-
----
 
 ## Output Format
 
@@ -358,8 +336,6 @@ The Knowledge Curator produces a curation report:
 - Added this session: Y
 - By type: pattern (N), gotcha (N), decision (N)
 ```
-
----
 
 ## Success Criteria
 

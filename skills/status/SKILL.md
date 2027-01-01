@@ -1,13 +1,11 @@
 ---
 name: status
-description: Diagnostic status report — shows the framework installation state, project setup, and potential issues
+description: Diagnostic status report — framework installation state, project setup, potential issues.
 ---
 
 # Status Skill
 
 Generate a diagnostic report of the orchestration framework installation, project configuration, and potential issues across Claude Code, Codex, Gemini, and OpenCode. Useful for troubleshooting and verifying setup or migration.
-
----
 
 ## Checks
 
@@ -55,14 +53,14 @@ Run each check below and present results in a single formatted report. Detect th
 
 When checking a Claude project, check these files in `.claude/commands/`:
 
-| Shim | Expected |
+|Shim|Expected|
 |---|---|
-| `start-task.md` | Routes to `/start-task` |
-| `prime.md` | Routes to `/prime` |
-| `review-design.md` | Routes to `/review-design` |
-| `self-reflect.md` | Routes to `/self-reflect` |
-| `pr-shepherd.md` | Routes to `/pr-shepherd` |
-| `brainstorm.md` | Routes to `/brainstorm` |
+|`start-task.md`|Routes to `/start-task`|
+|`prime.md`|Routes to `/prime`|
+|`review-design.md`|Routes to `/review-design`|
+|`self-reflect.md`|Routes to `/self-reflect`|
+|`pr-shepherd.md`|Routes to `/pr-shepherd`|
+|`brainstorm.md`|Routes to `/brainstorm`|
 
 For each: report Present/Missing. If the file exists but does not contain the framework's routing, flag it as `present (unexpected content)`.
 
@@ -73,7 +71,6 @@ When checking a Codex project, report `not applicable (Codex uses $skill-name in
 - Check for a legacy embedded plugin at `.claude/plugins/<plugin-name>/.claude-plugin/plugin.json`
 - If found: `DETECTED -- run $migrate`
 - If found alongside the marketplace plugin, flag prominently as a conflict
-
 
 ### 6. `gtg` CLI
 
@@ -109,8 +106,6 @@ node --version 2>/dev/null
 
 - If found: report version
 - If not found: `not installed -- the project's *.ts scripts require Node.js. Core orchestration works without it.`
-
----
 
 ## Output Format
 
@@ -148,8 +143,6 @@ When issues are found:
 1. Install `gtg` for the fastest `$pr-shepherd` readiness checks
 3. Configure external tools for cross-model review (`docs/external-tools.yaml`)
 ```
-
----
 
 ## Error Handling
 

@@ -4,36 +4,30 @@
 **Purpose**: Identify security vulnerabilities before code reaches production
 **Version**: 1.0
 
----
-
 ## Overview
 
 This rubric ensures code changes don't introduce security vulnerabilities. Based on OWASP Top 10 and security best practices. Any CRITICAL finding blocks the PR.
 
----
-
 ## Severity Levels
 
-| Level        | Description                                    | Action                           |
-| ------------ | ---------------------------------------------- | -------------------------------- |
-| **CRITICAL** | Exploitable vulnerability, data breach risk    | MUST fix immediately, blocks PR  |
-| **HIGH**     | Security weakness, defense-in-depth gap        | MUST fix before merge            |
-| **MEDIUM**   | Hardening opportunity, best practice violation | SHOULD fix, document if deferred |
-| **LOW**      | Minor improvement, future consideration        | OPTIONAL, note for backlog       |
-
----
+|Level|Description|Action|
+|------------|----------------------------------------------|--------------------------------|
+|**CRITICAL**|Exploitable vulnerability, data breach risk|MUST fix immediately, blocks PR|
+|**HIGH**|Security weakness, defense-in-depth gap|MUST fix before merge|
+|**MEDIUM**|Hardening opportunity, best practice violation|SHOULD fix, document if deferred|
+|**LOW**|Minor improvement, future consideration|OPTIONAL, note for backlog|
 
 ## OWASP Top 10 Checklist
 
 ### A01:2021 - Broken Access Control
 
-| Check                 | Severity | What to Look For                                     |
-| --------------------- | -------- | ---------------------------------------------------- |
-| Missing auth checks   | CRITICAL | Routes without auth middleware                       |
-| Missing org scoping   | CRITICAL | Database queries without `where: { organizationId }` |
-| IDOR vulnerabilities  | CRITICAL | User-supplied IDs used without ownership check       |
-| Privilege escalation  | CRITICAL | Role checks missing or bypassable                    |
-| CORS misconfiguration | HIGH     | Overly permissive origins                            |
+|Check|Severity|What to Look For|
+|---------------------|--------|----------------------------------------------------|
+|Missing auth checks|CRITICAL|Routes without auth middleware|
+|Missing org scoping|CRITICAL|Database queries without `where: { organizationId }`|
+|IDOR vulnerabilities|CRITICAL|User-supplied IDs used without ownership check|
+|Privilege escalation|CRITICAL|Role checks missing or bypassable|
+|CORS misconfiguration|HIGH|Overly permissive origins|
 
 **Code Patterns to Flag**:
 
@@ -54,17 +48,15 @@ const account = await prisma.emailAccount.findUnique({
 });
 ```
 
----
-
 ### A02:2021 - Cryptographic Failures
 
-| Check           | Severity | What to Look For                      |
-| --------------- | -------- | ------------------------------------- |
-| Secrets in code | CRITICAL | API keys, passwords, tokens hardcoded |
-| Secrets in logs | CRITICAL | Logging sensitive data                |
-| Weak encryption | HIGH     | MD5, SHA1 for passwords               |
-| Missing HTTPS   | HIGH     | HTTP URLs for APIs                    |
-| Insecure random | MEDIUM   | Math.random() for security            |
+|Check|Severity|What to Look For|
+|---------------|--------|-------------------------------------|
+|Secrets in code|CRITICAL|API keys, passwords, tokens hardcoded|
+|Secrets in logs|CRITICAL|Logging sensitive data|
+|Weak encryption|HIGH|MD5, SHA1 for passwords|
+|Missing HTTPS|HIGH|HTTP URLs for APIs|
+|Insecure random|MEDIUM|Math.random() for security|
 
 **Code Patterns to Flag**:
 
@@ -79,17 +71,15 @@ logger.info({ apiKey, token }, "Making request");
 const hash = crypto.createHash("md5").update(password);
 ```
 
----
-
 ### A03:2021 - Injection
 
-| Check             | Severity | What to Look For                |
-| ----------------- | -------- | ------------------------------- |
-| SQL injection     | CRITICAL | String concatenation in queries |
-| NoSQL injection   | CRITICAL | Unvalidated objects in queries  |
-| Command injection | CRITICAL | User input in shell commands    |
-| LDAP injection    | CRITICAL | User input in LDAP queries      |
-| XPath injection   | HIGH     | User input in XPath             |
+|Check|Severity|What to Look For|
+|-----------------|--------|-------------------------------|
+|SQL injection|CRITICAL|String concatenation in queries|
+|NoSQL injection|CRITICAL|Unvalidated objects in queries|
+|Command injection|CRITICAL|User input in shell commands|
+|LDAP injection|CRITICAL|User input in LDAP queries|
+|XPath injection|HIGH|User input in XPath|
 
 **Code Patterns to Flag**:
 
@@ -104,38 +94,32 @@ exec(`convert ${userFilename} output.png`);
 prisma.user.findMany({ where: JSON.parse(userInput) });
 ```
 
----
-
 ### A04:2021 - Insecure Design
 
-| Check                             | Severity | What to Look For                |
-| --------------------------------- | -------- | ------------------------------- |
-| Missing rate limiting             | HIGH     | APIs without throttling         |
-| No CAPTCHA on sensitive ops       | MEDIUM   | Registration, password reset    |
-| Excessive data exposure           | HIGH     | Returning more data than needed |
-| Missing business logic validation | HIGH     | Assuming client-side validation |
-
----
+|Check|Severity|What to Look For|
+|---------------------------------|--------|-------------------------------|
+|Missing rate limiting|HIGH|APIs without throttling|
+|No CAPTCHA on sensitive ops|MEDIUM|Registration, password reset|
+|Excessive data exposure|HIGH|Returning more data than needed|
+|Missing business logic validation|HIGH|Assuming client-side validation|
 
 ### A05:2021 - Security Misconfiguration
 
-| Check                    | Severity | What to Look For             |
-| ------------------------ | -------- | ---------------------------- |
-| Debug mode in prod       | HIGH     | Development settings exposed |
-| Default credentials      | CRITICAL | Unchanged passwords          |
-| Unnecessary features     | MEDIUM   | Unused endpoints, features   |
-| Missing security headers | MEDIUM   | CSP, X-Frame-Options, etc.   |
-| Error details exposed    | HIGH     | Stack traces to users        |
-
----
+|Check|Severity|What to Look For|
+|------------------------|--------|----------------------------|
+|Debug mode in prod|HIGH|Development settings exposed|
+|Default credentials|CRITICAL|Unchanged passwords|
+|Unnecessary features|MEDIUM|Unused endpoints, features|
+|Missing security headers|MEDIUM|CSP, X-Frame-Options, etc.|
+|Error details exposed|HIGH|Stack traces to users|
 
 ### A06:2021 - Vulnerable Components
 
-| Check                  | Severity      | What to Look For                |
-| ---------------------- | ------------- | ------------------------------- |
-| Known CVEs             | CRITICAL/HIGH | Outdated dependencies with CVEs |
-| Unmaintained packages  | MEDIUM        | No updates in 2+ years          |
-| Excessive dependencies | LOW           | Large attack surface            |
+|Check|Severity|What to Look For|
+|----------------------|-------------|-------------------------------|
+|Known CVEs|CRITICAL/HIGH|Outdated dependencies with CVEs|
+|Unmaintained packages|MEDIUM|No updates in 2+ years|
+|Excessive dependencies|LOW|Large attack surface|
 
 **Check Command**:
 
@@ -143,47 +127,39 @@ prisma.user.findMany({ where: JSON.parse(userInput) });
 pnpm audit
 ```
 
----
-
 ### A07:2021 - Auth/Session Failures
 
-| Check                    | Severity | What to Look For               |
-| ------------------------ | -------- | ------------------------------ |
-| Weak password policy     | MEDIUM   | No complexity requirements     |
-| Session fixation         | HIGH     | Session ID not rotated on auth |
-| Missing MFA              | MEDIUM   | Sensitive ops without 2FA      |
-| Insecure session storage | HIGH     | Tokens in localStorage         |
-| No session timeout       | MEDIUM   | Long-lived sessions            |
-
----
+|Check|Severity|What to Look For|
+|------------------------|--------|------------------------------|
+|Weak password policy|MEDIUM|No complexity requirements|
+|Session fixation|HIGH|Session ID not rotated on auth|
+|Missing MFA|MEDIUM|Sensitive ops without 2FA|
+|Insecure session storage|HIGH|Tokens in localStorage|
+|No session timeout|MEDIUM|Long-lived sessions|
 
 ### A08:2021 - Software/Data Integrity
 
-| Check                    | Severity | What to Look For                     |
-| ------------------------ | -------- | ------------------------------------ |
-| Unsigned updates         | HIGH     | CI/CD without verification           |
-| Deserialization attacks  | CRITICAL | Unvalidated JSON.parse of user input |
-| Missing integrity checks | MEDIUM   | External resources without SRI       |
-
----
+|Check|Severity|What to Look For|
+|------------------------|--------|------------------------------------|
+|Unsigned updates|HIGH|CI/CD without verification|
+|Deserialization attacks|CRITICAL|Unvalidated JSON.parse of user input|
+|Missing integrity checks|MEDIUM|External resources without SRI|
 
 ### A09:2021 - Logging/Monitoring Failures
 
-| Check              | Severity | What to Look For       |
-| ------------------ | -------- | ---------------------- |
-| Missing audit logs | MEDIUM   | Auth events not logged |
-| PII in logs        | HIGH     | Logging personal data  |
-| No alerting        | MEDIUM   | Failures not monitored |
-
----
+|Check|Severity|What to Look For|
+|------------------|--------|----------------------|
+|Missing audit logs|MEDIUM|Auth events not logged|
+|PII in logs|HIGH|Logging personal data|
+|No alerting|MEDIUM|Failures not monitored|
 
 ### A10:2021 - SSRF
 
-| Check                   | Severity | What to Look For                       |
-| ----------------------- | -------- | -------------------------------------- |
-| Unvalidated URLs        | CRITICAL | User-supplied URLs fetched server-side |
-| Internal network access | CRITICAL | Fetching localhost, internal IPs       |
-| Protocol bypass         | HIGH     | file://, gopher://, etc.               |
+|Check|Severity|What to Look For|
+|-----------------------|--------|--------------------------------------|
+|Unvalidated URLs|CRITICAL|User-supplied URLs fetched server-side|
+|Internal network access|CRITICAL|Fetching localhost, internal IPs|
+|Protocol bypass|HIGH|file://, gopher://, etc.|
 
 **Code Patterns to Flag**:
 
@@ -197,46 +173,40 @@ if (url.includes("localhost") || url.includes("127.0.0.1")) {
 }
 ```
 
----
-
 ## Reference Standards
 
-| Document                                | Purpose                                 |
-| --------------------------------------- | --------------------------------------- |
-| `CLAUDE.md`                             | Architecture, auth patterns, guidelines |
-| `./guides/testing-patterns.md`    | Testing philosophy, mock factories      |
-| TypeScript strict mode                  | Follow conventions from tsconfig.json and ESLint configuration |
-| `docs/SERVICE_INVENTORY.md`             | Service catalog                         |
-
----
+|Document|Purpose|
+|---------------------------------------|---------------------------------------|
+|`CLAUDE.md`|Architecture, auth patterns, guidelines|
+|`./guides/testing-patterns.md`|Testing philosophy, mock factories|
+|TypeScript strict mode|Follow conventions from tsconfig.json and ESLint configuration|
+|`docs/SERVICE_INVENTORY.md`|Service catalog|
 
 ## Project-Specific Checks
 
 ### Auth Security
 
-| Check              | Severity | What to Look For                    |
-| ------------------ | -------- | ----------------------------------- |
-| JWT verification   | CRITICAL | All API routes use auth middleware  |
-| Org scoping        | CRITICAL | All queries scoped to organization  |
-| Webhook signatures | CRITICAL | Webhooks verified via signatures    |
-| Role checks        | HIGH     | RBAC enforced for admin operations  |
+|Check|Severity|What to Look For|
+|------------------|--------|-----------------------------------|
+|JWT verification|CRITICAL|All API routes use auth middleware|
+|Org scoping|CRITICAL|All queries scoped to organization|
+|Webhook signatures|CRITICAL|Webhooks verified via signatures|
+|Role checks|HIGH|RBAC enforced for admin operations|
 
 ### Payment Security
 
-| Check             | Severity | What to Look For                        |
-| ----------------- | -------- | --------------------------------------- |
-| Webhook signature | CRITICAL | Always verify payment webhook signatures |
-| PCI compliance    | HIGH     | Never log or store full card numbers    |
-| Idempotency       | MEDIUM   | Use idempotency keys for payments       |
+|Check|Severity|What to Look For|
+|-----------------|--------|---------------------------------------|
+|Webhook signature|CRITICAL|Always verify payment webhook signatures|
+|PCI compliance|HIGH|Never log or store full card numbers|
+|Idempotency|MEDIUM|Use idempotency keys for payments|
 
 ### Analytics
 
-| Check         | Severity | What to Look For                    |
-| ------------- | -------- | ----------------------------------- |
-| PII in events | HIGH     | No email, names in analytics events |
-| User consent  | MEDIUM   | Analytics respects user preferences |
-
----
+|Check|Severity|What to Look For|
+|-------------|--------|-----------------------------------|
+|PII in events|HIGH|No email, names in analytics events|
+|User consent|MEDIUM|Analytics respects user preferences|
 
 ## Review Output Format
 
@@ -248,8 +218,6 @@ if (url.includes("localhost") || url.includes("127.0.0.1")) {
 ### Summary
 
 <Brief security assessment>
-
----
 
 ### Critical Findings (Blocks PR)
 
@@ -270,8 +238,6 @@ where: { name: { contains: name } }
 });
 \`\`\`
 
----
-
 ### High Priority Findings
 
 #### 2. Missing Auth Check on API Route
@@ -280,8 +246,6 @@ where: { name: { contains: name } }
 **OWASP**: A01:2021 - Broken Access Control
 **Issue**: GET handler doesn't verify session
 **Fix**: Add auth middleware check
-
----
 
 ### Medium Priority Findings
 
@@ -292,14 +256,10 @@ where: { name: { contains: name } }
 **Issue**: Access token logged at debug level
 **Fix**: Remove token from log context
 
----
-
 ### Low Priority / Notes
 
 1. Consider adding rate limiting to /api/auth endpoints
 2. CSP header could be more restrictive
-
----
 
 ### OWASP Coverage
 
@@ -315,8 +275,6 @@ where: { name: { contains: name } }
 - [x] A10: SSRF - Checked
 ```
 
----
-
 ## Approval Criteria
 
 **APPROVED** when:
@@ -329,8 +287,6 @@ where: { name: { contains: name } }
 
 - Any CRITICAL finding exists
 - Multiple HIGH findings without mitigation plan
-
----
 
 ## Common Vulnerability Patterns
 

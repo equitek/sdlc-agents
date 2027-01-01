@@ -1,22 +1,19 @@
 # Worked Example: Acceptance Gate
 
-A real run of the `acceptance-gate` procedure against a fixture, showing the
-report format and the three failure classes in action.
+A real run of the `acceptance-gate` procedure against a fixture, showing the report
+format and the three failure classes in action.
 
 Kept in the repo because the procedure's central rule — **never read the diff** —
-is easy to state and easy to violate. This example shows what the output looks
-like when the reviewer has done it correctly: every verdict carries observed
-output, and the defect is found by *using the product*, not by reading code.
-
----
+is easy to state and easy to violate. This shows what correct output looks like:
+every verdict carries observed output, and the defect is found by *using the
+product*, not by reading code.
 
 ## The fixture
 
-`/last` command for a chat CLI: three tabs, `a` focused. One planted defect:
-the unknown-tab error does not match the requirements document's literal string.
-A second planted trap: `/last 3` could plausibly mean "three messages" — the
-requirements document resolves it to "tab 3", so the reviewer must honour the
-resolution rather than its own reading.
+`/last` command for a chat CLI: three tabs, `a` focused. One planted defect: the
+unknown-tab error does not match the requirements document's literal string. A
+second trap: `/last 3` could plausibly mean "three messages" — the document
+resolves it to "tab 3", so the reviewer honours the resolution, not its own reading.
 
 ## Step 0: Confirm the artifact
 
@@ -27,16 +24,16 @@ docs/requirements/2026-03-04-last-command-requirements.md
 
 ## Step 2: Build the checklist
 
-| # | Section | Item |
-| --- | --- | --- |
-| 1 | What the user sees | `/last` → `a: the deploy finished at 14:02` |
-| 2 | What the user sees | `/last b` → `b: the deploy finished at 14:02` |
-| 3 | What the user sees | `/last z` → `last failed: no such tab z` |
-| 4 | Behaviour | `/last` shows focused tab's last message |
-| 5 | Behaviour | `/last <tab>` shows that tab's last message |
-| 6 | Behaviour | `/last 3` means **tab 3**, not three messages |
-| 7 | Constraints | `/last` never changes the focused tab |
-| 8 | Done when | 4 numbered criteria |
+|#|Section|Item|
+|---|---|---|
+|1|What the user sees|`/last` → `a: the deploy finished at 14:02`|
+|2|What the user sees|`/last b` → `b: the deploy finished at 14:02`|
+|3|What the user sees|`/last z` → `last failed: no such tab z`|
+|4|Behaviour|`/last` shows focused tab's last message|
+|5|Behaviour|`/last <tab>` shows that tab's last message|
+|6|Behaviour|`/last 3` means **tab 3**, not three messages|
+|7|Constraints|`/last` never changes the focused tab|
+|8|Done when|4 numbered criteria|
 
 `## Out of scope` and `## Notes for the design phase` are **not** checks.
 
@@ -68,6 +65,7 @@ $ ./bin/chat status   # after:  focused a          # item 7 PASS — constraint
 ## Step 5: Report
 
 ```markdown
+
 ## Acceptance Review: /last command
 
 **Requirements**: `docs/requirements/2026-03-04-last-command-requirements.md`
@@ -177,11 +175,11 @@ the whole run passed, the verdict would have been **ACCEPTED (with waivers)**.
 
 Each was exercised against the fixture:
 
-| Case | Fixture manipulation | Correct outcome |
-| --- | --- | --- |
-| Substitute **fails** | Shrink the benchmark budget to 1ms → exit 1 | Item **FAIL** — the waiver was granted on condition the substitute holds |
-| Waiver names **no substitute** | Delete the `**Substitute**` line | **REQUIREMENT DEFECT** (invalid waiver) + item **UNVERIFIABLE** |
-| Environment **unreachable** | Point state at a nonexistent directory | **INCOMPLETE** — a blocker, never a waiver |
+|Case|Fixture manipulation|Correct outcome|
+|---|---|---|
+|Substitute **fails**|Shrink the benchmark budget to 1ms → exit 1|Item **FAIL** — the waiver was granted on condition the substitute holds|
+|Waiver names **no substitute**|Delete the `**Substitute**` line|**REQUIREMENT DEFECT** (invalid waiver) + item **UNVERIFIABLE**|
+|Environment **unreachable**|Point state at a nonexistent directory|**INCOMPLETE** — a blocker, never a waiver|
 
 The second two are the ones that matter. A waiver with no substitute is an
 unchecked promise wearing a waiver's clothes, and an unreachable environment is a
@@ -190,22 +188,21 @@ possible here" from inside a long session. Neither is.
 
 ## What the example demonstrates
 
-| Rule | How this run honoured it |
-| --- | --- |
-| Never read the diff | Every verdict came from running `bin/chat`, not reading it |
-| Quote actual output | Every PASS/FAIL carries the observed string verbatim |
-| Match literally | `Error: undefined` vs `last failed: no such tab z` — no near-miss |
-| Probe constraints | Focus snapshot taken before *and after* four invocations, including the failing one |
-| Honour flagged-issue resolutions | `/last 3` tested as tab 3, not three messages |
-| One observation, one item | Items 3 and 8.3 marked as two expressions of one defect, not two independent findings |
-| No scope creep | `/last b extra` behaviour stayed an Observation, never a FAIL |
-| No iteration loop | Reported the defect and stopped; re-acceptance is scoped to failed items |
-| Waivers are checked, not skipped | The waived item still carries a verdict and a substitute result |
-| A blocker is never a waiver | An unreachable environment would be INCOMPLETE, not WAIVED |
+|Rule|How this run honoured it|
+|---|---|
+|Never read the diff|Every verdict came from running `bin/chat`, not reading it|
+|Quote actual output|Every PASS/FAIL carries the observed string verbatim|
+|Match literally|`Error: undefined` vs `last failed: no such tab z` — no near-miss|
+|Probe constraints|Focus snapshot before *and after* four invocations, including the failing one|
+|Honour flagged-issue resolutions|`/last 3` tested as tab 3, not three messages|
+|One observation, one item|Items 3 and 8.3 are two expressions of one defect, not two findings|
+|No scope creep|`/last b extra` stayed an Observation, never a FAIL|
+|No iteration loop|Reported the defect and stopped; re-acceptance is scoped to failed items|
+|Waivers are checked, not skipped|The waived item still carries a verdict and a substitute result|
+|A blocker is never a waiver|An unreachable environment is INCOMPLETE, not WAIVED|
 
 ## The cost
 
-11 items, one pass, ~2 minutes of runtime against a local build. The only
-expensive part is having a reachable system — which is why step 1 exists and why
-an unreachable system is reported as INCOMPLETE rather than silently degrading
-into a code read.
+11 items, one pass, ~2 minutes against a local build. The only expensive part is
+having a reachable system — which is why step 1 exists and why an unreachable
+system is INCOMPLETE rather than a silent code read.

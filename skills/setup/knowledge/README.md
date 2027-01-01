@@ -1,6 +1,6 @@
 # Knowledge Base
 
-This directory contains curated learnings from the agent swarm. Knowledge is extracted from:
+Curated learnings from the agent swarm, extracted from:
 
 - CodeRabbit PR reviews
 - Human code reviews
@@ -12,21 +12,21 @@ This directory contains curated learnings from the agent swarm. Knowledge is ext
 
 ```text
 knowledge/
-  README.md                    # This file
-  codebase-facts.jsonl        # Facts about how the code works
-  api-behaviors.jsonl         # External API quirks and behaviors
-  patterns.jsonl              # Reusable patterns and best practices
-  anti-patterns.jsonl         # Things to avoid
-  gotchas.jsonl               # Common pitfalls and surprises
-  decisions.jsonl             # Architectural decisions with context
-  provenance/                 # Raw inputs for audit trail
-    coderabbit/               # Raw CodeRabbit comments
-    reviews/                  # Raw human review comments
+  README.md            # this file
+  codebase-facts.jsonl # how the code works
+  api-behaviors.jsonl  # external API quirks and behaviors
+  patterns.jsonl       # reusable patterns and best practices
+  anti-patterns.jsonl  # things to avoid
+  gotchas.jsonl        # common pitfalls and surprises
+  decisions.jsonl      # architectural decisions with context
+  provenance/          # raw inputs for audit trail
+    coderabbit/        # raw CodeRabbit comments
+    reviews/           # raw human review comments
 ```
 
 ## Knowledge Fact Format
 
-Each JSONL file contains one fact per line:
+Each JSONL file holds one fact per line:
 
 ```json
 {
@@ -55,24 +55,24 @@ Each JSONL file contains one fact per line:
 
 ## Knowledge Types
 
-| Type           | Description                       | Example                                        |
-| -------------- | --------------------------------- | ---------------------------------------------- |
-| `api_behavior` | How external APIs actually behave | "API returns 429 after ~100 req/min"           |
-| `code_quirk`   | Unexpected behavior in our code   | "Thread model stores drafts only, not threads" |
-| `pattern`      | Reusable approach                 | "Use exponential backoff for rate limits"      |
-| `gotcha`       | Common mistake                    | "Don't forget userId filter on queries"        |
-| `decision`     | Why we chose X over Y             | "Chose Zustand over Redux for simplicity"      |
-| `dependency`   | External dependency behavior      | "PostHog batches events, 30s delay"            |
-| `performance`  | Performance characteristics       | "Contact search is O(n) - needs index"         |
-| `security`     | Security-related knowledge        | "Never log OAuth tokens"                       |
+|Type|Description|Example|
+|---|---|---|
+|`api_behavior`|How external APIs actually behave|"API returns 429 after ~100 req/min"|
+|`code_quirk`|Unexpected behavior in our code|"Thread model stores drafts only, not threads"|
+|`pattern`|Reusable approach|"Use exponential backoff for rate limits"|
+|`gotcha`|Common mistake|"Don't forget userId filter on queries"|
+|`decision`|Why we chose X over Y|"Chose Zustand over Redux for simplicity"|
+|`dependency`|External dependency behavior|"PostHog batches events, 30s delay"|
+|`performance`|Performance characteristics|"Contact search is O(n) - needs index"|
+|`security`|Security-related knowledge|"Never log OAuth tokens"|
 
 ## Confidence Levels
 
-| Level    | Meaning                  | When to Use                   |
-| -------- | ------------------------ | ----------------------------- |
-| `high`   | Verified multiple times  | CodeRabbit + human confirmed  |
-| `medium` | Observed once reliably   | Single source, clear evidence |
-| `low`    | Suspected but unverified | Inference, needs confirmation |
+|Level|Meaning|When to Use|
+|---|---|---|
+|`high`|Verified multiple times|CodeRabbit + human confirmed|
+|`medium`|Observed once reliably|Single source, clear evidence|
+|`low`|Suspected but unverified|Inference, needs confirmation|
 
 ## Usage by Agents
 
@@ -88,13 +88,13 @@ cat docs/knowledge/api-behaviors.jsonl | jq 'select(.affectedServices | contains
 
 ## Contributing Knowledge
 
-Knowledge is added by:
+Added by:
 
-1. **Knowledge Curator Agent** - Automated extraction from PRs
-2. **Human developers** - Manual additions
-3. **Other agents** - Discoveries during work
+1. **Knowledge Curator Agent** - automated extraction from PRs
+2. **Human developers** - manual additions
+3. **Other agents** - discoveries during work
 
-To add knowledge manually:
+Manual addition:
 
 ```bash
 # Append to appropriate file
@@ -104,5 +104,5 @@ echo '{"id": "...", ...}' >> docs/knowledge/gotchas.jsonl
 ## Maintenance
 
 - **Weekly**: Knowledge Curator reviews for staleness
-- **On PR merge**: Extract learnings from CodeRabbit
-- **On incident**: Add post-mortem learnings
+- **On PR merge**: extract learnings from CodeRabbit
+- **On incident**: add post-mortem learnings

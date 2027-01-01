@@ -1,17 +1,6 @@
 ---
 name: copy-harness-feature
-description: >
-  Research how other top-tier LLM agent harnesses implement a feature, then
-  adapt it for this project. Spawns the harness-researcher agent to study
-  existing implementations, consolidates findings into a design
-  doc, and routes through the design review gate. Use this skill whenever the
-  task is to add a feature to this project that likely exists in other
-  harnesses — cron jobs, background tasks, MCP support, diff review,
-  subagent orchestration, git integration, web browsing, file watching,
-  persistent memory, skill systems, or anything where studying prior art
-  would inform the design. Even if the user doesn't say "copy" or "research
-  other harnesses," use this skill when the feature is well-known in the
-  harness ecosystem and this project doesn't have it yet.
+description: "Research how other LLM agent harnesses implement a feature, then adapt it for this project — spawns harness-researcher, consolidates findings, routes through the design review gate. Use for any well-known harness feature this project lacks: cron jobs, background tasks, MCP, diff review, subagent orchestration, git integration, web browsing, file watching, persistent memory, skill systems, and anything where prior art would inform the design — even if the user never says \"copy\" or \"research\"."
 ---
 
 # Copy Harness Feature
@@ -52,43 +41,34 @@ implementation — once the plan is approved, hand off to `start-task` or
 
 ### Phase 1: Frame the Feature
 
-Before spawning research, make sure the feature is well-scoped. A vague
-"add background tasks" produces vague research. Clarify with the user:
+Before spawning research, scope the feature. A vague "add background tasks"
+produces vague research. Clarify with the user:
 
 1. **What exactly does the feature do?** One sentence, user-facing.
-2. **What's the analog here?** Which layer of this project does it touch?
+2. **What's the analog here?** Which layer does it touch?
    - A new module, command, endpoint, opcode, or job — whatever the unit is
    - A new backend/handle in the `Backends` record?
-   - A new channel or provider?
-   - A CLI subcommand?
-   - Frontend UI?
-3. **What are the key design questions?** List 3-5 questions the research
-   should answer. Examples:
+   - A new channel or provider? A CLI subcommand? Frontend UI?
+3. **Key design questions?** 3-5 questions the research should answer. Examples:
    - "How do other harnesses persist scheduled job definitions?"
-   - "What execution model do they use — in-process threads, external
-     processes, or a job queue?"
+   - "What execution model do they use — in-process threads, external processes, or a job queue?"
    - "How do they handle failures, retries, and concurrency limits?"
 
-If the user's description is already specific enough, skip the clarification
-and proceed. Don't over-interview for a clear request.
+Already specific enough? Skip the clarification. Don't over-interview a clear request.
 
 ### Phase 2: Research (Spawn the Harness Researcher)
 
-Spawn the `harness-researcher` agent to investigate how other harnesses
-implement the feature. This is a sub-agent that explores multiple harness
-repos using CodeGraph and web search.
+Spawn the `harness-researcher` agent to investigate how other harnesses implement
+the feature — a sub-agent that explores multiple harness repos using CodeGraph and
+web search.
 
-**Spawn it with:**
+**Spawn it with:** a clear goal describing the feature; context about this
+project's architecture; the key design questions from Phase 1; a request for a
+structured markdown report.
 
-- A clear goal describing the feature to research
-- Context about this project's architecture so the research is relevant
-- The key design questions from Phase 1
-- A request for a structured markdown report
-
-The researcher will explore harnesses like: Claude Code, Cursor, Aider,
-Cline/OpenHands, Devin, SWE-agent, AutoGPT, BabyAGI, AgentGPT, Goose,
-Continue, Kotaemon, Sweep, and others it discovers. For each harness that
-has the feature, the report should cover:
+The researcher explores harnesses like Claude Code, Cursor, Aider,
+Cline/OpenHands, Devin, SWE-agent, AutoGPT, BabyAGI, AgentGPT, Goose, Continue,
+Kotaemon, Sweep, and others it discovers. For each harness that has the feature:
 
 1. **What the feature does** — user-facing description
 2. **How users define/configure it** — API, syntax, config format
@@ -99,14 +79,13 @@ has the feature, the report should cover:
 7. **What works well** — strengths worth copying
 8. **What doesn't work** — weaknesses to avoid
 
-The report should also note which harnesses do NOT have the feature.
+The report also notes which harnesses do NOT have the feature.
 
-**While the researcher runs**, study the relevant parts of the
-codebase so you're ready to synthesize:
+**While the researcher runs**, study the relevant codebase so you're ready to
+synthesize:
 
-- Read the opcode pattern (see the recipe below)
-- Identify which trust level the new feature needs (Trusted / Untrusted /
-  Audited)
+- Read the opcode pattern (recipe below)
+- Identify which trust level the feature needs (Trusted / Untrusted / Audited)
 - Identify which backend/handle it would use or need
 - Check for related existing opcodes it would interact with
 - Note any security invariants that constrain the design
@@ -162,26 +141,20 @@ design doc. The user may want to redirect based on the findings.
 
 ### Phase 4: Design Doc
 
-After the user approves the research synthesis, write a full design doc
-to `docs/specs/<date>-<feature>-design.md`. Follow the existing
-design doc format in that directory — read 1-2 existing specs first to
-match the style.
+After the user approves the research synthesis, write a full design doc to
+`docs/specs/<date>-<feature>-design.md`. Follow the existing format there — read
+1-2 existing specs first to match the style.
 
-The design doc should cover:
+The design doc covers:
 
 1. **Problem statement** — what user need this addresses
-2. **Proposed approach** — the design for this project, informed by
-   the research synthesis
-3. **Opcode specification** — the full `*_MANAGE` opcode with its action
-   enum, input/output JSON schemas, authorization gate, and trust level
+2. **Proposed approach** — the design for this project, informed by the synthesis
+3. **Opcode specification** — the full `*_MANAGE` opcode with its action enum, input/output JSON schemas, authorization gate, and trust level
 4. **Backend design** — new types, stores, or handles needed
-5. **Security analysis** — how the design preserves this project's
-   security invariants
-6. **Testing strategy** — unit tests, integration tests, QuickCheck
-   properties for security-critical pure functions
-7. **File impact** — list of files to create/modify
-8. **Cabal wiring** — new modules in `exposed-modules:` and
-   `other-modules:`
+5. **Security analysis** — how the design preserves this project's security invariants
+6. **Testing strategy** — unit tests, integration tests, QuickCheck properties for security-critical pure functions
+7. **File impact** — files to create/modify
+8. **Cabal wiring** — new modules in `exposed-modules:` and `other-modules:`
 
 ### Phase 5: Design Review Gate (MANDATORY)
 
@@ -209,8 +182,6 @@ After design approval, create an implementation plan:
    - Subagent-driven (parallel sub-agents)
    - Single-session implementation
 5. Hand off to the chosen execution path
-
----
 
 ## Project-specific recipe
 

@@ -1,6 +1,6 @@
 ---
 name: self-reflect
-description: Extract learnings from recent PR reviews, conversations, and session patterns to update the knowledge base
+description: Extract learnings from recent PR reviews, conversations, and session patterns to update the knowledge base.
 ---
 
 # Self-Reflect
@@ -66,14 +66,14 @@ Analyze current context window and optionally historical sessions for implicit i
 
 **Strategic patterns to look for:**
 
-| Pattern                       | Usually indicates          | Value     |
-| ----------------------------- | -------------------------- | --------- |
-| "The problem was..."          | Debugging insight          | High      |
-| "It turns out..."             | Discovery moment           | High      |
-| "We decided to..."            | Architectural decision     | Very High |
-| "The reason we..."            | Rationale worth preserving | Very High |
-| "Unlike what you'd expect..." | Non-obvious behavior       | High      |
-| "Never do X because..."       | Gotcha/pitfall             | High      |
+|Pattern|Usually indicates|Value|
+|-----------------------------|--------------------------|---------|
+|"The problem was..."|Debugging insight|High|
+|"It turns out..."|Discovery moment|High|
+|"We decided to..."|Architectural decision|Very High|
+|"The reason we..."|Rationale worth preserving|Very High|
+|"Unlike what you'd expect..."|Non-obvious behavior|High|
+|"Never do X because..."|Gotcha/pitfall|High|
 
 **Filter**: Only capture insights that are codebase-specific, non-obvious, actionable, and durable.
 
@@ -118,8 +118,6 @@ Present learnings as a numbered list for user selection:
 
 3. **<Brief title>** - <One sentence description>
 
----
-
 Which numbers do you want to capture? (all / 1,2,3 / none)
 ```
 
@@ -138,12 +136,12 @@ Does this look right? (yes / edit)
 
 When a new learning conflicts with an existing one:
 
-| Situation                              | Action                                |
-| -------------------------------------- | ------------------------------------- |
-| New learning is more specific/accurate | New supersedes old                    |
-| Both capture different valid aspects   | Keep both, add distinguishing context |
-| New learning contradicts old           | Ask user which is correct             |
-| Old learning is a subset of new        | Merge into comprehensive learning     |
+|Situation|Action|
+|--------------------------------------|-------------------------------------|
+|New learning is more specific/accurate|New supersedes old|
+|Both capture different valid aspects|Keep both, add distinguishing context|
+|New learning contradicts old|Ask user which is correct|
+|Old learning is a subset of new|Merge into comprehensive learning|
 
 **The key question**: Would having both learnings confuse a naive agent, or complement each other?
 
@@ -153,15 +151,15 @@ For each validated learning, add it to the appropriate knowledge base JSONL file
 
 ### Type Guide
 
-| Type           | When to Use                  | Example                                                 |
-| -------------- | ---------------------------- | ------------------------------------------------------- |
-| `pattern`      | Reusable code patterns       | "Use mock factories for test data"                      |
-| `gotcha`       | Common mistakes/pitfalls     | "Truthy check fails for explicit zero values"           |
-| `security`     | Security-sensitive patterns  | "Always validate JWT server-side"                       |
-| `performance`  | Performance implications     | "Use database indexes for frequent queries"             |
-| `decision`     | Team/architectural decisions | "Prefer Strategy over Template Method for AI providers" |
-| `api_behavior` | External API quirks          | "Prisma findMany returns [] not null"                   |
-| `code_quirk`   | Codebase-specific oddities   | "Thread model is for drafts only, not email threads"    |
+|Type|When to Use|Example|
+|--------------|----------------------------|-------------------------------------------------------|
+|`pattern`|Reusable code patterns|"Use mock factories for test data"|
+|`gotcha`|Common mistakes/pitfalls|"Truthy check fails for explicit zero values"|
+|`security`|Security-sensitive patterns|"Always validate JWT server-side"|
+|`performance`|Performance implications|"Use database indexes for frequent queries"|
+|`decision`|Team/architectural decisions|"Prefer Strategy over Template Method for AI providers"|
+|`api_behavior`|External API quirks|"Prisma findMany returns [] not null"|
+|`code_quirk`|Codebase-specific oddities|"Thread model is for drafts only, not email threads"|
 
 ### Canonicalization Rules
 
@@ -174,11 +172,11 @@ For each validated learning, add it to the appropriate knowledge base JSONL file
 
 ### Confidence Assessment
 
-| Level    | Criteria                                                                       |
-| -------- | ------------------------------------------------------------------------------ |
-| `high`   | Explicit rules (NEVER/ALWAYS), security issues, repeated pattern across 3+ PRs |
-| `medium` | Single PR observation, team preference, architectural guidance                 |
-| `low`    | Speculative, context-dependent, might not always apply                         |
+|Level|Criteria|
+|--------|------------------------------------------------------------------------------|
+|`high`|Explicit rules (NEVER/ALWAYS), security issues, repeated pattern across 3+ PRs|
+|`medium`|Single PR observation, team preference, architectural guidance|
+|`low`|Speculative, context-dependent, might not always apply|
 
 ## Step 6: Deduplication Check
 

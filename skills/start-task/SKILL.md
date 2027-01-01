@@ -1,6 +1,6 @@
 ---
 name: start-task
-description: Begin tracked work on a task with complexity assessment
+description: Begin tracked work on a task with complexity assessment.
 ---
 
 # Start Task
@@ -17,44 +17,41 @@ Determine task complexity and use appropriate workflow for efficient development
 
 ### 0. Pre-Task Checklist
 
-Before starting any new task:
-
 **Context Recovery Check**:
 
 - [ ] Check if `docs/plans/active-plan.md` exists with `status: in-progress`
-- [ ] If YES: An interrupted execution exists. Ask user: "There's an active plan from a previous session. Resume it or start fresh?"
+- [ ] If YES: an interrupted execution exists. Ask: "There's an active plan from a previous session. Resume it or start fresh?"
   - Resume → run `read docs/plans/active-plan.md and docs/context/execution-state.md to reload state` and pick up where execution stopped
-  - Start fresh → mark the old plan as `status: abandoned` and proceed normally
+  - Start fresh → mark the old plan `status: abandoned` and proceed normally
 
 **Knowledge Priming (CRITICAL)**:
 
-- [ ] Run context prime: `read docs/knowledge/ files --keywords "<task-keywords>" --work-type planning`
-- [ ] Review MUST FOLLOW rules and GOTCHAS before proceeding
-- [ ] Note any relevant patterns or decisions that constrain the approach
+- [ ] `read docs/knowledge/ files --keywords "<task-keywords>" --work-type planning`
+- [ ] Review MUST FOLLOW rules and GOTCHAS
+- [ ] Note patterns or decisions that constrain the approach
 
 **PR Check**:
 
-- [ ] Check if there are active PRs with pending comments
+- [ ] Check for active PRs with pending comments
 - [ ] Ask: "Before we start the new task, should we check if there are any PR comments to address?"
-- [ ] If yes, run: `gh pr list --author @me --state open`
-- [ ] Check each PR for new CodeRabbit comments
+- [ ] If yes: `gh pr list --author @me --state open`, then check each PR for new CodeRabbit comments
 
 ### 0.5. External Tools Check (informational only — never blocks the task)
 
-Check if external AI tools (Codex, Gemini) are available for cost savings and cross-model review:
+Check whether external AI tools (Codex, Gemini) are available for cost savings and cross-model review:
 
-- Run the health check scripts to detect installed tools:
-  ```bash
-  command -v codex >/dev/null 2>&1 && echo "codex: available" || echo "codex: not found"
-  command -v gemini >/dev/null 2>&1 && echo "gemini: available" || echo "gemini: not found"
-  ```
-- **If tools are detected but `docs/external-tools.yaml` does not exist**: Suggest the user enable them:
+```bash
+command -v codex >/dev/null 2>&1 && echo "codex: available" || echo "codex: not found"
+command -v gemini >/dev/null 2>&1 && echo "gemini: available" || echo "gemini: not found"
+```
+
+- **Tools detected, `docs/external-tools.yaml` missing**: suggest the user enable them
   > "External tools (Codex/Gemini) are installed but not configured. Create `docs/external-tools.yaml` to enable cost-saving delegation."
-- **If no tools are detected**: Briefly mention they can be installed:
+- **No tools detected**: briefly mention they can be installed
   > "Optional: Install Codex and Gemini CLIs for cost savings and cross-model review."
-- **If tools are configured and working**: No message needed — proceed silently.
+- **Tools configured and working**: proceed silently.
 
-This check is informational only. Always proceed to the task regardless of the result.
+Always proceed to the task regardless of the result.
 
 ### 1. Task Assessment
 
@@ -93,8 +90,6 @@ Then ask the user to confirm your assessment:
 
 ### 1.5. Problem Definition Phase
 
-Before implementation, ensure the problem is well-defined:
-
 **If a GitHub Issue exists:**
 
 ```bash
@@ -108,37 +103,34 @@ gh issue view <number> --json title,body,labels,comments
 # - Human checkpoints (where should we pause for review?)
 ```
 
-If the issue lacks DoD items or clear scope, ask the user to clarify before proceeding.
+If the issue lacks DoD items or clear scope, ask the user to clarify first.
 
 **If no GitHub Issue exists:**
 
-- For **simple tasks**: No issue needed. Proceed directly.
-- For **complex tasks**: An issue is ALWAYS needed. Ask the user:
+- **Simple task**: no issue needed, proceed directly.
+- **Complex task**: an issue is ALWAYS needed. Ask:
   > "This is a complex task. Should I create a GitHub Issue to track it?"
 
 **For Complex tasks, write the requirements document before any design work:**
 
 Load `requirements-capture` and write
 `docs/requirements/<date>-<slug>-requirements.md` — user-facing behaviour only,
-no implementation detail. Present the flagged issues (one line each, every one
-with a default) and get human approval, then freeze the document. This is the
-baseline the Design Review Gate, Plan Review Gate, and Acceptance Gate all
-measure against.
-
-Simple tasks skip it: a requirements doc for a one-line fix is over-process
-pointed the other way.
+no implementation detail. Present flagged issues (one line each, each with a
+default), get human approval, then freeze. This is the baseline the Design Review
+Gate, Plan Review Gate, and Acceptance Gate all measure against. Simple tasks
+skip it: a requirements doc for a one-line fix is over-process pointed the other
+way.
 
 **If the problem is unclear:**
 
 - Route to `superpowers:brainstorming` first to refine the idea into a design
-- **MANDATORY HANDOFF**: After brainstorming commits a design document, you MUST:
-  1. STOP — do NOT proceed directly to `writing-plans` or implementation
-  2. Run the Design Review Gate (`/review-design` or invoke the `design-review-gate` skill)
+- **MANDATORY HANDOFF**: after brainstorming commits a design document you MUST:
+  1. STOP — do NOT proceed to `writing-plans` or implementation
+  2. Run the Design Review Gate (`/review-design` or the `design-review-gate` skill)
   3. Wait for all 5 review agents (PM, Architect, Designer, Security, CTO) to APPROVE
   4. Only after ALL APPROVED, proceed to planning
-- This handoff is required even if the brainstorming skill instructs you to invoke `writing-plans` next. The design review gate catches issues before expensive implementation begins.
-- After design review approval, create a GitHub Issue from the refined design
-- The issue should contain: scope, DoD items, file scope, human checkpoints
+- Required even if the brainstorming skill says to invoke `writing-plans` next. The gate catches issues before expensive implementation.
+- After design review approval, create a GitHub Issue from the refined design: scope, DoD items, file scope, human checkpoints
 
 **Problem Definition outputs:**
 
@@ -179,47 +171,42 @@ If user confirms it's a simple task:
 
 ### 3. Complex Task Flow
 
-If it's a complex task:
-
 - Create an epic: create task document: --title "<task>" --type epic --priority 2`
-- Use the full task completion checklist
-- Consider breaking into smaller tasks as sub-tasks
-- Use extended thinking for planning
-- Create detailed implementation plan
+- Use the full task completion checklist; consider breaking into sub-tasks
+- Use extended thinking for planning; create a detailed implementation plan
 
 #### Orchestrated Execution (for tasks with DoD items)
 
-When the task has a spec with Definition of Done items, use the orchestrated execution pattern:
+With a spec of Definition of Done items:
 
-1. **Requirements capture** — write `docs/requirements/<date>-<slug>-requirements.md` (user-facing behaviour only), present flagged issues with defaults, get human approval, then freeze it. See `skills/requirements-capture/SKILL.md`
+1. **Requirements capture** — write `docs/requirements/<date>-<slug>-requirements.md` (user-facing behaviour only), present flagged issues with defaults, get human approval, freeze. See `skills/requirements-capture/SKILL.md`
 2. **Create implementation plan** — decompose into work units with DoD items, file scopes, dependencies
-3. **Plan Review Gate (BLOCKING)** — submit plan to adversarial review (3 reviewers: Feasibility, Completeness, Scope & Alignment must all PASS). This gate is MANDATORY — do NOT present the plan to the user or begin implementation until all 3 reviewers PASS. See `skills/plan-review-gate/SKILL.md`
+3. **Plan Review Gate (BLOCKING)** — adversarial review (3 reviewers: Feasibility, Completeness, Scope & Alignment must all PASS). MANDATORY — do NOT present the plan to the user or begin implementation until all 3 PASS. See `skills/plan-review-gate/SKILL.md`
 4. **Execute** the 4-phase loop per work unit: IMPLEMENT → VALIDATE → ADVERSARIAL REVIEW → COMMIT
 5. **Final review** after all work units: cross-unit integration check
-6. **Acceptance Gate** — spawn a fresh `qa-agent` to verify the running system against the frozen requirements document. Construction review cannot tell you whether the operator got what they approved. Verdict must be ACCEPTED (with or without waivers). Items inherently unobservable by an agent are waived at requirements approval, never at gate time; blockers are INCOMPLETE, not waivers. See `skills/acceptance-gate/SKILL.md`
-7. **Self-reflect**: Run `/self-reflect` to extract learnings, then commit knowledge base updates
-8. **Create PR** — knowledge base changes are included in the PR
+6. **Acceptance Gate** — a fresh `qa-agent` verifies the running system against the frozen requirements document. Construction review cannot tell you whether the operator got what they approved. Verdict must be ACCEPTED (with or without waivers). Items inherently unobservable by an agent are waived at requirements approval, never at gate time; blockers are INCOMPLETE, not waivers. See `skills/acceptance-gate/SKILL.md`
+7. **Self-reflect**: run `/self-reflect` to extract learnings, then commit knowledge base updates
+8. **Create PR** — knowledge base changes included
 
-See the `orchestrated-execution` skill for the full pattern. Key principles:
-- **Trust nothing, verify everything**: Run quality gates independently, never trust subagent self-reports
-- **Adversarial review**: Fresh reviewer checks each DoD item with file:line evidence
-- **Human checkpoints**: Pause at planned review points before continuing
-- **Recovery**: Max 3 retries per work unit, then escalate with failure history
+See `orchestrated-execution` for the full pattern. Key principles:
+
+- **Trust nothing, verify everything**: run quality gates independently, never trust subagent self-reports
+- **Adversarial review**: fresh reviewer checks each DoD item with file:line evidence
+- **Human checkpoints**: pause at planned review points
+- **Recovery**: max 3 retries per work unit, then escalate with failure history
 - **No shortcuts**: NEVER use `--no-verify` on commits, NEVER skip coverage gates, NEVER skip acceptance, NEVER self-certify
 
 #### Multi-Agent Orchestration (for large features)
 
-For complex tasks requiring multiple phases, consider spawning sub-agents:
-
 **Model specialization guidance:**
 
-| Model  | Best For                                                  |
-| ------ | --------------------------------------------------------- |
-| Opus   | Orchestration, architecture, security analysis, synthesis |
-| Sonnet | Code analysis, implementation, code review, feature work  |
-| Haiku  | Metrics collection, simple analysis, data processing      |
+|Model|Best For|
+|---|---|
+|Opus|Orchestration, architecture, security analysis, synthesis|
+|Sonnet|Code analysis, implementation, code review, feature work|
+|Haiku|Metrics collection, simple analysis, data processing|
 
-**Pattern**: Spawn parallel sub-agents for independent work (e.g., code review + security audit), sequential agents for dependent phases (research -> planning -> implementation).
+**Pattern**: parallel sub-agents for independent work (code review + security audit); sequential for dependent phases (research -> planning -> implementation).
 
 ### 4. Task Escalation
 

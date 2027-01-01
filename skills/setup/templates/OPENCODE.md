@@ -1,23 +1,26 @@
 # Project Instructions
 
-This project uses the multi-agent orchestration framework for OpenCode. It provides specialized agents, commands, and quality gates that enforce TDD, coverage thresholds, and spec-driven development.
+This project uses the multi-agent orchestration framework for OpenCode:
+specialized agents, commands, and quality gates that enforce TDD, coverage
+thresholds, and spec-driven development.
 
 ## How to Work in This Project
 
 ### Starting work
 
-Start by priming context with relevant knowledge, then begin tracked work:
+Prime context with relevant knowledge, then begin tracked work:
 
 ```text
 /prime
 /start-task <task-description>
 ```
 
-This primes the agent with relevant knowledge, guides you through scoping, and picks the right level of process for the task.
+This primes the agent with relevant knowledge, guides scoping, and picks the
+right level of process.
 
 ### Design review (limited in this POC)
 
-After writing a design document, you can request a review:
+After writing a design document, request a review:
 
 ```text
 /review-design
@@ -26,30 +29,31 @@ After writing a design document, you can request a review:
 > **POC limitation:** the full parallel review gate uses 5 specialist reviewers
 > (PM, Architect, Designer, Security, CTO). In this POC only `@architect-agent`
 > is registered, so `/review-design` runs a single architecture-focused review,
-> not the full 5-agent gate. The remaining reviewers will be added in follow-up PRs.
+> not the full 5-agent gate. The rest arrive in follow-up PRs.
 
 ### Available Commands
 
-| Command | Purpose |
+|Command|Purpose|
 |---|---|
-| `/prime` | Load relevant knowledge from the knowledge base |
-| `/start-task` | Begin tracked work on a task with complexity assessment |
-| `/review-design` | Architecture-focused design review (single `@architect-agent` in this POC, not the full 5-agent gate) |
+|`/prime`|Load relevant knowledge from the knowledge base|
+|`/start-task`|Begin tracked work with complexity assessment|
+|`/review-design`|Architecture-focused design review (single `@architect-agent` in this POC, not the full 5-agent gate)|
 
 ### Available Agents
 
-| Agent | Purpose |
+|Agent|Purpose|
 |---|---|
-| `@issue-orchestrator` | Main coordinator per issue — spawns sub-agents, runs 4-phase execution loop |
-| `@architect-agent` | Reviews technical architecture and creates implementation plans |
+|`@issue-orchestrator`|Main coordinator per issue — spawns sub-agents, runs the 4-phase execution loop|
+|`@architect-agent`|Reviews technical architecture and creates implementation plans|
 
 ## POC Scope
 
-This is an initial POC integration. 3 of 13 commands and 2 of 19 agents are registered. Remaining commands and agents will be added incrementally in follow-up PRs.
+An initial POC integration: 3 of 13 commands and 2 of 19 agents registered.
+Remaining commands and agents arrive incrementally in follow-up PRs.
 
 ## Current Limitations
 
 - task tracking via `.opencode/plugins` is not yet implemented
-- Session hooks (compacting, session events) are not configured
-- Skills discovery is not wired
-- The full agent roster (17 remaining) is not registered
+- session hooks (compacting, session events) are not configured
+- skills discovery is not wired
+- the full agent roster (17 remaining) is not registered

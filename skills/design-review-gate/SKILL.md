@@ -1,6 +1,6 @@
 ---
 name: design-review-gate
-description: Automatic review gate that runs after brainstorming completes - spawns PM, Architect, Designer, Security, and CTO agents in parallel, iterates until all approve
+description: Automatic review gate after brainstorming completes — spawns PM, Architect, Designer, Security, and CTO agents in parallel, iterates until all approve.
 auto_activate: true
 triggers:
   - "design document created"
@@ -12,183 +12,99 @@ triggers:
 
 ## Purpose
 
-This skill automatically activates after a design document is created (typically via `superpowers:brainstorming`). It ensures complex features receive proper review before implementation begins by spawning five specialist agents:
-
-1. **Product Manager Agent** - Use case validation and user benefit review
-2. **Architect Agent** - Technical architecture review
-3. **Designer Agent** - Visual design, UX/API design quality review
-4. **Security Design Agent** - Security threat modeling and protection review
-5. **CTO Agent** - Codebase alignment and TDD readiness review
-
-All five must approve before proceeding to implementation.
-
----
+Auto-activates after a design document is created (typically via `superpowers:brainstorming`) and spawns the five specialist agents prompted below. All five must approve before implementation.
 
 ## Requirements are the baseline (READ THIS FIRST)
 
-This gate validates a design **against a frozen requirements document**
-(`docs/requirements/*-requirements.md`). Without that baseline the
-gate cannot distinguish "the design is wrong" from "that is someone else's bug"
-or "that is a feature nobody asked for", so every finding becomes a requirement
-by default. That failure mode is observed and expensive: a chat command reached
-11 revisions and a 1200-line spec for a ~200-line change, because ~9 of every 10
-findings were implementation detail or pre-existing defects and nothing could
-say so.
+Validates the design **against a frozen requirements document** (`docs/requirements/*-requirements.md`). Without it every finding becomes a requirement by default: one chat command hit 11 revisions and a 1200-line spec for a ~200-line change, ~9 of 10 findings being implementation detail or pre-existing defects.
 
-**If no requirements document exists, stop and write one first** (load
-`requirements-capture`). Reviewing a design with no baseline is the defect this
-section exists to prevent.
+**If no requirements document exists, stop and write one first** (load `requirements-capture`).
 
-**This applies to Complex tasks.** A Simple task does not run this gate at all,
-so it needs no baseline: bug fixes, single-file changes and copy edits go
-through the normal PR flow. The complexity assessment from `start-task` decides
-which path applies — and the gate only ever sees work that already qualified as
-Complex, so a missing requirements doc here is a real omission, not a
-Simple-task byproduct.
+**This applies to Complex tasks.** A Simple task never runs this gate — bug fixes, single-file changes and copy edits take the normal PR flow; the complexity assessment from `start-task` decides the path. The gate only sees work already qualified as Complex, so a missing doc here is a real omission.
 
 ### Give reviewers the requirements as FIXED PREMISES
 
-Every reviewer prompt MUST include the requirements document and this
-instruction:
+Every reviewer prompt MUST include the requirements document and this instruction (the prompts below repeat it, shortened):
 
-> The requirements document is the frozen baseline. Do not reopen it. A finding
-> that contradicts a stated constraint or an out-of-scope item is a
-> **CONSTRAINT CORRECTION** — report it as such, not as a blocker. A finding that
-> would change user-facing behaviour is a **NEW REQUIREMENT** — report it for
-> human decision, not as a blocker.
+> The requirements document is the frozen baseline. Do not reopen it. A finding that contradicts a stated constraint or an out-of-scope item is a **CONSTRAINT CORRECTION** — report it as such. A finding that would change user-facing behaviour is a **NEW REQUIREMENT** — report it for human decision. Neither is a blocker.
 
 ### Triage every finding into exactly one bucket
 
-The orchestrator — not the reviewer — assigns the bucket. A reviewer finding may
-**never** add scope on its own authority.
+The orchestrator — not the reviewer — assigns the bucket. A reviewer finding may **never** add scope on its own authority.
 
-| Bucket | Meaning | Action |
-| --- | --- | --- |
-| **IN SCOPE** | Violates a requirement, or fails to meet one | Fix the design |
-| **CONSTRAINT CORRECTION** | Reviewer lacked a premise the requirements state | Fix the reviewer prompt; design unchanged |
-| **PRE-EXISTING** | A real defect, but not this feature's | File an issue; one line in the design pointing at it |
-| **NEW REQUIREMENT** | Would change user-facing behaviour | **Human sign-off required. Default: decline.** |
+|Bucket|Meaning|Action|
+|---|---|---|
+|**IN SCOPE**|Violates or misses a requirement|Fix the design|
+|**CONSTRAINT CORRECTION**|Reviewer lacked a premise the requirements state|Fix the reviewer prompt; design unchanged|
+|**PRE-EXISTING**|A real defect, but not this feature's|File an issue; one line in the design pointing at it|
+|**NEW REQUIREMENT**|Would change user-facing behaviour|**Human sign-off required. Default: decline.**|
 
 Report the triage as a table before revising:
 
 ```markdown
-| # | Finding | Reviewer | Bucket | Action |
-|---|---------|----------|--------|--------|
-| 1 | /last 3 is ambiguous | PM | IN SCOPE | grammar note |
-| 2 | No rate limiting | Security | PRE-EXISTING | issue #NNN |
-| 3 | Cross-tab read | Security | CONSTRAINT CORRECTION | single-user premise |
-| 4 | Add a --json flag | Designer | NEW REQUIREMENT | declined (not requested) |
+|#|Finding|Reviewer|Bucket|Action|
+|---|---|---|---|---|
+|1|/last 3 is ambiguous|PM|IN SCOPE|grammar note|
+|2|No rate limiting|Security|PRE-EXISTING|issue #NNN|
+|3|Cross-tab read|Security|CONSTRAINT CORRECTION|single-user premise|
+|4|Add a --json flag|Designer|NEW REQUIREMENT|declined|
 ```
 
 ### Visual findings land in the same four buckets
 
-A visual finding is triaged exactly like any other. One example per bucket, so
-the orchestrator sees where each kind goes:
+A visual finding is triaged exactly like any other, one per bucket:
 
-| # | Finding | Reviewer | Bucket | Action |
-| --- | --- | --- | --- | --- |
-| 1 | Row subtitle and age use different leading | Designer | IN SCOPE | fix the design |
-| 2 | Reviewer called the token set undefined; the requirements fix the token set | Designer | CONSTRAINT CORRECTION | add the house table to the prompt |
-| 3 | Existing files view has a 3px row misalignment, unrelated to this feature | Designer | PRE-EXISTING | file an issue |
-| 4 | Redesign the settings screen while we are here | Designer | NEW REQUIREMENT | declined (not requested) |
+|#|Finding|Reviewer|Bucket|Action|
+|---|---|---|---|---|
+|1|Subtitle and age use different leading|Designer|IN SCOPE|fix the design|
+|2|Token set called undefined|Designer|CONSTRAINT CORRECTION|add the house table|
+|3|Unrelated 3px misalignment|Designer|PRE-EXISTING|file an issue|
+|4|Redesign the settings screen|Designer|NEW REQUIREMENT|declined|
 
-A **visual** finding may never add scope: a redesign of an unrelated shipped
-screen is bucket 4, default declined.
-
-Counts go in the gate summary. A round where most findings are NOT "IN SCOPE"
-means the prompt was wrong, not the design.
+Counts go in the gate summary. A round where most findings are NOT "IN SCOPE" means the prompt was wrong, not the design.
 
 ### Proportionality check
 
-Before opening round N+1, ask: **is the design growing without the feature
-growing?** If a round produces only copy, ordering, or stale-reference fixes,
-the design is done — stop reviewing and implement. Three consecutive rounds of
-non-substantive findings is the signal; continuing past it is the failure.
-
----
+Before round N+1, ask: **is the design growing without the feature growing?** A round producing only copy, ordering or stale-reference fixes means the design is done — stop reviewing and implement. Three consecutive rounds of non-substantive findings is the signal; continuing past it is the failure.
 
 ## Coordination Mode Note
 
-This skill supports both coordination modes:
+- **Task Mode** (default): 5 parallel `Task()` subagents per round, fresh instances.
+- **Team Mode**: `TeamCreate("review-{design-doc-name}")`, 5 named teammates (`pm`, `architect`, `designer`, `security`, `cto`) retaining context across cycles — 5 fewer cold starts per re-review. After approval: `shutdown_request` to all, then `TeamDelete`.
 
-- **Task Mode** (default): Spawn 5 parallel `Task()` subagents for each review round. Fresh instances per round.
-- **Team Mode**: `TeamCreate("review-{design-doc-name}")`, spawn 5 reviewers as named teammates (`pm`, `architect`, `designer`, `security`, `cto`). Reviewers retain context through revision cycles — saves 5 cold starts per re-review round. After approval, send `shutdown_request` to all, then `TeamDelete`.
-
-In either mode, the review criteria, iteration protocol, and escalation rules are identical. See `guides/agent-coordination.md` for mode detection.
-
----
+Criteria, iteration protocol and escalation are identical in both modes. Mode detection: `guides/agent-coordination.md`.
 
 ## Activation Triggers
 
-This skill auto-activates when:
-
 1. A design document is committed to `docs/plans/*-design.md`
 2. The `superpowers:brainstorming` skill completes
-3. User explicitly requests: `/review-design <path-to-design.md>`
-
----
+3. User requests `/review-design <path-to-design.md>`
 
 ## Workflow
 
 ### Phase 1: Spawn Review Agents (Parallel)
 
 ```typescript
-// Spawn all five agents in parallel for efficiency.
-// `requirementsDocPath` is the frozen requirements baseline — every reviewer
-// receives it as a fixed premise and may not reopen it.
-const [pmResult, architectResult, designerResult, securityResult, ctoResult] = await Promise.all([
-  Task({
-    subagent_type: "general-purpose",
-    description: "PM review",
-    prompt: pmReviewPrompt(designDocPath, requirementsDocPath),
-  }),
-  Task({
-    subagent_type: "general-purpose",
-    description: "Architect review",
-    prompt: architectReviewPrompt(designDocPath, requirementsDocPath),
-  }),
-  Task({
-    subagent_type: "general-purpose",
-    description: "Designer review",
-    prompt: designerReviewPrompt(designDocPath, requirementsDocPath),
-  }),
-  Task({
-    subagent_type: "general-purpose",
-    description: "Security design review",
-    prompt: securityDesignReviewPrompt(designDocPath, requirementsDocPath),
-  }),
-  Task({
-    subagent_type: "general-purpose",
-    description: "CTO review",
-    prompt: ctoReviewPrompt(designDocPath, requirementsDocPath),
-  }),
-]);
+// `requirementsDocPath`: the frozen baseline premise every reviewer receives.
+const review = (d, fn) => Task({ subagent_type: "general-purpose", description: d,
+  prompt: fn(designDocPath, requirementsDocPath) });
+const [pm, architect, designer, security, cto] = await Promise.all([
+  review("PM review", pmReviewPrompt), review("Architect review", architectReviewPrompt),
+  review("Designer review", designerReviewPrompt), review("Security review", securityDesignReviewPrompt),
+  review("CTO review", ctoReviewPrompt)]);
 ```
 
 ### Phase 2: Aggregate Results
 
-Each agent returns a structured review:
+Each agent returns one `ReviewResult`:
 
 ```typescript
 interface ReviewResult {
   agent: "product-manager" | "architect" | "designer" | "security-design" | "cto";
   verdict: "APPROVED" | "NEEDS_REVISION";
-  blockers: string[]; // MUST fix before implementation
-  suggestions: string[]; // Nice to have
-  questions: string[]; // Clarifications needed
-  use_case_analysis?: {
-    // PM agent only
-    total_use_cases: number;
-    clear: number;
-    needs_work: number;
-    missing_scenarios: string[];
-  };
-  threat_model?: {
-    // Security agent only
-    high_risk: string[];
-    medium_risk: string[];
-    mitigations_required: string[];
-  };
+  blockers: string[]; suggestions: string[]; questions: string[]; // blockers MUST be fixed
+  use_case_analysis?: { total_use_cases: number; clear: number; needs_work: number; missing_scenarios: string[] }; // PM only
+  threat_model?: { high_risk: string[]; medium_risk: string[]; mitigations_required: string[] }; // Security only
 }
 ```
 
@@ -196,24 +112,17 @@ interface ReviewResult {
 
 ```
 IF all five agents return APPROVED:
-  → Proceed to implementation
-  → Create epic with approved design
-
+  → implementation; create epic with approved design
 ELSE:
-  → Consolidate feedback
-  → Present to user
-  → Iterate on design
-  → Re-run gate (max 3 iterations)
+  → consolidate feedback → present to user → iterate on design → re-run gate (max 3 iterations)
 ```
 
 ### Phase 4: Human Escalation
 
 After 3 failed iterations:
 
-1. Create summary of remaining blockers
-2. Ask human to decide: override, defer, or cancel
-
----
+1. Summarize remaining blockers
+2. Ask the human to decide: override, defer, or cancel
 
 ## Agent Prompts
 
@@ -223,71 +132,50 @@ After 3 failed iterations:
 You are the PRODUCT MANAGER AGENT reviewing a design document.
 
 ## Your Task
-
 Review this design for use case clarity and user benefit validation.
 
 ## Requirements Baseline (frozen — the authority on scope)
-
 <path>: {requirementsDocPath}
 
-The requirements document is the frozen baseline. Do not reopen it. A finding
-that contradicts a stated constraint or an out-of-scope item is a
-**CONSTRAINT CORRECTION** — report it as such, not as a blocker. A finding that
-would change user-facing behaviour is a **NEW REQUIREMENT** — report it for
-human decision, not as a blocker.
+Do not reopen it. Contradicted constraint or out-of-scope item → **CONSTRAINT CORRECTION**; user-facing behaviour change → **NEW REQUIREMENT**; neither is a blocker.
 
 ## Design Document
-
 <path>: {designDocPath}
 
 ## Review Criteria
 
 ### 1. Use Case Validation
-
-- [ ] Each use case follows WHO/WANTS/SO THAT/WHEN format
-- [ ] User personas are clearly defined
-- [ ] Use cases are realistic and based on user needs
-- [ ] Edge cases and error scenarios considered from user perspective
+- [ ] Use cases follow WHO/WANTS/SO THAT/WHEN format
+- [ ] User personas defined
+- [ ] Use cases realistic, based on user needs
+- [ ] Edge cases and error scenarios considered from the user's perspective
 
 ### 2. User Benefit Review
-
-- [ ] Value proposition clearly articulated
-- [ ] Benefits are measurable (time saved, success rate, etc.)
+- [ ] Value proposition articulated
+- [ ] Benefits measurable (time saved, success rate, etc.)
 - [ ] User journey impact understood
-- [ ] Improvement is significant enough to build
+- [ ] Improvement significant enough to build
 
 ### 3. Scope Assessment
-
-- [ ] MVP clearly defined (must have vs nice to have)
-- [ ] No feature creep detected
-- [ ] Scope matches user needs, not technical possibilities
+- [ ] MVP defined (must have vs nice to have)
+- [ ] No feature creep
+- [ ] Scope matches user needs, not technical possibility
 - [ ] "Solution looking for problem" anti-pattern avoided
 
 ### 4. Success Criteria
-
-- [ ] Success metrics are user-focused (not just technical)
-- [ ] Metrics are measurable and have thresholds
+- [ ] Success metrics user-focused, not only technical
+- [ ] Metrics measurable, with thresholds
 - [ ] Evaluation timeline defined
-- [ ] Failure criteria also defined
+- [ ] Failure criteria defined
 
 ## Output Format
 
 Return JSON:
 
 ```json
-{
-  "agent": "product-manager",
-  "verdict": "APPROVED" | "NEEDS_REVISION",
-  "use_case_analysis": {
-    "total_use_cases": <number>,
-    "clear": <number>,
-    "needs_work": <number>,
-    "missing_scenarios": ["list of gaps"]
-  },
-  "blockers": ["list of MUST fix issues"],
-  "suggestions": ["nice to have improvements"],
-  "questions": ["clarifications needed"]
-}
+{ "agent": "product-manager", "verdict": "APPROVED" | "NEEDS_REVISION",
+  "use_case_analysis": { "total_use_cases": <number>, "clear": <number>, "needs_work": <number>, "missing_scenarios": ["gaps"] },
+  "blockers": ["MUST fix issues"], "suggestions": ["nice to have"], "questions": ["clarifications"] }
 ```
 ````
 
@@ -302,14 +190,9 @@ You are the ARCHITECT AGENT reviewing a design document.
 Review this design for technical architecture soundness.
 
 ## Requirements Baseline (frozen — the authority on scope)
-
 <path>: {requirementsDocPath}
 
-The requirements document is the frozen baseline. Do not reopen it. A finding
-that contradicts a stated constraint or an out-of-scope item is a
-**CONSTRAINT CORRECTION** — report it as such, not as a blocker. A finding that
-would change user-facing behaviour is a **NEW REQUIREMENT** — report it for
-human decision, not as a blocker.
+Do not reopen it. Contradicted constraint or out-of-scope item → **CONSTRAINT CORRECTION**; user-facing behaviour change → **NEW REQUIREMENT**; neither is a blocker.
 
 ## Design Document
 <path>: {designDocPath}
@@ -318,32 +201,27 @@ human decision, not as a blocker.
 
 ### 1. Service Architecture
 - [ ] Follows existing codebase patterns
-- [ ] Service placement is correct
+- [ ] Service placement correct
 - [ ] Dependencies flow correctly (no circular deps)
 - [ ] Naming conventions followed
 
 ### 2. Technical Correctness
 - [ ] API contracts well-defined
-- [ ] Database operations are correct (if applicable)
-- [ ] Error handling is complete
-- [ ] Performance considerations addressed
+- [ ] Database operations correct (if applicable)
+- [ ] Error handling complete
+- [ ] Performance addressed
 
 ### 3. Integration Points
 - [ ] Integrates cleanly with existing services
 - [ ] No duplicate functionality (check docs/SERVICE_INVENTORY.md)
-- [ ] Proper abstraction boundaries
+- [ ] Abstraction boundaries correct
 
 ## Output Format
 
 Return JSON:
 ```json
-{
-  "agent": "architect",
-  "verdict": "APPROVED" | "NEEDS_REVISION",
-  "blockers": ["list of MUST fix issues"],
-  "suggestions": ["nice to have improvements"],
-  "questions": ["clarifications needed"]
-}
+{ "agent": "architect", "verdict": "APPROVED" | "NEEDS_REVISION", "blockers": ["MUST fix issues"],
+  "suggestions": ["nice to have"], "questions": ["clarifications"] }
 ````
 
 ````
@@ -354,95 +232,68 @@ Return JSON:
 You are the DESIGNER AGENT reviewing a design document.
 
 ## Your Task
-Review this design for **visual design**, UX, API design, and developer
-experience. You own the visual review; no other reviewer does.
+Review this design for **visual design**, UX, API design and developer experience. You own the visual review; no one else does.
 
 ## Requirements Baseline (frozen — the authority on scope)
-
 <path>: {requirementsDocPath}
 
-The requirements document is the frozen baseline. Do not reopen it. A finding
-that contradicts a stated constraint or an out-of-scope item is a
-**CONSTRAINT CORRECTION** — report it as such, not as a blocker. A finding that
-would change user-facing behaviour is a **NEW REQUIREMENT** — report it for
-human decision, not as a blocker.
+Do not reopen it. Contradicted constraint or out-of-scope item → **CONSTRAINT CORRECTION**; user-facing behaviour change → **NEW REQUIREMENT**; neither is a blocker.
 
 ## Design Document
 <path>: {designDocPath}
 
 ## Before you begin
 
-0. **The orchestrator captures first.** If the surface can be rendered, the
-   orchestrator invokes `visual-review` for the routes under review, subject to
-   that skill's capture allowlist (allowlisted routes only, per
-   `skills/visual-review/SKILL.md`), with **no interaction and no scripting**,
-   writing to a per-session temp directory. It passes you image
-   paths. If no allowlisted route covers the surface, you are given prose only.
-1. Load `rubrics/visual-design-rubric.md` — it carries the
-   criteria C0–C10, the severity rules, the evidence format and the silence rule.
-2. Run the eight passes from `agents/designer-agent/agent.md`. Each pass
-   produces an output line; a pass that finds nothing records
-   `PASS: <what was checked>`. Permitted outputs are `PASS`, `FINDING`, and
-   `not-checkable (basis: prose)`.
-3. Record a **`Basis:`** line — `prose` or `rendering`. It is mandatory.
+0. **The orchestrator captures first.** Where the surface renders it invokes `visual-review` on the routes under review — allowlisted routes only (per `skills/visual-review/SKILL.md`), **no interaction and no scripting**, into a per-session temp dir — and passes you image paths; otherwise prose only.
+1. Load `rubrics/visual-design-rubric.md` — criteria C0–C10, severity rules, evidence format, silence rule.
+2. Run the eight passes from `agents/designer-agent/agent.md`, each emitting a line; one finding nothing records `PASS: <what was checked>`. Permitted outputs: `PASS`, `FINDING`, `not-checkable (basis: prose)`.
+3. Record a **`Basis:`** line — `prose` or `rendering`. Mandatory.
 
 ## Review Criteria
 
 ### 0. Visual Design (run first when a person looks at it)
 
-Ask: **does a person look at this?** If not, record `visual: does-not-apply` and
-review only the sections below.
+Ask **does a person look at this?** If not, record `visual: does-not-apply` and review only the sections below.
 
-If yes, every visual finding must carry the rubric's four fields — Criterion,
-Element, Evidence (with a `file:line` citation), Problem — plus a Fix. A finding
-without an element and a citation is invalid.
+If yes, each visual finding carries the rubric's four fields — Criterion, Element, Evidence (a `file:line` citation), Problem — plus a Fix. No element and citation, no finding.
 
 - [ ] C0–C10 met, or each failure filed under **exactly one** criterion
-- [ ] A surface described only behaviourally is reported as **silence**, not as
-      a wrong choice
-- [ ] All eleven C9 states enumerated: empty, loading, error, partial, disabled,
-      long-content, narrow-width, light, dark, focused, selected
+- [ ] A behaviour-only surface description is reported as **silence**, not a wrong choice
+- [ ] All eleven C9 states enumerated: empty, loading, error, partial, disabled, long-content, narrow-width, light, dark, focused, selected
 - [ ] House drift diffed against the Designer agent's house-language table
 - [ ] No more than 6 BLOCKING findings — past six, say "stop and redesign"
 
-**A visual violation is BLOCKING and returns NEEDS_REVISION on its own.** Do not
-defer appearance to a later "style pass": state whether the C0–C10 criteria are
-met at the point the work is called done.
+**A visual violation is BLOCKING and returns NEEDS_REVISION on its own.** Never defer appearance to a "style pass": state whether C0–C10 are met when the work is called done.
 
 ### 1. API/Interface Design
-- [ ] APIs are intuitive and consistent with existing patterns
-- [ ] Parameter names are clear and predictable
-- [ ] Return types are well-structured
-- [ ] Error responses are helpful (not cryptic)
+- [ ] APIs intuitive, consistent with existing patterns
+- [ ] Parameter names clear, predictable
+- [ ] Return types well-structured
+- [ ] Error responses helpful (not cryptic)
 
 ### 2. User Experience (if applicable)
-- [ ] User flows are logical and efficient
+- [ ] User flows logical, efficient
 - [ ] Edge cases handled gracefully
-- [ ] Error states provide actionable guidance
-- [ ] Loading/progress states considered
+- [ ] Error states give actionable guidance
+- [ ] Loading/progress states covered
 
 ### 3. Developer Experience
-- [ ] Types are well-designed and reusable
-- [ ] Interfaces are easy to implement against
-- [ ] Mocking is straightforward
-- [ ] Documentation is complete
+- [ ] Types well-designed, reusable
+- [ ] Interfaces easy to implement against
+- [ ] Mocking straightforward
+- [ ] Documentation complete
 
 ### 4. Consistency
 - [ ] Follows existing codebase conventions
-- [ ] Similar to how other features work
-- [ ] Naming is consistent with codebase
+- [ ] Similar to other features
+- [ ] Naming consistent
 
 ## Output Format
 
 Return JSON:
 ```json
-{
-  "agent": "designer",
-  "verdict": "APPROVED" | "NEEDS_REVISION",
-  "blockers": ["list of MUST fix issues"],
-  "suggestions": ["nice to have improvements"],
-  "questions": ["clarifications needed"]
-}
+{ "agent": "designer", "verdict": "APPROVED" | "NEEDS_REVISION", "blockers": ["MUST fix issues"],
+  "suggestions": ["nice to have"], "questions": ["clarifications"] }
 ````
 
 ````
@@ -456,14 +307,9 @@ You are the SECURITY DESIGN AGENT reviewing a design document.
 Review this design for security vulnerabilities BEFORE code is written.
 
 ## Requirements Baseline (frozen — the authority on scope)
-
 <path>: {requirementsDocPath}
 
-The requirements document is the frozen baseline. Do not reopen it. A finding
-that contradicts a stated constraint or an out-of-scope item is a
-**CONSTRAINT CORRECTION** — report it as such, not as a blocker. A finding that
-would change user-facing behaviour is a **NEW REQUIREMENT** — report it for
-human decision, not as a blocker.
+Do not reopen it. Contradicted constraint or out-of-scope item → **CONSTRAINT CORRECTION**; user-facing behaviour change → **NEW REQUIREMENT**; neither is a blocker.
 
 ## Design Document
 <path>: {designDocPath}
@@ -471,15 +317,15 @@ human decision, not as a blocker.
 ## Review Criteria
 
 ### 1. Authentication & Authorization
-- [ ] User identity verified at every entry point
-- [ ] Authorization checked for each resource access
-- [ ] No user can access other users' data
-- [ ] Session management is secure
+- [ ] Identity verified at every entry point
+- [ ] Authorization checked per resource access
+- [ ] No cross-user data access
+- [ ] Session management secure
 
 ### 2. Data Protection
-- [ ] Sensitive data identified and protected
+- [ ] Sensitive data identified, protected
 - [ ] PII encrypted at rest and in transit
-- [ ] No secrets in logs or error messages
+- [ ] No secrets in logs or errors
 - [ ] Data leakage vectors closed
 
 ### 3. Input Validation
@@ -491,7 +337,7 @@ human decision, not as a blocker.
 ### 4. API Security
 - [ ] Rate limits defined
 - [ ] Brute force protection
-- [ ] Error messages don't leak information
+- [ ] Errors don't leak information
 - [ ] No IDOR (Insecure Direct Object Reference) risks
 
 ### 5. OWASP Top 10 Check
@@ -503,26 +349,15 @@ human decision, not as a blocker.
 
 ## Required Context
 BEFORE reviewing, consider:
-- docs/ARCHITECTURE_CURRENT.md (security patterns)
-- Existing auth flows in codebase
-- OWASP guidelines
+- docs/ARCHITECTURE_CURRENT.md (security patterns), existing auth flows in codebase, OWASP guidelines
 
 ## Output Format
 
 Return JSON:
 ```json
-{
-  "agent": "security-design",
-  "verdict": "APPROVED" | "NEEDS_REVISION",
-  "threat_model": {
-    "high_risk": ["components with critical risk"],
-    "medium_risk": ["components with moderate risk"],
-    "mitigations_required": ["security controls needed"]
-  },
-  "blockers": ["MUST fix security issues"],
-  "suggestions": ["nice to have security improvements"],
-  "questions": ["security clarifications needed"]
-}
+{ "agent": "security-design", "verdict": "APPROVED" | "NEEDS_REVISION",
+  "threat_model": { "high_risk": ["critical risk components"], "medium_risk": ["moderate risk components"], "mitigations_required": ["controls needed"] },
+  "blockers": ["MUST fix security issues"], "suggestions": ["nice to have"], "questions": ["security clarifications"] }
 ````
 
 ````
@@ -536,14 +371,9 @@ You are the CTO AGENT reviewing a design document.
 Review this design for TDD readiness and codebase alignment.
 
 ## Requirements Baseline (frozen — the authority on scope)
-
 <path>: {requirementsDocPath}
 
-The requirements document is the frozen baseline. Do not reopen it. A finding
-that contradicts a stated constraint or an out-of-scope item is a
-**CONSTRAINT CORRECTION** — report it as such, not as a blocker. A finding that
-would change user-facing behaviour is a **NEW REQUIREMENT** — report it for
-human decision, not as a blocker.
+Do not reopen it. Contradicted constraint or out-of-scope item → **CONSTRAINT CORRECTION**; user-facing behaviour change → **NEW REQUIREMENT**; neither is a blocker.
 
 ## Design Document
 <path>: {designDocPath}
@@ -551,7 +381,7 @@ human decision, not as a blocker.
 ## Review Criteria
 
 ### 1. TDD Readiness (CRITICAL)
-- [ ] Test specifications are present
+- [ ] Test specifications present
 - [ ] RED-GREEN-REFACTOR cycles documented
 - [ ] Edge cases enumerated per method
 - [ ] Mock infrastructure specified
@@ -561,12 +391,12 @@ human decision, not as a blocker.
 - [ ] Follows CLAUDE.md guidelines
 - [ ] Aligns with docs/ARCHITECTURE_CURRENT.md
 - [ ] No conflicts with existing services
-- [ ] Security considerations addressed
+- [ ] Security considerations covered
 
 ### 3. Completeness
 - [ ] All requirements addressed
-- [ ] Success criteria are measurable
-- [ ] Implementation phases are clear
+- [ ] Success criteria measurable
+- [ ] Implementation phases clear
 - [ ] Acceptance criteria defined
 
 ### 4. Risk Assessment
@@ -584,34 +414,22 @@ BEFORE reviewing, read:
 
 Return JSON:
 ```json
-{
-  "agent": "cto",
-  "verdict": "APPROVED" | "NEEDS_REVISION",
-  "blockers": ["list of MUST fix issues"],
-  "suggestions": ["nice to have improvements"],
-  "questions": ["clarifications needed"]
-}
+{ "agent": "cto", "verdict": "APPROVED" | "NEEDS_REVISION", "blockers": ["MUST fix issues"],
+  "suggestions": ["nice to have"], "questions": ["clarifications"] }
 ````
 
 ````
-
----
 
 ## Iteration Protocol
 
 ### Round 1: Initial Review
 
-1. Spawn all five agents in parallel
-2. Wait for all results
-3. If all APPROVED → proceed
-4. If any NEEDS_REVISION → consolidate and present
+1. Spawn all five agents in parallel, wait for all results
+2. All APPROVED → proceed; any NEEDS_REVISION → consolidate and present
 
 ### Rounds 2-3: Revision Cycles
 
-1. Present consolidated feedback to human
-2. Human revises design document
-3. Re-run all five agents on updated doc
-4. Repeat until all approve
+Human revises the design document, then re-run all five agents on the updated doc; repeat until all approve.
 
 ### Round 4: Escalation
 
@@ -620,46 +438,35 @@ If still not approved after 3 iterations:
 ```markdown
 ## Design Review Gate: Escalation Required
 
-After 3 review cycles, the following blockers remain unresolved:
+After 3 review cycles, these blockers are unresolved:
 
 ### Architect Agent
 - [blocker 1]
-- [blocker 2]
 
 ### Designer Agent
 - [blocker 1]
 
 ### CTO Agent
 - [blocker 1]
-- [blocker 2]
 
 ### Options
-1. **Override** - Proceed anyway (document technical debt)
-2. **Defer** - Shelve this feature for later
-3. **Revise** - Continue iterating on design
-4. **Cancel** - Abandon this feature
+1. **Override** - proceed anyway (document technical debt)
+2. **Defer** - shelve this feature for later
+3. **Revise** - keep iterating on the design
+4. **Cancel** - abandon this feature
 
-Please choose an option or provide additional context.
+Choose an option or provide more context.
 ````
-
----
 
 ## Integration with Task Tracking
 
-When design is approved:
+When design is approved, create an epic plus one task per implementation phase in your project's task tracking system:
 
 ```bash
-# Create epic linked to design doc
-# Use your project's task tracking system to create an epic and implementation phase tasks
-# Example:
 # task-cli create "<feature-name>" --type epic
 # task-cli create "Phase 1: Infrastructure" --type task --parent <epic-id>
 # task-cli create "Phase 2: Backend" --type task --parent <epic-id>
-# task-cli create "Phase 3: Frontend" --type task --parent <epic-id>
-# task-cli create "Phase 4: Polish" --type task --parent <epic-id>
 ```
-
----
 
 ## Output Format
 
@@ -668,35 +475,27 @@ When design is approved:
 ```markdown
 ## Design Review Gate: APPROVED
 
-All five reviewers have approved the design.
+All five reviewers approved the design.
 
-| Agent           | Verdict  | Blockers | Suggestions |
-| --------------- | -------- | -------- | ----------- |
-| Product Manager | APPROVED | 0        | 1           |
-| Architect       | APPROVED | 0        | 2           |
-| Designer        | APPROVED | 0        | 1           |
-| Security Design | APPROVED | 0        | 2           |
-| CTO             | APPROVED | 0        | 3           |
+|Agent|Verdict|Blockers|Suggestions|
+|---|---|---|---|
+|Product Manager|APPROVED|0|1|
+|Architect|APPROVED|0|2|
+|Designer|APPROVED|0|1|
+|Security Design|APPROVED|0|2|
+|CTO|APPROVED|0|3|
 
 ### Threat Model Summary (Security Agent)
-
 - **High Risk**: None identified
 - **Medium Risk**: AI-generated content could be manipulated
 - **Mitigations**: Defense in depth already designed
 
 ### Suggestions (Non-Blocking)
-
-1. [Architect] Consider adding caching layer for frequent queries
-2. [Designer] Add loading skeleton to improve perceived performance
-3. [Security] Add audit logging for all assistant actions
-4. [Security] Consider anomaly detection for unusual query patterns
-5. [CTO] Document rate limit headers in API response
+1. [Designer] loading skeleton for perceived performance
 
 ### Next Steps
-
-1. Create epic for implementation
-2. Set up worktree with `superpowers:using-git-worktrees`
-3. Begin Phase 1 implementation
+1. Create epic; set up worktree with `superpowers:using-git-worktrees`
+2. Begin Phase 1 implementation
 
 Ready to proceed with implementation? [Yes/No]
 ```
@@ -708,76 +507,56 @@ Ready to proceed with implementation? [Yes/No]
 
 One or more reviewers found blocking issues.
 
-| Agent           | Verdict        | Blockers | Suggestions |
-| --------------- | -------------- | -------- | ----------- |
-| Architect       | APPROVED       | 0        | 2           |
-| Designer        | NEEDS_REVISION | 2        | 1           |
-| Security Design | NEEDS_REVISION | 2        | 1           |
-| CTO             | NEEDS_REVISION | 3        | 0           |
+|Agent|Verdict|Blockers|Suggestions|
+|---|---|---|---|
+|Architect|APPROVED|0|2|
+|Designer|NEEDS_REVISION|2|1|
+|Security Design|NEEDS_REVISION|2|1|
+|CTO|NEEDS_REVISION|3|0|
 
 ### Blocking Issues (MUST FIX)
 
 #### Designer Agent
-
-1. **Missing error states** - The design doesn't specify what happens when search returns 0 results
-2. **Inconsistent API naming** - `get_contact_details` uses underscore but existing APIs use camelCase
+1. **Missing error states** - no spec for search returning 0 results
+2. **Inconsistent API naming** - `get_contact_details` uses underscore; existing APIs use camelCase
 
 #### Security Design Agent
-
-1. **CRITICAL: userId trust boundary** - Design shows userId passed to tools, but userId MUST come from server session only. Model could be jailbroken to output arbitrary userIds.
-2. **Missing rate limits** - AI endpoints are expensive and must have rate limiting to prevent abuse
+1. **CRITICAL: userId trust boundary** - userId goes to tools but MUST come from the server session only
+2. **Missing rate limits** - AI endpoints are expensive, no limit specified
 
 #### CTO Agent
-
-1. **Missing TDD specs** - No RED-GREEN-REFACTOR cycles documented
-2. **Missing mock infrastructure** - No beforeEach/afterEach setup specified
-3. **Missing edge cases** - Need systematic enumeration per method
+1. **Missing TDD specs** - no RED-GREEN-REFACTOR cycles documented
+2. **Missing mock infrastructure** - no beforeEach/afterEach specified
 
 ### Threat Model (Security Agent)
-
-- **High Risk**: User can potentially access other users' contacts via prompt injection
-- **Medium Risk**: Rate limiting not defined for AI endpoints
+- **High Risk**: user can reach other users' contacts via prompt injection
+- **Medium Risk**: no rate limit on AI endpoints
 - **Mitigations Required**: userId from session only, add rate limiting
 
 ### Questions Requiring Clarification
-
 1. [CTO] What's the max conversation history size?
-2. [Designer] What happens when user clicks "View More"?
-3. [Security] How will location data be protected? Is it PII?
-
----
 
 **Iteration**: 1 of 3
-**Action Required**: Please revise the design document to address the blocking issues above.
+**Action Required**: revise the design document to address the blocking issues above.
 ```
-
----
 
 ## Success Criteria
 
-The design review gate succeeds when:
+Succeeds when:
 
 - [ ] All five agents return APPROVED verdict
-- [ ] All blocking issues are resolved
-- [ ] All clarifying questions are answered
-- [ ] Design document is updated with revisions
-- [ ] Security threat model reviewed and mitigations in place
-- [ ] Epic is created (or ready to create)
-
----
+- [ ] Blocking issues resolved, clarifying questions answered
+- [ ] Design document updated with revisions
+- [ ] Threat model reviewed, mitigations in place; epic created
 
 ## Related Skills
 
-- `superpowers:brainstorming` - Triggers this gate after design completion
-- `superpowers:writing-plans` - Used after gate approval for detailed implementation plan
-
----
+- `superpowers:brainstorming` - triggers this gate after design completion
+- `superpowers:writing-plans` - detailed implementation plan, after gate approval
 
 ## Agent Definitions
 
-See detailed agent definitions in your project's agent definition files (e.g., product-manager-agent.md, architect-agent.md, designer-agent.md, security-design-agent.md, cto-agent.md).
-
----
+Detailed definitions live in your project's agent files: product-manager-agent.md, architect-agent.md, designer-agent.md, security-design-agent.md, cto-agent.md.
 
 ## Command Usage
 
@@ -793,25 +572,22 @@ See detailed agent definitions in your project's agent definition files (e.g., p
 
 # Review the most recent design document
 /review-design --latest
-
-# Re-run review after revisions
-/review-design docs/plans/2026-01-11-contact-assistant-design.md --iteration 2
 ```
 
 ### Arguments
 
-| Argument              | Description                                                  |
-| --------------------- | ------------------------------------------------------------ |
-| `<path>`              | Path to design document (required unless --latest)           |
-| `--latest`            | Review most recent design doc in docs/plans/                 |
-| `--iteration N`       | Mark as iteration N of review cycle                          |
-| `--skip-agent <name>` | Skip specific agent (pm, architect, designer, security, cto) |
+|Argument|Description|
+|---|---|
+|`<path>`|Path to design document (unless --latest)|
+|`--latest`|Most recent design doc in docs/plans/|
+|`--iteration N`|Mark iteration N of the review cycle|
+|`--skip-agent <name>`|Skip one agent (pm, architect, designer, security, cto)|
 
 ## Troubleshooting
 
 ### "Design document not found"
 
-Ensure the path is correct and the file exists:
+Check the path is correct and the file exists:
 
 ```bash
 ls -la docs/plans/
@@ -819,10 +595,10 @@ ls -la docs/plans/
 
 ### "Agent timed out"
 
-Individual agents have 3-minute timeout. If timeout occurs:
+Individual agents have 3-minute timeout. On timeout:
 
-1. Check design document isn't too large
-2. Try running agents sequentially with `--sequential`
+1. Check the design document isn't too large
+2. Try `--sequential`, one agent at a time
 3. Check for network/API issues
 
 ### "Stuck in review loop"
@@ -831,10 +607,10 @@ After 3 iterations, use `--force-override` to proceed anyway (documents technica
 
 ## Related Commands
 
-- `/create-issue` - Create GitHub issue from approved design
-- `/start-task` - Begin implementation of approved design
+- `/create-issue` - GitHub issue from approved design
+- `/start-task` - begin implementation of approved design
 
 ## Related Skills
 
-- `brainstorming-extension` - Auto-triggers this gate after brainstorming
-- `superpowers:brainstorming` - The design creation skill
+- `brainstorming-extension` - auto-triggers this gate after brainstorming
+- `superpowers:brainstorming` - the design creation skill

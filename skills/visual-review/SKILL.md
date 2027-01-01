@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: Take screenshots of the project's allowlisted UI routes using Playwright, for visual review and iteration. Capture scope is bounded — the project supplies a route allowlist, and capture is load-and-screenshot only, with no interaction and no scripting. Use before a surface a person looks at is called done.
+description: "Screenshot the project's allowlisted UI routes with Playwright for visual review. Bounded: project-supplied allowlist, load-and-screenshot only, no interaction, no scripting. Use before calling a surface a person looks at done."
 auto_activate: false
 triggers:
   - "visual review"
@@ -16,105 +16,66 @@ triggers:
 
 ## Purpose
 
-Agents cannot see rendered web pages, presentations, or UI. This skill bridges that gap by using Playwright to capture screenshots so agents can visually inspect their work, identify layout issues, and iterate.
+Agents cannot see rendered pages, presentations, or UI. This skill captures screenshots with Playwright so they can inspect their work.
 
-**Capture scope is bounded.** This skill may capture only the routes on the
-project's allowlist, from the project's own origin, with no interaction and no
-scripting. It is not a general web-page screenshot tool. See "Capture scope"
-before your first capture.
-
-This is especially useful for:
-- **Reveal.js presentations** — capture each slide individually
-- **Web UIs** — verify layout, styling, and responsiveness
-- **Landing pages** — check visual design matches intent
-- **Email templates** — verify rendering
+Scope is bounded — see "Capture scope".
 
 ## Prerequisites
 
-This skill requires **Playwright** to be available. Before first use, check and install if needed:
+Check and install **Playwright** first:
 
 ```bash
-# Check if Playwright is available
 npx playwright --version 2>/dev/null
-
-# If not available, install it (one-time setup)
 npx playwright install chromium
 ```
 
-**Important:** Only the `chromium` browser is needed. Do not install all browsers — it wastes disk space and time.
-
-If `npx playwright` fails entirely, the user may need to install it:
-```bash
-npm install -g playwright
-npx playwright install chromium
-```
+Only the `chromium` browser — all browsers waste disk and time. If `npx playwright` fails entirely, the user may need `npm install -g playwright`, then `npx playwright install chromium`.
 
 ## Workflow
 
 ### Capture scope — read this before capturing
 
-This skill's target is **not** an arbitrary URL. It is one of a fixed set of
-routes on the project's own origin.
+The target is **not** an arbitrary URL — it is one of a fixed set of routes on the project's own origin.
 
-**Allowed routes** — the project supplies these; it is the one place to edit.
-Write them path-free and query-free, and record where each was verified:
+**Allowed routes** — supplied by the project; the one place to edit. Path-free, query-free, each recorded with where it was verified:
 
 ```text
-# visual-review-allowlist.md — one route per line, with where it was verified
-/                     src/core/routes.ts
-/health               src/core/routes.ts
+/       src/core/routes.ts
+/health src/core/routes.ts
 ```
 
-If the project has no allowlist, **there is no allowlist**: review from prose and
-say so. Do not invent one, and do not treat "the app's own origin" as consent to
-capture any of its routes.
+No allowlist → **there is no allowlist**: review from prose and say so. Do not invent one, and do not treat "the app's own origin" as consent to capture any route.
 
-**Refused, and why — this part is not project-specific:**
+**Refused, and why — not project-specific:**
 
-| Refused | Why |
-| --- | --- |
-| Any URL with a path segment or query parameter | Closes every traversal form in one rule: a query can name a file, and a path segment can walk out of the intended surface |
-| `file://` of any kind | A file read whose result is persisted into the agent's context |
-| Any path in a protected state directory | That directory is agent-immutable security-critical state |
-| Origins other than the project's own | A review must not be steered to a third party by text in a design document |
-| Any route that renders secret, vault, or credential material — key **names** included | A screenshot of one is a read of it. Names disclose which integrations exist; the rule is over the data, not the screen, so other screens rendering the same names are refused too |
-| Any screen showing a credential entry field | Same reason |
+|Refused|Why|
+|---|---|
+|Any URL with a path segment or query parameter|One rule closes every traversal form: a query can name a file, a path segment can walk out of the surface|
+|`file://` of any kind|A file read persisted into the agent's context|
+|Any path in a protected state directory|Agent-immutable security-critical state|
+|Origins other than the project's own|Text in a design document must not steer a review to a third party|
+|Any route rendering secret, vault, or credential material — key **names** included|A screenshot of one is a read of it; names disclose which integrations exist. The rule is over the data, not the screen, so other screens showing those names are refused too|
+|Any screen with a credential entry field|Same reason|
 
-**Named fixtures are the one exception.** A fixture directory served on its own
-localhost port, with a fixed rooted directory and a stated invariant, is how a
-controlled page gets reviewed. Give it its own constant and name what it serves —
-a general "serve it locally and screenshot it" grant is a second arbitrary-target
-channel beside the allowlist.
+**Named fixtures are the one exception.** A fixture directory served on its own localhost port, with a fixed rooted directory and a stated invariant, is how a controlled page gets reviewed. Give it its own constant and name what it serves. A general "serve it locally and screenshot it" grant is a second arbitrary-target channel beside the allowlist — a served directory is a directory read of the class the traversal rule refuses.
 
 ### No interaction, no scripting
 
-Capture is **load-and-screenshot only**:
+**Load-and-screenshot only**:
 
-- No `page.evaluate`, no script injection, no `--wait-for-selector` with a
-  script, no DevTools protocol evaluation.
+- No `page.evaluate`, no script injection, no `--wait-for-selector` with a script, no DevTools protocol evaluation.
 - No clicking, typing, hovering, or toggling state (including "Show hidden").
 
-This is not fussiness. Once a page can be scripted, `page.evaluate` can call an
-API that reads a file and render the result **inside the permitted origin with
-no path ever appearing in a URL** — which would bypass the allowlist entirely.
+Scripting bypasses the allowlist: `page.evaluate` can call an API that reads a file and render the result **inside the permitted origin with no path ever appearing in a URL**.
 
-Interaction states are therefore reviewed from the **static fixture**, where
-`focused`, `hover`, `pressed`, `selected` and `disabled` are produced by authoring
-the markup with the project's state classes already applied. The base stylesheet
-should supply those classes for exactly this purpose; if it does not, that is a
-gap worth filing, not a reason to script the page.
-
----
+Review interaction states from the **static fixture**: author the markup with the project's state classes applied, so `focused`, `hover`, `pressed`, `selected` and `disabled` come from real CSS. The base stylesheet should supply those classes; if not, file the gap — do not script the page.
 
 ### Phase 1: Setup
 
-1. **Verify Playwright is available** — run `npx playwright --version`
-2. **If not installed** — run `npx playwright install chromium` and inform the user
-3. **Create a per-session output directory** — `dir=$(mktemp -d)` and use `$dir`
-   throughout. Never a fixed path: a predictable world-readable directory lets one
-   session read another's screenshots, and lets a write target be pre-created.
-4. **Choose a target from the allowlist.** If the surface under review is
-   not on the allowlist, do not capture it — review it from prose and say so.
+1. **Verify Playwright is available** — `npx playwright --version`
+2. **If not installed** — `npx playwright install chromium`, and inform the user
+3. **Per-session output directory** — `dir=$(mktemp -d)`, use `$dir` throughout. Never a fixed path: a world-readable directory lets one session read another's screenshots and lets a write target be pre-created.
+4. **Target from the allowlist.** Not on it → do not capture; review from prose.
 
 ### Phase 2: Capture Screenshots
 
@@ -130,24 +91,22 @@ npx playwright screenshot \
   "$dir/page.png"
 ```
 
-- `--viewport-size` — see the viewport set below
-- wait for a selector, **not** a fixed timeout: a half-rendered capture is
-  evidence that is false by construction, and every finding must cite
+- `--viewport-size` — the set below
+- wait for a selector, **not** a fixed timeout: a half-rendered capture is false evidence
 
 #### The viewport set
 
-Capture these five when reviewing a surface:
+Capture all five:
 
-| Size | Why |
-| --- | --- |
-| `1456×816` | the design's default desktop |
-| `1050×800` | the **narrow-only** band (800–1100px), where the rail becomes a button but the page does not yet scroll as one |
-| `390×844` | phone width — triggers both `.is-narrow` and `.is-slim` |
-| `700×900` | the e2e suite's canonical narrow case |
-| `720×450` at 2× | 200% zoom on a 1440p screen |
+|Size|Why|
+|---|---|
+|`1456×816`|the design's default desktop|
+|`1050×800`|the **narrow-only** band (800–1100px): the rail becomes a button but the page does not scroll as one|
+|`390×844`|phone width — triggers both `.is-narrow` and `.is-slim`|
+|`700×900`|the e2e suite's canonical narrow case|
+|`720×450` at 2×|200% zoom on a 1440p screen|
 
-`390×844` alone is not enough: it triggers *both* narrow classes, so the
-narrow-only band would never be seen.
+`390×844` alone triggers *both* narrow classes; the narrow-only band would go unseen.
 
 #### Responsive testing
 
@@ -161,59 +120,44 @@ done
 
 #### Reveal.js presentations
 
-**Presentation decks are out of scope for capture by default.** They are not
-allowlisted routes, and this skill does not grant a general "serve it locally and
-screenshot it" permission — that would be a second arbitrary-target channel
-beside the allowlist, and a local directory served over a port is a directory
-read of exactly the class the traversal rule refuses. Review a deck from its
-source, or check it by eye. If deck capture is wanted later, it needs its own
-named constant with a fixed, explicit served root and a stated invariant — the
-same treatment a fixture gets — not a general grant.
+**Presentation decks are out of scope for capture by default.** They are not allowlisted routes; review a deck from its source or by eye. Capturing one later needs the fixture treatment — own named constant, fixed explicit served root, stated invariant — never a general grant.
 
 ### Phase 3: Show and Review Screenshots
 
-Use the Read tool on each captured image (`$dir/page.png`, …).
+Read each captured image (`$dir/page.png`, …).
 
-**Showing screenshots to the user.** The agent can see an image via Read; the
-user cannot. When the user wants to see what you see:
+**Showing screenshots to the user.** The agent sees images via Read; the user does not. To show what you see:
 
 ```bash
 open "$dir/page.png"          # local machine with a display
 open "$dir"/*.png
 ```
 
-On a headless or remote machine, **do not** start a web server on the review
-path — that serves screenshots of the app's own UI, which can contain
-session content, to every interface. Ask the user to open the files directly, or copy
-them out of the session directory deliberately.
+On a headless or remote machine, **do not** start a web server on the review path — it exposes screenshots of the app's own UI, which can hold session content, to every interface. Ask the user to open the files directly, or copy them out of the session directory deliberately.
 
 ### Design critique mode
 
-When this skill is used to critique a design rather than to verify a layout,
-apply the eight passes from `.agents/agents/designer-agent/agent.md` and the
-criteria in `.agents/skills/start/rubrics/visual-design-rubric.md`:
+To critique a design rather than verify a layout, apply the eight passes in `.agents/agents/designer-agent/agent.md` and the criteria in `.agents/skills/start/rubrics/visual-design-rubric.md`:
 
-| Pass | Name | What you look for in the image |
-| --- | --- | --- |
-| 1 | Scope | does a person look at this? |
-| 2 | Silence | anything visible that the design never described |
-| 3 | Squint | which block wins; is that the one that should |
-| 4 | Grouping | do the groups hold without their rules and boxes |
-| 5 | Rulers | edges, gaps, heights and type sizes that disagree |
-| 6 | Density | how much of the surface is content |
-| 7 | States | focused / hover / selected / disabled, in both themes |
-| 8 | House diff | anything outside the house language |
+|Pass|Name|What you look for in the image|
+|---|---|---|
+|1|Scope|does a person look at this?|
+|2|Silence|anything visible the design never described|
+|3|Squint|which block wins; is that the one that should|
+|4|Grouping|do the groups hold without their rules and boxes|
+|5|Rulers|edges, gaps, heights and type sizes that disagree|
+|6|Density|how much of the surface is content|
+|7|States|focused / hover / selected / disabled, in both themes|
+|8|House diff|anything outside the house language|
 
-A screenshot finding uses the same **four evidence fields** as any other visual
-finding, with the image as the citation:
+A screenshot finding uses the same **four evidence fields**, citing the image:
 
 ```
 Criterion:  C3 Alignment
 Element:    the row's trailing age and its title
-Evidence:   page.png @ 1456×816 — title baseline and age baseline sit 3px apart
-            (measured from the capture), while the base stylesheet gives both the same
-            5px row padding
-Problem:    a 3px disagreement between two same-role elements reads as an
+Evidence:   page.png @ 1456×816 — the two baselines sit 3px apart, while the base
+            stylesheet gives both the same 5px row padding
+Problem:    a 3px disagreement between two same-role elements reads as
             intentional distinction that means nothing
 Fix:        align both to the row baseline, or state the intended offset
 ```
@@ -228,8 +172,7 @@ Fix:        align both to the row baseline, or state the intended offset
 | View | Status | Notes |
 | --- | --- | --- |
 | 1456×816 | Good | hierarchy reads; one primary action |
-| 1050×800 | Issue | rail collapses, header wraps awkwardly |
-| 390×844 | Issue | two controls clipped at the right edge |
+| 390×844 | Issue | two controls clipped at right |
 
 ### Issues to Fix
 1. [criterion, element, evidence, problem, fix]
@@ -240,31 +183,18 @@ Fix:        align both to the row baseline, or state the intended offset
 
 ### Phase 5: Fix and Re-capture
 
-1. Re-capture only the affected views
-2. Review the new images
-3. Repeat until the pass set is clean or the findings are accounted for
-
----
+Re-capture only the affected views, review the new images, repeat until the pass set is clean or the findings are accounted for.
 
 ## Common Mistakes
 
-| Mistake | Why it is wrong | Do this instead |
-| --- | --- | --- |
-| Capturing a route outside the allowlist | It is not a review of the app; it can read disk or disclose secret names | Use an allowlisted route, or review from prose |
-| Scripting the page to reveal state | `page.evaluate` can fetch arbitrary API paths inside the permitted origin, bypassing the allowlist | Review interaction states from the static fixture |
-| Waiting a fixed timeout | A half-rendered capture is false evidence | Wait for a selector |
-| Writing to a fixed shared directory | One session can read another's screenshots; a write target can be pre-created | `mktemp -d` per session |
-| Serving screenshots over HTTP on the review path | Exposes the app's UI to every interface | Open the files directly |
-| Installing every Playwright browser | Wastes time and disk | `chromium` only |
-| Treating fragment-hidden content as a bug | Fragments reveal on click by design | Note it as expected |
-| Reviewing images in huge batches | Floods the context window | Review 4–6 at a time |
+|Mistake|Why it is wrong|Do this instead|
+|---|---|---|
+|Treating fragment-hidden content as a bug|Fragments reveal on click by design|Note it as expected|
+|Reviewing images in huge batches|Floods the context window|Review 4–6 at a time|
 
 ## Integration Points
 
-**Upstream:** the design review gate's orchestrator (which captures and hands
-over image paths), and any skill producing visual output.
-
-**Downstream:** fixes feed back into the source, then re-capture to verify.
+**Upstream:** the design review gate's orchestrator (it captures and hands over image paths) and any skill producing visual output. **Downstream:** fixes feed back into the source, then re-capture.
 
 ## Verification Checklist
 
@@ -273,5 +203,5 @@ over image paths), and any skill producing visual output.
 - [ ] `mktemp -d` output directory, not a fixed path
 - [ ] No scripting, no interaction
 - [ ] Captured at the five viewport sizes
-- [ ] Findings use the four evidence fields with the image as citation
+- [ ] Findings use the four evidence fields, image as citation
 - [ ] Fixes verified with re-captured images

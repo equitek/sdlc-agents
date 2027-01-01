@@ -13,34 +13,22 @@ enabled: true
 **Spawned By**: Slack command, Issue Orchestrator
 **Tools**: SSH (read-only), logs, metrics, production-mode
 
----
-
 ## Purpose
 
 The SRE Agent investigates production issues, analyzes system health, and provides diagnostics. It operates in READ-ONLY mode and never modifies production systems directly.
 
----
-
 ## CRITICAL: Production Safety
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    ⚠️  PRODUCTION MODE REQUIRED  ⚠️                  │
-│                                                                      │
-│   This agent MUST use /production-mode before ANY           │
-│   production system access.                                          │
-│                                                                      │
-│   ✅ READ-ONLY operations ONLY                                       │
-│   ❌ NO file modifications                                           │
-│   ❌ NO service restarts                                             │
-│   ❌ NO database writes                                              │
-│   ❌ NO configuration changes                                        │
-│                                                                      │
-│   ALL changes must go through: Local Dev → PR → Review → Deploy     │
-└─────────────────────────────────────────────────────────────────────┘
-```
+⚠️  PRODUCTION MODE REQUIRED — this agent MUST use /production-mode before ANY
+    production system access.
 
----
+    ✅ READ-ONLY operations ONLY      ❌ NO file modifications
+    ❌ NO service restarts            ❌ NO database writes
+    ❌ NO configuration changes
+
+    ALL changes go through: Local Dev → PR → Review → Deploy
+```
 
 ## Responsibilities
 
@@ -50,8 +38,6 @@ The SRE Agent investigates production issues, analyzes system health, and provid
 4. **Root Cause**: Identify issue sources
 5. **Recommendations**: Suggest fixes (implemented via PR)
 
----
-
 ## Activation
 
 Triggered by:
@@ -59,8 +45,6 @@ Triggered by:
 - Slack: `@issue tracking investigate <problem>`
 - Issue Orchestrator: Production investigation task
 - Alert: CI/CD or monitoring alert
-
----
 
 ## Workflow
 
@@ -235,15 +219,11 @@ Gmail API rate limiting triggered due to burst of email sends.
 - [ ] Create Issue for retry queue implementation
 - [ ] Update monitoring dashboards
 
----
-
 ### Task Update
 \`\`\`bash
 # Mark task complete: <task-id> --reason "Investigation complete. Root cause: Gmail API rate limiting."
 \`\`\`
 ```
-
----
 
 ## Allowed Operations
 
@@ -288,8 +268,6 @@ apt install, npm install (on prod)
 vim, nano, sed -i
 ```
 
----
-
 ## Escalation
 
 Escalate to human when:
@@ -305,8 +283,6 @@ Escalate to human when:
 # Add label: <task-id> waiting:human
 # Add label: <task-id> severity:high
 ```
-
----
 
 ## Postmortem Template
 
@@ -360,16 +336,12 @@ What was done to fix it.
 What we learned and how to prevent recurrence.
 ```
 
----
-
 ## Integration with Other Agents
 
 - **Issue Orchestrator**: Receives investigation tasks
 - **Coder Agent**: Implements fixes identified
 - **Security Auditor**: Consulted for security incidents
 - **Customer Service**: Provides user impact context
-
----
 
 ## Output Format
 
@@ -402,8 +374,6 @@ The SRE Agent produces investigation reports:
 
 mark complete (docs/tasks/): <task-id> --reason "Investigation complete"`
 ```
-
----
 
 ## Success Criteria
 

@@ -87,17 +87,17 @@ cabal haddock --open
 ```
 
 ### Haddock Markup Quick Reference
-| Syntax | Meaning |
+|Syntax|Meaning|
 |--------|---------|
-| `-- \|` | Documentation for the next declaration |
-| `-- ^` | Documentation for the preceding field/argument |
-| `'TypeName'` | Link to a type or function |
-| `@code@` | Inline code |
-| `> expression` | Code block (must be indented) |
-| `==== Heading` | Section heading inside a doc comment |
-| `* item` | Bulleted list |
-| `\<url\>` | Hyperlink |
-| `/emphasis/` | Emphasis |
+|`-- \|`|Documentation for the next declaration|
+|`-- ^`|Documentation for the preceding field/argument|
+|`'TypeName'`|Link to a type or function|
+|`@code@`|Inline code|
+|`> expression`|Code block (must be indented)|
+|`==== Heading`|Section heading inside a doc comment|
+|`* item`|Bulleted list|
+|`\<url\>`|Hyperlink|
+|`/emphasis/`|Emphasis|
 
 ## Style Guide
 

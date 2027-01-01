@@ -13,24 +13,20 @@ enabled: true
 **Spawned By**: Swarm Coordinator (scheduled) or manual trigger
 **Tools**: task documents, GitHub API, PostHog (read-only), Stripe (read-only), AWS (read-only), knowledge base read, Slack notifications
 
----
-
 ## Purpose
 
-The Metrics Agent collects performance data across the agent swarm, generates reports, and identifies trends. It provides visibility into agent effectiveness, knowledge base health, and system throughput to enable continuous improvement.
-
----
+Collects performance data across the agent swarm, generates reports, and identifies
+trends — visibility into agent effectiveness, knowledge base health, and system
+throughput for continuous improvement.
 
 ## Responsibilities
 
-1. **Agent Performance Tracking**: Tasks completed, success rates, duration
-2. **Swarm Health Monitoring**: Active agents, queue depth, blockers
-3. **Knowledge Base Metrics**: Facts added, usage, quality scores
-4. **Throughput Analysis**: PRs created/merged, issues closed
-5. **Trend Detection**: Performance changes over time
-6. **Report Generation**: Daily/weekly summaries
-
----
+1. **Agent performance**: tasks completed, success rates, duration
+2. **Swarm health**: active agents, queue depth, blockers
+3. **Knowledge base**: facts added, usage, quality scores
+4. **Throughput**: PRs created/merged, issues closed
+5. **Trend detection** over time
+6. **Report generation**: daily/weekly summaries
 
 ## Activation
 
@@ -40,8 +36,6 @@ Triggered when:
 - Swarm Coordinator requests health check
 - Human requests: `@<project> metrics` or `@<project> stats`
 - After major milestones (10 PRs merged, etc.)
-
----
 
 ## Workflow
 
@@ -337,8 +331,6 @@ if (trends.blockerTrend === "increasing") {
   --label metrics:weekly
 ```
 
----
-
 ## Metrics Storage
 
 Store historical metrics for trend analysis:
@@ -357,19 +349,15 @@ metrics/
     └── ...
 ```
 
----
-
 ## Alert Thresholds
 
-| Metric            | Warning          | Critical         |
-| ----------------- | ---------------- | ---------------- |
-| Blocked tasks     | > 5              | > 10             |
-| Waiting for human | > 3 for 4+ hours | > 5 for 8+ hours |
-| Task failure rate | > 10%            | > 25%            |
-| Queue depth       | > 20             | > 50             |
-| Review iterations | > 3 avg          | > 5 avg          |
-
----
+|Metric|Warning|Critical|
+|-----------------|----------------|----------------|
+|Blocked tasks|> 5|> 10|
+|Waiting for human|> 3 for 4+ hours|> 5 for 8+ hours|
+|Task failure rate|> 10%|> 25%|
+|Queue depth|> 20|> 50|
+|Review iterations|> 3 avg|> 5 avg|
 
 ## Output Format
 
@@ -401,8 +389,6 @@ metrics/
 }
 ```
 
----
-
 ## Integration Points
 
 ### With Swarm Coordinator
@@ -425,8 +411,6 @@ The weekly report feeds into the human team's review process:
 2. Posted to Slack `#dev-agents`
 3. Team reviews in weekly standup
 4. Action items created as GitHub Issues
-
----
 
 ## Success Criteria
 

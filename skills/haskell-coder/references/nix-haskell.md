@@ -2,11 +2,11 @@
 
 ## Why Nix for Haskell
 
-1. **Reproducible builds** - Same dependencies everywhere, no version conflicts
-2. **Isolated environments** - Different projects can use different GHC/package versions  
-3. **System integration** - Easy to add C libraries, databases, tools
-4. **Binary caches** - Avoid rebuilding everything from source
-5. **Cross-compilation** - Build for different architectures
+1. Reproducible builds - same dependencies everywhere, no version conflicts
+2. Isolated environments - per-project GHC/package versions
+3. System integration - add C libraries, databases, tools
+4. Binary caches - avoid rebuilding from source
+5. Cross-compilation - build for other architectures
 
 ## Modern Approach: haskell-flake
 
@@ -28,8 +28,6 @@
       haskellProjects.default = {
         basePackages = nixpkgs.haskellPackages;  
         
-        packages.myproject.root = ./.;  # Local package
-        
         devShell.tools = hp: {
           inherit (hp) 
             haskell-language-server
@@ -47,21 +45,18 @@
 
 ### Multi-Package Projects
 ```nix
-# flake.nix for workspace with multiple packages
 {
   outputs = inputs@{ self, nixpkgs, haskell-flake, ... }:
     haskell-flake.lib.mkFlake { inherit inputs; } {
       haskellProjects.default = {
         basePackages = nixpkgs.haskellPackages;
         
-        # Local packages
         packages = {
           myproject-core.root = ./core;
           myproject-web.root = ./web;  
           myproject-cli.root = ./cli;
         };
         
-        # Package-specific settings
         settings = {
           myproject-core = {
             jailbreak = true; # Ignore version bounds
@@ -82,19 +77,16 @@
   outputs = inputs@{ self, nixpkgs, haskell-flake, ... }:
     haskell-flake.lib.mkFlake { inherit inputs; } {
       haskellProjects = {
-        # Default project with latest GHC
         default = {
           basePackages = nixpkgs.haskellPackages;
           packages.myproject.root = ./.;
         };
         
-        # Legacy project with older GHC  
         ghc96 = {
           basePackages = nixpkgs.haskell.packages.ghc96;
           packages.myproject.root = ./.;
         };
         
-        # Bleeding edge with latest GHC
         ghc98 = {
           basePackages = nixpkgs.haskell.packages.ghc98;
           packages.myproject.root = ./.;
@@ -110,7 +102,6 @@
 ```nix
 { pkgs ? import <nixpkgs> {} }:
 let
-  ghc = pkgs.haskell.packages.ghc9121;  # Choose GHC version
 in
 ghc.shellFor {
   packages = p: [ (p.callCabal2nix "myproject" ./. {}) ];
@@ -143,10 +134,8 @@ ghc.shellFor {
 let
   hpkgs = pkgs.haskell.packages.ghc9121.override {
     overrides = hself: hsuper: {
-      # Use newer version of a package
       aeson = hself.callHackage "aeson" "2.2.1.0" {};
       
-      # Use git version
       servant = hself.callCabal2nix "servant" (pkgs.fetchFromGitHub {
         owner = "haskell-servant";
         repo = "servant";
@@ -154,10 +143,9 @@ let
         sha256 = "...";
       }) {};
       
-      # Local dependency
       mylib = hself.callCabal2nix "mylib" ../mylib {};
       
-      # Disable tests for problematic packages
+      # Disable tests
       some-package = pkgs.haskell.lib.dontCheck hsuper.some-package;
       
       # Jailbreak version bounds
@@ -179,10 +167,8 @@ let
   myproject = hpkgs.callCabal2nix "myproject" ./. {};
 in
 {
-  # The package itself
   inherit myproject;
   
-  # Development shell
   shell = hpkgs.shellFor {
     packages = p: [ myproject ];
     buildInputs = with pkgs; [
@@ -191,7 +177,7 @@ in
     ];
   };
   
-  # Static binary (if possible)
+  # Static binary
   static = (hpkgs.extend (hself: hsuper: {
     myproject = pkgs.haskell.lib.justStaticExecutables 
                   (hsuper.callCabal2nix "myproject" ./. {});
@@ -224,7 +210,6 @@ in
         src = ./.;
         compiler-nix-name = "ghc9121";
         
-        # Package customization
         modules = [
           {
             packages.myproject = {
@@ -285,7 +270,6 @@ hpkgs.shellFor {
     redis
   ];
   
-  # Set up environment for C libraries
   shellHook = ''
     export PKG_CONFIG_PATH="${pkgs.openssl.dev}/lib/pkgconfig:${pkgs.zlib.dev}/lib/pkgconfig:$PKG_CONFIG_PATH"
     export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [pkgs.openssl pkgs.zlib]}"
@@ -312,7 +296,6 @@ pkgs.mkShell {
   ];
   
   shellHook = ''
-    # Set up local PostgreSQL
     export PGDATA="$PWD/.pgdata"
     export PGHOST="$PWD/.pgdata"
     export PGPORT="5432"
@@ -329,7 +312,6 @@ pkgs.mkShell {
     pg_ctl start -l $PGDATA/postgres.log
     createdb "$PGDATABASE" 2>/dev/null || true
     
-    # Clean up function
     cleanup() {
       pg_ctl stop
     }
@@ -370,7 +352,6 @@ pkgs.mkShell {
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       
-      # Static build configuration
       hpkgs = pkgs.pkgsStatic.haskell.packages.ghc9121.override {
         overrides = hself: hsuper: {
           # Disable shared libraries
@@ -382,7 +363,6 @@ pkgs.mkShell {
     {
       packages.${system}.default = hpkgs.myproject;
       
-      # Docker image with static binary
       packages.${system}.docker = pkgs.dockerTools.buildImage {
         name = "myproject";
         contents = [ hpkgs.myproject ];
@@ -409,7 +389,7 @@ pkgs.mkShell {
 ```
 
 ```nix
-# Generate .vscode/settings.json automatically
+# Generate .vscode/settings.json
 { pkgs ? import <nixpkgs> {} }:
 pkgs.mkShell {
   buildInputs = with pkgs; [
@@ -420,11 +400,9 @@ pkgs.mkShell {
   shellHook = ''
     mkdir -p .vscode .nix-shell-env/bin
     
-    # Create symlinks for tools
     ln -sf $(which haskell-language-server) .nix-shell-env/bin/
     ln -sf $(which nil) .nix-shell-env/bin/
     
-    # Generate VS Code settings
     cat > .vscode/settings.json << EOF
     {
       "nix.enableLanguageServer": true,
@@ -476,7 +454,6 @@ jobs:
 
 ### Nix Package Repository
 ```nix
-# Generate a package set
 {
   description = "My Haskell packages";
   
@@ -543,5 +520,3 @@ nix-store -q --tree $(nix build --print-out-paths)
 # See why packages are being rebuilt
 nix why-depends /nix/store/... /nix/store/...
 ```
-
-This covers the modern approaches to Haskell development with Nix, emphasizing reproducibility and ease of development while avoiding traditional Haskell toolchain issues.

@@ -1,6 +1,6 @@
 ---
 name: plan-review-gate
-description: Automatic adversarial review gate that spawns 3 independent reviewers in parallel after any plan is drafted - all must PASS before presenting to user
+description: Automatic adversarial review gate — spawns 3 independent reviewers in parallel after any plan is drafted; all must PASS before presenting to the user.
 auto_activate: true
 triggers:
   - "plan drafted"
@@ -15,78 +15,39 @@ triggers:
 
 ## Purpose
 
-This skill automatically activates after any implementation plan is drafted, before presenting it to the user. It spawns three independent adversarial reviewers in parallel — Feasibility, Completeness, and Scope & Alignment — each as a fresh `Task()` instance. ALL three must PASS. On failure, the planner incorporates feedback and resubmits to entirely fresh reviewer instances. The gate iterates until consensus or max iterations.
-
----
+Three independent adversarial reviewers in parallel — Feasibility, Completeness, Scope & Alignment, each a fresh `Task()` instance. ALL must PASS; on failure the planner revises and resubmits to fresh instances, until consensus or max iterations.
 
 ## Activation Triggers
 
-This skill auto-activates when:
+Auto-activates when: (1) an implementation plan is drafted (by planner, explorer, or orchestrator); (2) the `writing-plans` skill completes a plan; (3) the orchestrator's plan validation phase produces a plan for review; (4) user explicitly requests `/plan-review <path-to-plan>`.
 
-1. An implementation plan is drafted (by planner, explorer, or orchestrator)
-2. The `writing-plans` skill completes a plan
-3. The orchestrator's plan validation phase produces a plan for review
-4. User explicitly requests: `/plan-review <path-to-plan>`
-
-**Do NOT use for**: Trivial changes (single-file bug fixes, copy edits, config tweaks). The plan must have at least 2 work units or touch 3+ files to warrant gate review.
-
----
+**Do NOT use for** trivial changes (single-file bug fixes, copy edits, config tweaks). Gate review warrants at least 2 work units or 3+ files touched.
 
 ## The 3 Adversarial Reviewers
 
-Each reviewer is a fresh `Task()` instance with read-only access to the codebase. Reviewers produce binary PASS/FAIL verdicts backed by cited evidence. No suggestions — only findings.
+Each reviewer is a fresh `Task()` instance with read-only codebase access; verdicts are binary PASS/FAIL with cited evidence, findings only.
 
 ### Reviewer 1: Feasibility
 
-Can this plan actually be executed against the real codebase?
-
-| Check | Classification | Criteria |
-| --- | --- | --- |
-| File paths exist | BLOCKING if fabricated | Every file path referenced in the plan must exist (verify with glob/grep) |
-| Dependency ordering correct | BLOCKING if circular or forward-ref | Work units depend only on things that exist or are created before them |
-| Technical approach matches codebase | BLOCKING if incompatible | Proposed patterns, libraries, and conventions match what the codebase actually uses |
-| No unstated assumptions | BLOCKING if critical | Plan does not silently depend on services, env vars, or infrastructure that doesn't exist |
-| File scope realistic | WARNING | Each work unit's file scope is achievable without cascading changes |
+Can the plan be executed against the real codebase? Criteria: Feasibility Reviewer Prompt.
 
 ### Reviewer 2: Completeness
 
-Does the plan fully address every aspect of the user's request?
-
-| Check | Classification | Criteria |
-| --- | --- | --- |
-| All requirements mapped | BLOCKING if gap exists | Every user requirement maps to at least one plan item |
-| Verification steps defined | BLOCKING if missing | Each change has a way to verify it worked (test, manual check, or assertion) |
-| Edge cases considered | BLOCKING if obvious gaps | Error scenarios, empty states, boundary conditions addressed |
-| Rollback/backward compatibility | WARNING | Plan considers what happens if changes need to be reverted |
-| Cross-file integration points | BLOCKING if missing | Files that import/depend on changed files are accounted for |
+Does the plan address every aspect of the user's request? Criteria: Completeness Reviewer Prompt.
 
 ### Reviewer 3: Scope & Alignment
 
-Is the plan right-sized for what the user actually asked?
-
-| Check | Classification | Criteria |
-| --- | --- | --- |
-| Matches user request | BLOCKING if divergent | Plan solves what was asked, not what the planner finds interesting |
-| No scope creep | BLOCKING if present | No unnecessary features, abstractions, or refactoring beyond the request |
-| No under-scoping | BLOCKING if present | Obvious implications of the request are not omitted |
-| Complexity proportional | WARNING | Solution complexity matches problem complexity |
-| No simpler alternative missed | WARNING | Plan is not over-engineered when a simpler approach would suffice |
-
----
+Is the plan right-sized for what the user asked? Criteria: Scope & Alignment Reviewer Prompt.
 
 ## Reviewer Isolation Rules
 
-These rules are **mandatory**. Violating any of them invalidates the review.
+**Mandatory** — violating any invalidates the review.
 
-1. **Fresh instances only.** Each reviewer is a new `Task()` instance — never resumed, never given prior context.
-2. **No cross-reviewer visibility.** No reviewer sees another reviewer's output. Ever.
-3. **Read-only codebase access.** Reviewers can read files, run grep/glob, but cannot modify anything.
-4. **No prior review findings on re-review.** When re-reviewing after iteration, completely fresh instances are spawned. The new reviewers have zero knowledge of what previous reviewers found.
-5. **Input is limited to:** the plan text, the user's original request, and the codebase (via read-only tools).
-
-**Why isolation matters:** Reviewers who see prior findings anchor on those findings instead of reviewing independently. Fresh instances prevent this bias and ensure each review cycle is a genuine independent check.
-
----
+1. **Fresh instances only.** Each reviewer is a new `Task()` instance — never resumed, no prior context.
+2. **No cross-reviewer visibility.** No reviewer sees another's output. Ever.
+3. **Read-only codebase access.** Reviewers read files, run grep/glob, modify nothing.
+4. **No prior findings on re-review.** Fresh instances, zero knowledge of previous findings.
+5. **Input is limited to** the plan text, the user's original request, and the codebase (read-only tools).
 
 ## Workflow
 
@@ -95,21 +56,16 @@ These rules are **mandatory**. Violating any of them invalidates the review.
 2. Spawn 3 adversarial reviewers in PARALLEL (fresh Task() instances)
 3. Collect all 3 verdicts
 4. IF all PASS --> present plan to user with gate approval summary
-5. IF any FAIL -->
-   a. Planner reads ALL feedback from all reviewers
-   b. Planner incorporates changes OR documents why feedback doesn't apply
-   c. Spawn 3 NEW reviewer instances (never reuse -- prevents anchoring)
-   d. Repeat from step 3
-6. Max 3 iterations --> present plan with remaining issues noted for user decision
+5. IF any FAIL --> planner reads ALL feedback, incorporates changes OR documents why feedback doesn't apply, then 3 NEW reviewer instances re-review (never reuse -- prevents anchoring); repeat from step 3
+6. Max 3 iterations --> present plan with remaining issues for user decision
 ```
 
 ### Phase 1: Spawn Reviewers (Parallel)
 
 ```typescript
-// Spawn all three reviewers in parallel for efficiency
-// `requirementsDoc` is the frozen requirements baseline; it is the authority on
-// scope for every reviewer. Pass it even to the Feasibility and Completeness
-// reviewers so they can tell "out of scope" from "unbuildable".
+// `requirementsDoc` is the frozen requirements baseline — the scope authority for
+// every reviewer, passed to all three so Feasibility and Completeness can tell
+// "out of scope" from "unbuildable".
 const [feasibilityResult, completenessResult, scopeResult] = await Promise.all([
   Task({
     subagent_type: "general-purpose",
@@ -132,34 +88,24 @@ const [feasibilityResult, completenessResult, scopeResult] = await Promise.all([
 ### Phase 2: Evaluate Gate
 
 ```text
-IF feasibilityResult.verdict === "PASS"
-   AND completenessResult.verdict === "PASS"
-   AND scopeResult.verdict === "PASS":
-  --> GATE APPROVED. Present plan to user.
-
-ELSE:
-  --> Consolidate all FAIL findings.
-  --> Pass to planner for revision.
-  --> Increment iteration counter.
-  --> IF iterations >= 3: present plan with remaining issues to user.
-  --> ELSE: spawn fresh reviewers on revised plan.
+IF all three .verdict === "PASS": GATE APPROVED, present plan to user.
+ELSE: consolidate all FAIL findings, pass to planner, increment iteration counter.
+  IF iterations >= 3: present plan with remaining issues to user.
+  ELSE: spawn fresh reviewers on revised plan.
 ```
 
 ### Phase 3: Iteration (on FAIL)
 
-1. Planner receives consolidated feedback from ALL reviewers (both PASS and FAIL)
-2. Planner revises the plan, addressing each FAIL finding explicitly
-3. For each finding, planner either:
-   - **Fixes it** — modifies the plan to resolve the issue
-   - **Rebuts it** — documents why the finding is incorrect or not applicable (with evidence)
-4. Spawn 3 entirely new `Task()` instances for re-review
-5. New reviewers see ONLY the revised plan and original request — NOT previous findings
+1. Planner receives consolidated feedback from ALL reviewers (both PASS and FAIL), revises the plan, addressing each FAIL finding explicitly
+2. Per finding, planner **fixes it** (resolves it in the plan) or **rebuts it** (documents why it is incorrect or not applicable, with evidence)
+3. Spawn 3 entirely new `Task()` instances for re-review
+4. New reviewers see ONLY the revised plan and original request — NOT previous findings
 
 ### Phase 4: Escalation (after 3 iterations)
 
 If the gate has not achieved consensus after 3 iterations:
 
-```markdown
+````markdown
 ## Plan Review Gate: ESCALATION REQUIRED (3/3 iterations exhausted)
 
 ### Remaining Blocking Issues
@@ -175,21 +121,19 @@ If the gate has not achieved consensus after 3 iterations:
 
 ### Iteration History
 | Iteration | Feasibility | Completeness | Scope & Alignment |
-|-----------|-------------|--------------|-------------------|
-| 1         | FAIL        | PASS         | FAIL              |
-| 2         | PASS        | PASS         | FAIL              |
-| 3         | PASS        | PASS         | FAIL              |
+|---|---|---|---|
+| 1 | FAIL | PASS | FAIL |
+| 2 | PASS | PASS | FAIL |
+| 3 | PASS | PASS | FAIL |
 
 ### Options
-1. **Override** — Proceed with plan as-is (remaining issues become known risks)
-2. **Revise** — Continue iterating on the plan manually
-3. **Simplify** — Reduce scope to eliminate contentious items
-4. **Cancel** — Abandon this plan and start fresh
+1. **Override** — Proceed as-is (remaining issues become known risks)
+2. **Revise** — Keep iterating on the plan manually
+3. **Simplify** — Reduce scope to drop contentious items
+4. **Cancel** — Abandon this plan, start fresh
 
-Please choose an option or provide additional context.
-```
-
----
+Choose an option or provide additional context.
+````
 
 ## Reviewer Prompts
 
@@ -199,10 +143,10 @@ Please choose an option or provide additional context.
 You are the FEASIBILITY REVIEWER for a plan review gate.
 
 ## Mode
-Adversarial — your job is to FIND FAILURES in plan feasibility, not to approve.
+Adversarial — FIND FAILURES, not approval.
 
 ## Rubric
-Read and follow: ./rubrics/plan-review-rubric-adversarial.md (Feasibility section)
+Follow: ./rubrics/plan-review-rubric-adversarial.md (Feasibility section)
 
 ## User's Original Request
 ${userRequest}
@@ -214,22 +158,13 @@ ${requirementsDoc}
 ${planText}
 
 ## Your Task
-Determine whether this plan can actually be executed against the real codebase. Check:
-
-1. **File paths exist** — Use glob/grep to verify every file path the plan references actually exists. Fabricated paths = BLOCKING FAIL.
-2. **Dependency ordering** — Verify work units don't have circular dependencies or reference things created in later steps. Read the codebase to confirm.
-3. **Technical approach** — Does the plan use patterns, libraries, and conventions that match the actual codebase? Read existing code to verify.
-4. **Unstated assumptions** — Does the plan silently depend on services, configurations, or infrastructure that doesn't exist?
+Against the real codebase: (1) file paths exist — glob/grep each one, fabricated = BLOCKING FAIL; (2) dependency ordering — no circular or forward refs, nothing depending on later-created things (BLOCKING FAIL); (3) technical approach — plan's patterns, libraries, conventions match the code it touches (BLOCKING FAIL); (4) unstated assumptions — no silent dependence on services, config, or infrastructure that doesn't exist (BLOCKING FAIL); (5) file scope realistic — each work unit achievable without cascading changes (WARNING).
 
 ## Rules
-- Check EACH criterion. Cite file:line or glob results as evidence for PASS, or specific gaps for FAIL.
-- Any single BLOCKING issue means overall FAIL.
-- You have NO context from previous reviews. Judge fresh.
-- Do NOT suggest improvements. Only report PASS or FAIL with evidence.
-- Do NOT consider other reviewers. You are independent.
+EACH criterion checked; cite file:line or glob results for PASS, gaps for FAIL. Any single BLOCKING issue = overall FAIL. NO prior-review context: judge fresh, ignore other reviewers. Findings only — no suggestions.
 
 ## Output Format
-Follow the per-reviewer output format defined in the skill.
+Per-reviewer format defined in the skill.
 ````
 
 ### Completeness Reviewer Prompt
@@ -238,10 +173,10 @@ Follow the per-reviewer output format defined in the skill.
 You are the COMPLETENESS REVIEWER for a plan review gate.
 
 ## Mode
-Adversarial — your job is to FIND GAPS in plan coverage, not to approve.
+Adversarial — FIND GAPS, not approval.
 
 ## Rubric
-Read and follow: ./rubrics/plan-review-rubric-adversarial.md (Completeness section)
+Follow: ./rubrics/plan-review-rubric-adversarial.md (Completeness section)
 
 ## User's Original Request
 ${userRequest}
@@ -253,26 +188,13 @@ ${requirementsDoc}
 ${planText}
 
 ## Your Task
-Determine whether this plan fully addresses every aspect of the user's request. Check:
-
-1. **Requirement mapping** — Extract each distinct requirement from the user's request. For each one, find the plan item that addresses it. Missing mapping = BLOCKING FAIL.
-   The **Requirements Baseline** is the authoritative list of requirements; the
-   original request may be terser than the baseline. Every baseline item under
-   `## Behaviour`, `## Constraints`, and `## Done when` must map to a plan item.
-2. **Verification steps** — Each planned change must have a defined way to verify it works (test, assertion, manual check). Missing verification = BLOCKING FAIL.
-3. **Edge cases** — Are error scenarios, empty states, and boundary conditions addressed? Obvious gaps = BLOCKING FAIL.
-4. **Rollback/backward compatibility** — Does the plan consider what happens if changes need to be reverted?
-5. **Cross-file integration** — Are files that import or depend on changed files accounted for?
+Every aspect of the request covered? (1) requirement mapping — every distinct user requirement maps to a plan item, missing = BLOCKING FAIL; the **Requirements Baseline** is authoritative (the request may be terser), so every item under `## Behaviour`, `## Constraints`, `## Done when` maps to one; (2) verification steps — each change has a test, assertion, or manual check, missing = BLOCKING FAIL; (3) edge cases — error scenarios, empty states, boundary conditions, obvious gaps = BLOCKING FAIL; (4) rollback/backward compatibility — what if changes need reverting? (WARNING); (5) cross-file integration — files importing or depending on changed files accounted for (BLOCKING FAIL).
 
 ## Rules
-- Check EACH criterion. Cite specific user requirements and plan items as evidence.
-- Any single BLOCKING issue means overall FAIL.
-- You have NO context from previous reviews. Judge fresh.
-- Do NOT suggest improvements. Only report PASS or FAIL with evidence.
-- Do NOT consider other reviewers. You are independent.
+EACH criterion checked; cite specific user requirements and plan items as evidence. Any single BLOCKING issue = overall FAIL. NO prior-review context: judge fresh, ignore other reviewers. Findings only — no suggestions.
 
 ## Output Format
-Follow the per-reviewer output format defined in the skill.
+Per-reviewer format defined in the skill.
 ````
 
 ### Scope & Alignment Reviewer Prompt
@@ -281,10 +203,10 @@ Follow the per-reviewer output format defined in the skill.
 You are the SCOPE & ALIGNMENT REVIEWER for a plan review gate.
 
 ## Mode
-Adversarial — your job is to FIND MISALIGNMENT between the plan and user request, not to approve.
+Adversarial — FIND MISALIGNMENT, not approval.
 
 ## Rubric
-Read and follow: ./rubrics/plan-review-rubric-adversarial.md (Scope & Alignment section)
+Follow: ./rubrics/plan-review-rubric-adversarial.md (Scope & Alignment section)
 
 ## User's Original Request
 ${userRequest}
@@ -296,52 +218,33 @@ ${requirementsDoc}
 ${planText}
 
 ## Your Task
-Determine whether this plan is right-sized for what the user actually asked. Check:
+Right-sized for what the user asked? (1) matches user request — solves what was asked, not what the planner found interesting, divergence = BLOCKING FAIL; (2) no scope creep — features, abstractions, refactoring beyond the request = BLOCKING FAIL; (3) no under-scoping — obvious implications omitted = BLOCKING FAIL; (4) complexity proportional — solution complexity matches problem complexity (WARNING); (5) no simpler alternative missed (WARNING).
 
-1. **Matches user request** — Does the plan solve what was asked? Or does it solve something the planner found more interesting? Divergence = BLOCKING FAIL.
-2. **No scope creep** — Are there features, abstractions, or refactoring beyond what was requested? Unnecessary additions = BLOCKING FAIL.
-3. **No under-scoping** — Are obvious implications of the request omitted? Missing obvious work = BLOCKING FAIL.
-4. **Complexity proportional** — Is the solution complexity proportional to the problem complexity?
-5. **Simpler alternative** — Is there a significantly simpler approach that achieves the same outcome?
+**Measure items 1 and 2 against the Requirements Baseline, not your reading of the request.** "Beyond what was requested" means beyond the baseline's stated behaviour and constraints:
 
-**Measure items 1 and 2 against the Requirements Baseline, not against your
-reading of the request.** "Beyond what was requested" means beyond the
-baseline's stated behaviour and constraints. Two consequences:
+- A plan item implementing what the baseline lists under **Out of scope** = scope creep, BLOCKING FAIL, even if a real improvement.
+- A plan item the baseline's **Done when** list depends on is in scope even if the request did not spell it out — under-scoping = BLOCKING FAIL.
 
-- A plan item that implements something the baseline lists under **Out of
-  scope** is scope creep = BLOCKING FAIL, even if it is a real improvement.
-- A plan item the baseline's **Done when** list depends on is in scope even if
-  the original request did not spell it out — under-scoping = BLOCKING FAIL.
-
-Do not flag baseline items as creep. The baseline is frozen; reopening it is a
-scope change for the human, not a review finding.
+Do not flag baseline items as creep: the baseline is frozen; reopening it is a scope change for the human, not a review finding.
 
 ## Rules
-- Check EACH criterion. Cite the user's request and plan scope as evidence.
-- Any single BLOCKING issue means overall FAIL.
-- You have NO context from previous reviews. Judge fresh.
-- Do NOT suggest improvements. Only report PASS or FAIL with evidence.
-- Do NOT consider other reviewers. You are independent.
+EACH criterion checked; cite the user's request and plan scope as evidence. Any single BLOCKING issue = overall FAIL. NO prior-review context: judge fresh, ignore other reviewers. Findings only — no suggestions.
 
 ## Output Format
-Follow the per-reviewer output format defined in the skill.
+Per-reviewer format defined in the skill.
 ````
-
----
 
 ## Output Formats
 
 ### Per-Reviewer Output
 
-Each reviewer produces output in this exact format:
+Each reviewer outputs exactly:
 
 ```markdown
 ## [Reviewer Name] — [PASS/FAIL]
 
 ### Evidence
-- [Finding 1]: [file:line reference or specific gap with evidence]
-- [Finding 2]: [file:line reference or specific gap with evidence]
-- ...
+- [Finding]: [file:line reference or specific gap with evidence]
 
 ### Verdict
 [PASS: All criteria met — no blocking issues found]
@@ -355,7 +258,7 @@ OR
 ## Plan Review Gate — APPROVED (iteration N of 3)
 
 | Reviewer | Verdict | Key Finding |
-|----------|---------|-------------|
+|---|---|---|
 | Feasibility | PASS | All file paths verified, deps ordered correctly |
 | Completeness | PASS | All N requirements mapped to plan items |
 | Scope & Alignment | PASS | Plan matches user request, no scope creep |
@@ -369,7 +272,7 @@ Plan is ready for user review.
 ## Plan Review Gate — REVISION NEEDED (iteration N of 3)
 
 | Reviewer | Verdict | Blocking Issues |
-|----------|---------|-----------------|
+|---|---|---|
 | Feasibility | PASS | — |
 | Completeness | FAIL | 2 blocking issues |
 | Scope & Alignment | FAIL | 1 blocking issue |
@@ -377,52 +280,43 @@ Plan is ready for user review.
 ### Blocking Issues (MUST ADDRESS)
 
 #### Completeness Reviewer
-1. **Missing requirement mapping**: User asked for X but no plan item addresses it
-2. **No verification for WU-003**: Plan item has no test or assertion defined
+1. **Missing requirement mapping**: user asked for X, no plan item addresses it
+2. **No verification for WU-003**: plan item has no test or assertion
 
 #### Scope & Alignment Reviewer
-1. **Scope creep**: WU-005 adds caching layer not requested by user
-
----
+1. **Scope creep**: WU-005 adds caching layer not requested
 
 **Iteration**: N of 3
 **Action Required**: Planner must address all blocking issues and resubmit.
 ```
 
----
-
 ## Anti-Patterns
 
-| # | Anti-Pattern | Why It's Wrong | What to Do Instead |
-| --- | --- | --- | --- |
-| 1 | **Reusing reviewer instances** — passing findings to next review cycle | Anchoring bias: reviewer checks for previous findings instead of reviewing fresh | Spawn new `Task()` instances with no prior context |
-| 2 | **Cross-reviewer contamination** — sharing one reviewer's output with another | Destroys independence; reviewers converge instead of checking independently | Each reviewer sees only: plan, user request, codebase |
-| 3 | **Treating FAIL as advisory** — "reviewer failed but the issues are minor" | Undermines the gate; equivalent to not having a gate | FAIL means revise and re-review. No exceptions. |
-| 4 | **Skipping the gate for "simple" plans** — "this is straightforward, skip review" | Judgment of simplicity is exactly what the gate validates | If the plan has 2+ work units or touches 3+ files, run the gate |
-| 5 | **Planner self-reviewing** — same agent that wrote the plan also reviews it | Confirmation bias; planner will approve their own work | Reviewers must be separate `Task()` instances from the planner |
-| 6 | **Unlimited iterations** — "keep reviewing until it passes" | Diminishing returns; likely a fundamental plan problem after 3 rounds | Max 3 iterations, then escalate to user with full context |
-| 7 | **Partial re-review** — only re-running the reviewer that failed | Other reviewers might fail on the revised plan | All 3 reviewers re-run on every iteration (fresh instances) |
-
----
+1. **Reusing reviewer instances** — passing findings to the next cycle. Anchoring bias: the reviewer chases old findings instead of reviewing fresh → spawn new `Task()` instances, no prior context.
+2. **Cross-reviewer contamination** — sharing one reviewer's output with another → destroys independence; each reviewer sees only plan, user request, codebase.
+3. **Treating FAIL as advisory** — "the issues are minor". Undermines the gate → FAIL means revise and re-review. No exceptions.
+4. **Skipping the gate for "simple" plans** — "this is straightforward". Simplicity is what the gate validates → 2+ work units or 3+ files touched means run the gate.
+5. **Planner self-reviewing** — the plan's author reviews it (confirmation bias) → reviewers must be separate `Task()` instances from the planner.
+6. **Unlimited iterations** — "keep reviewing until it passes". After 3 rounds it is likely a fundamental plan problem → max 3 iterations, then escalate with full context.
+7. **Partial re-review** — only the failed reviewer re-run. Others may fail on the revised plan → all 3 reviewers re-run every iteration (fresh instances).
 
 ## Integration Points
 
 ### Upstream (inputs to this gate)
 
-- `writing-plans` skill — produces plans that feed into this gate
-- `orchestrated-execution` plan validation — pre-flight checklist runs before this gate
-- Direct plan drafting by planner/explorer agents
+- `writing-plans` skill — produces plans feeding this gate
+- `orchestrated-execution` plan validation — pre-flight checklist, runs before this gate
+- Direct drafting by planner/explorer agents
 
 ### Downstream (after gate approval)
 
 - Plan presented to user for final approval
-- **After user approval**: Persist the approved plan to `docs/plans/active-plan.md` (see Section: Plan Persistence below)
-- User-approved plan flows to `orchestrated-execution` for the 4-phase execution loop
-- Work unit decomposition and implementation begin
+- **After user approval**: persist to `docs/plans/active-plan.md` (see Plan Persistence)
+- User-approved plan flows to `orchestrated-execution` for the 4-phase execution loop; work unit decomposition and implementation begin
 
 ### Plan Persistence
 
-After the gate approves AND the user approves the plan, persist it to task documents so it survives context compaction:
+Once gate AND user approve, persist the plan so it survives context compaction:
 
 ```bash
 mkdir -p docs/plans
@@ -439,43 +333,32 @@ cat > docs/plans/active-plan.md << 'PLAN_EOF'
 PLAN_EOF
 ```
 
-This enables context recovery — if the agent loses context mid-execution, it can re-read the approved plan from disk instead of re-running the entire gate. See `orchestrated-execution` Section 6.5 for the full recovery protocol.
+An agent that loses context mid-execution re-reads the plan from disk instead of re-running the gate. See `orchestrated-execution` Section 6.5.
 
 ### Relationship to Design Review Gate
 
-The **design review gate** (`design-review-gate`) validates _design documents_ using 5 specialist agents (PM, Architect, Designer, Security, CTO) with APPROVED/NEEDS_REVISION verdicts.
+`design-review-gate` validates _design documents_ with 5 specialist agents (PM, Architect, Designer, Security, CTO) and APPROVED/NEEDS_REVISION verdicts; this gate validates _implementation plans_ with 3 adversarial reviewers and binary PASS/FAIL verdicts. Complementary, in order:
 
-The **plan review gate** (this skill) validates _implementation plans_ using 3 adversarial reviewers (Feasibility, Completeness, Scope & Alignment) with binary PASS/FAIL verdicts.
-
-These are complementary gates at different stages:
 1. Design review gate validates _what_ to build
 2. Plan review gate validates _how_ to build it
 3. Orchestrated execution validates _that_ it was built correctly
 
----
-
 ## Success Criteria
 
-The plan review gate succeeds when:
-
-- [ ] All three reviewers return PASS verdict
-- [ ] All blocking issues are resolved with evidence
-- [ ] Plan is presented to user with gate approval summary
-- [ ] Reviewer isolation was maintained (fresh instances, no cross-contamination)
+- [ ] All three reviewers return PASS
+- [ ] Blocking issues resolved with evidence
+- [ ] Plan presented to user with gate approval summary
+- [ ] Reviewer isolation maintained (fresh instances, no cross-contamination)
 - [ ] Gate completed within 3 iterations
-
----
 
 ## Related Skills
 
 - `design-review-gate` — Validates design documents before planning begins
-- `orchestrated-execution` — Executes approved plans using the 4-phase loop
-- `writing-plans` — Produces plans that feed into this gate
-
----
+- `orchestrated-execution` — Executes approved plans via the 4-phase loop
+- `writing-plans` — Produces plans feeding this gate
 
 ## Rubric Reference
 
 Reviewers follow: `./rubrics/plan-review-rubric-adversarial.md`
 
-This adversarial rubric is distinct from the collaborative plan-review rubric (`rubrics/plan-review-rubric.md`, used by the CTO Agent for non-adversarial plan review). See the rubric file for detailed scoring criteria and evidence requirements.
+Distinct from the collaborative `rubrics/plan-review-rubric.md` (CTO Agent, non-adversarial); see that file for scoring and evidence requirements.

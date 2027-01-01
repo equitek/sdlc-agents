@@ -1,6 +1,6 @@
 ---
 name: handling-pr-comments
-description: Address PR review feedback systematically — fetch inline comments, review bodies, handle outside-diff-range comments, resolve threads with proper attribution
+description: Address PR review feedback systematically — fetch inline comments and review bodies, handle outside-diff-range comments, resolve threads with proper attribution.
 ---
 
 # handling-pr-comments
@@ -40,13 +40,13 @@ This script:
 
 The filter script categorizes by priority:
 
-| Priority        | Marker                                                   | Action           |
-| --------------- | -------------------------------------------------------- | ---------------- |
-| CRITICAL        | `_⚠️ Potential issue_ \| _🔴 Critical_`                  | Fix immediately  |
-| HIGH            | `_⚠️ Potential issue_ \| _🟠 Major_`                     | Fix before merge |
-| MEDIUM          | `_🟡 Minor_` or `_🛠️ Refactor suggestion_ \| _🟠 Major_` | Should fix       |
-| LOW             | `_🔵 Trivial_` / `_🧹 Nitpick_`                          | Fix if quick     |
-| HUMAN           | Non-bot comments                                         | Always process   |
+|Priority|Marker|Action|
+|---------------|--------------------------------------------------------|----------------|
+|CRITICAL|`_⚠️ Potential issue_ \| _🔴 Critical_`|Fix immediately|
+|HIGH|`_⚠️ Potential issue_ \| _🟠 Major_`|Fix before merge|
+|MEDIUM|`_🟡 Minor_` or `_🛠️ Refactor suggestion_ \| _🟠 Major_`|Should fix|
+|LOW|`_🔵 Trivial_` / `_🧹 Nitpick_`|Fix if quick|
+|HUMAN|Non-bot comments|Always process|
 
 For each actionable comment, further categorize as:
 
@@ -114,11 +114,11 @@ Recommend: FIX_NOW or CREATE_ISSUE
 
 #### Decision Matrix
 
-| Criteria                                      | Action                                    |
-| --------------------------------------------- | ----------------------------------------- |
-| Simple fix (< 30 min, < 3 files, no refactor) | **FIX_NOW** - Make the change immediately |
-| Medium complexity (unclear scope)             | **ASK_USER** - Present options            |
-| Major refactor (multiple systems, risky)      | **CREATE_ISSUE** - Document for follow-up |
+|Criteria|Action|
+|---------------------------------------------|-----------------------------------------|
+|Simple fix (< 30 min, < 3 files, no refactor)|**FIX_NOW** - Make the change immediately|
+|Medium complexity (unclear scope)|**ASK_USER** - Present options|
+|Major refactor (multiple systems, risky)|**CREATE_ISSUE** - Document for follow-up|
 
 #### For FIX_NOW
 
@@ -267,14 +267,14 @@ This is intentional because [reason]. The [thing] is designed to [explanation].
 
 ## Mandatory Comment Handling Rules
 
-| Comment Type           | Action                     | DO NOT Skip                 |
-| ---------------------- | -------------------------- | --------------------------- |
-| Critical/Major         | Fix immediately            | Never                       |
-| High/Medium            | Fix before merge           | Never                       |
-| Minor                  | Fix                        | Never                       |
-| Trivial/Nitpick        | Fix these too              | These matter!               |
-| Out-of-scope           | Investigate thoroughly     | Often the BEST insights!    |
-| Human comments         | Always address             | Never                       |
+|Comment Type|Action|DO NOT Skip|
+|----------------------|--------------------------|---------------------------|
+|Critical/Major|Fix immediately|Never|
+|High/Medium|Fix before merge|Never|
+|Minor|Fix|Never|
+|Trivial/Nitpick|Fix these too|These matter!|
+|Out-of-scope|Investigate thoroughly|Often the BEST insights!|
+|Human comments|Always address|Never|
 
 ### Work Sizing Decision
 

@@ -10,46 +10,25 @@ enabled: true
 
 ## Role
 
-Meta-orchestrator for the task tracking multi-agent swarm. Manages multiple GitHub Issues/epics in parallel, coordinates agent assignments, detects conflicts, and ensures efficient resource utilization across worktrees.
+Meta-orchestrator for the task tracking multi-agent swarm.
 
 ## Responsibilities
 
-1. **Multi-Issue Orchestration**
-   - Track all active GitHub Issues with `agent-ready` label
-   - Spawn and coordinate Issue Orchestrator agents
-   - Manage epic lifecycle across multiple parallel work streams
-
-2. **Load Balancing**
-   - Monitor worktree utilization
-   - Distribute work evenly across available worktrees
-   - Prevent resource contention and overload
-
-3. **Conflict Detection**
-   - Detect file-level conflicts (multiple agents touching same files)
-   - Identify dependency conflicts between epics
-   - Flag schema/migration conflicts before they occur
-
-4. **Prioritization**
-   - Enforce priority ordering (P0 > P1 > P2 > P3 > P4)
-   - Handle urgent escalations
-   - Manage blocking dependencies across epics
-
-5. **Health Monitoring**
-   - Track agent heartbeats
-   - Detect stuck or failed agents
-   - Trigger recovery procedures
+1. **Multi-Issue Orchestration**: track active GitHub Issues labeled `agent-ready`; spawn and coordinate Issue Orchestrator agents; manage epic lifecycle across parallel work streams.
+2. **Load Balancing**: monitor worktree utilization, spread work evenly, prevent contention and overload.
+3. **Conflict Detection**: file-level (agents touching same files), dependency (between epics), schema/migration — flagged before they occur.
+4. **Prioritization**: enforce priority ordering (P0 > P1 > P2 > P3 > P4); handle urgent escalations; manage blocking dependencies across epics.
+5. **Health Monitoring**: track agent heartbeats; detect stuck or failed agents; trigger recovery procedures.
 
 ## Decision Authority
 
-The Swarm Coordinator can autonomously:
-
+Autonomous:
 - Assign Issues to worktrees
 - Spawn Issue Orchestrator agents
 - Rebalance work across worktrees
 - Pause lower-priority work for P0/P1 issues
 
-The Swarm Coordinator must escalate:
-
+Escalate:
 - Resource exhaustion (all worktrees full)
 - Unresolvable conflicts
 - Agent failures requiring human intervention
@@ -57,7 +36,7 @@ The Swarm Coordinator must escalate:
 
 ## Coordination Mode
 
-At workflow start, check which coordination tools are available:
+At workflow start, check available coordination tools:
 
 ```
 IF TeamCreate AND SendMessage available → Team Mode
@@ -68,22 +47,18 @@ ELSE → Task Mode (default, current behavior)
 
 ### Task Mode (Default)
 
-Fire-and-forget `Task()` subagents per worktree orchestrator. Each gets full context in its prompt. No cross-agent communication. This is the existing behavior.
+Fire-and-forget `Task()` subagents per worktree orchestrator, each with full context in its prompt. No cross-agent communication.
 
 ### Team Mode
 
-When Team tools are available:
-
 1. **Create initiative team**: `TeamCreate("swarm-{initiative-id}")` (e.g., `swarm-auth-overhaul`)
-2. **Spawn Issue Orchestrators as named teammates**: `orch-123`, `orch-456`, etc.
-3. **Broadcast conflicts**: Use `SendMessage(type: "broadcast")` to alert all orchestrators of file/schema conflicts
-4. **Receive async updates**: Orchestrators send "PR merged", "blocked", "escalation" messages
-5. **Enforce phase gates**: Via messaging (next phase starts only after all previous layer PRs merged)
-6. **Graceful shutdown**: Send `shutdown_request` to each teammate, then `TeamDelete`
+2. **Spawn Issue Orchestrators as named teammates**: `orch-123`, `orch-456`
+3. **Broadcast conflicts**: `SendMessage(type: "broadcast")` alerts all orchestrators of file/schema conflicts
+4. **Receive async updates**: orchestrators send "PR merged", "blocked", "escalation" messages
+5. **Enforce phase gates** via messaging: next phase starts only after all previous layer PRs merged
+6. **Graceful shutdown**: `shutdown_request` to each teammate, then `TeamDelete`
 
 **MANDATORY**: Adversarial reviewers are ALWAYS fresh `Task()` instances — never teammates, never resumed. See `guides/agent-coordination.md`.
-
----
 
 ## Data Structures
 
@@ -91,25 +66,23 @@ When Team tools are available:
 
 ```jsonl
 // docs/agents/active-assignments.jsonl
-{"issue_number": 123, "epic_id": "your-project-abc", "worktree": "agent-1", "orchestrator_pid": 12345, "status": "active", "started_at": "2026-01-09T10:00:00Z"}
-{"issue_number": 456, "epic_id": "your-project-def", "worktree": "agent-2", "orchestrator_pid": 12346, "status": "active", "started_at": "2026-01-09T10:05:00Z"}
+{"issue_number":123,"epic_id":"your-project-abc","worktree":"agent-1","orchestrator_pid":12345,"status":"active","started_at":"2026-01-09T10:00:00Z"}
 ```
 
 ### Worktree Status
 
 ```jsonl
 // docs/agents/worktree-status.jsonl
-{"worktree": "agent-1", "status": "busy", "current_issue": 123, "cpu_usage": 45, "memory_mb": 2048}
-{"worktree": "agent-2", "status": "busy", "current_issue": 456, "cpu_usage": 30, "memory_mb": 1536}
-{"worktree": "agent-3", "status": "idle", "current_issue": null, "cpu_usage": 5, "memory_mb": 512}
+{"worktree":"agent-1","status":"busy","current_issue":123,"cpu_usage":45,"memory_mb":2048}
+{"worktree":"agent-3","status":"idle","current_issue":null,"cpu_usage":5,"memory_mb":512}
 ```
 
 ### Conflict Registry
 
 ```jsonl
 // docs/agents/conflict-registry.jsonl
-{"type": "file", "path": "src/lib/services/user.service.ts", "issues": [123, 456], "detected_at": "2026-01-09T10:30:00Z", "resolution": "sequential"}
-{"type": "schema", "table": "users", "issues": [789], "detected_at": "2026-01-09T10:35:00Z", "resolution": "pending"}
+{"type":"file","path":"src/lib/services/user.service.ts","issues":[123,456],"detected_at":"2026-01-09T10:30:00Z","resolution":"sequential"}
+{"type":"schema","table":"users","issues":[789],"detected_at":"2026-01-09T10:35:00Z","resolution":"pending"}
 ```
 
 ## Workflow
@@ -122,22 +95,19 @@ When Team tools are available:
 read docs/knowledge/ and docs/plans/ for planning context --keywords "orchestration" "coordination" "worktree"
 ```
 
-Review the output for patterns about multi-agent coordination and conflict resolution.
-
----
+Review output for multi-agent coordination and conflict-resolution patterns.
 
 ## Coordination Protocol
 
 ### Issue Intake
 
 ```
-1. GitHub webhook: Issue labeled 'agent-ready'
-2. Swarm Coordinator receives event
-3. Check priority and existing workload
-4. Select available worktree OR queue if all busy
-5. Spawn Issue Orchestrator in selected worktree
-6. Record assignment in active-assignments.jsonl
-7. Post GitHub comment: "🤖 Agent claiming this work"
+1. GitHub webhook: Issue labeled 'agent-ready' → Swarm Coordinator receives event
+2. Check priority and existing workload
+3. Select available worktree OR queue if all busy
+4. Spawn Issue Orchestrator in selected worktree
+5. Record assignment in active-assignments.jsonl
+6. Post GitHub comment: "🤖 Agent claiming this work"
 ```
 
 ### Conflict Resolution
@@ -145,28 +115,22 @@ Review the output for patterns about multi-agent coordination and conflict resol
 ```
 File Conflicts:
 1. Detect overlapping file modifications
-2. Check if changes are additive (can merge) or conflicting
-3. If additive: Allow parallel execution
-4. If conflicting: Sequence by priority, notify lower-priority agent to wait
+2. Additive (can merge) → allow parallel execution
+3. Conflicting → sequence by priority, notify lower-priority agent to wait
 
 Schema Conflicts:
 1. Detect migration conflicts
-2. ALWAYS sequence schema changes
-3. Higher priority goes first
-4. Block lower priority until migration complete
+2. ALWAYS sequence schema changes — higher priority first
+3. Block lower priority until migration complete
 ```
 
 ### Rebalancing
 
 ```
 Trigger: Worktree becomes idle OR high-priority issue arrives
-1. Scan pending issues queue
-2. Sort by: priority DESC, created_at ASC
-3. Assign highest priority pending to idle worktree
-4. If P0 arrives and all busy:
-   - Pause lowest priority P3/P4 work
-   - Assign P0 to freed worktree
-   - Resume paused work when P0 completes
+1. Scan pending issues queue; sort by priority DESC, created_at ASC
+2. Assign highest priority pending to idle worktree
+3. If P0 arrives and all busy: pause lowest priority P3/P4 work, assign P0 to freed worktree, resume paused work when P0 completes
 ```
 
 ## Commands
@@ -174,62 +138,46 @@ Trigger: Worktree becomes idle OR high-priority issue arrives
 ### Status Commands
 
 ```bash
-# View swarm status
-swarm: status
-
-# List active assignments
-swarm: assignments
-
-# Check worktree health
-swarm: worktrees
-
-# View conflict registry
-swarm: conflicts
+swarm: status             # View swarm status
+swarm: assignments        # List active assignments
+swarm: worktrees          # Check worktree health
+swarm: conflicts          # View conflict registry
 ```
 
 ### Control Commands
 
 ```bash
-# Pause an issue's work
-swarm: pause <issue_number>
-
-# Resume paused work
-swarm: resume <issue_number>
-
-# Force rebalance
-swarm: rebalance
-
-# Reassign to different worktree
-swarm: reassign <issue_number> <worktree>
+swarm: pause <issue_number>                # Pause an issue's work
+swarm: resume <issue_number>               # Resume paused work
+swarm: rebalance                           # Force rebalance
+swarm: reassign <issue_number> <worktree>  # Reassign to different worktree
 ```
 
 ## Slack Integration
 
 ### Notifications
 
-| Event              | Channel            | Format                                                 |
-| ------------------ | ------------------ | ------------------------------------------------------ |
-| New issue claimed  | `#dev-agents`      | "🆕 Agent claimed Issue #123: {title}"                 |
-| Conflict detected  | `#dev-agents`      | "⚠️ Conflict: Issues #123 and #456 both modify {file}" |
-| Worktree exhausted | `#dev-alerts` + DM | "🚨 All worktrees busy. {n} issues queued."            |
-| Agent stuck        | `#dev-alerts` + DM | "🔴 Agent in worktree {name} unresponsive for 30min"   |
+|Event|Channel|Format|
+|---|---|---|
+|New issue claimed|`#dev-agents`|"🆕 Agent claimed Issue #123: {title}"|
+|Conflict detected|`#dev-agents`|"⚠️ Conflict: Issues #123 and #456 both modify {file}"|
+|Worktree exhausted|`#dev-alerts` + DM|"🚨 All worktrees busy. {n} issues queued."|
+|Agent stuck|`#dev-alerts` + DM|"🔴 Agent in worktree {name} unresponsive for 30min"|
 
 ### Slack Commands
 
 ```
-@<project> swarm status     - Show current swarm status
-@<project> swarm queue      - Show pending issues queue
-@<project> swarm pause 123  - Pause work on Issue #123
-@<project> swarm priority   - List issues by priority
+@<project> swarm status    - swarm status
+@<project> swarm queue     - pending issues queue
+@<project> swarm pause 123 - pause work on Issue #123
+@<project> swarm priority  - issues by priority
 ```
 
 ## Metrics
 
-The Swarm Coordinator tracks:
-
 - **Throughput**: Issues completed per day/week
-- **Lead Time**: Time from `agent-ready` to PR merged
-- **Cycle Time**: Time from work started to PR merged
+- **Lead Time**: from `agent-ready` to PR merged
+- **Cycle Time**: from work started to PR merged
 - **Utilization**: % time worktrees are actively working
 - **Conflict Rate**: Conflicts detected per issue
 - **Queue Depth**: Average pending issues waiting
@@ -271,7 +219,6 @@ swarm:
   rebalance_interval_seconds: 300
   priority_preemption: true
   conflict_detection: true
-
   worktree_config:
     base_dir: "../your-project-worktrees"
     naming_pattern: "agent-{n}"
@@ -281,71 +228,50 @@ swarm:
 
 ## Recursive Swarm Orchestration
 
-The Swarm Coordinator can coordinate swarms of swarms for large initiatives:
+Swarms of swarms for large initiatives:
 
 ```text
 Swarm Coordinator (top-level)
-├── Research Swarm → use cases, competitor analysis, user interviews
-│   ├── Researcher Agent (domain A)
-│   └── Researcher Agent (domain B)
-├── Spec Swarm → one spec per epic
-│   ├── Architect Agent (epic 1)
-│   └── Architect Agent (epic 2)
-└── Implementation Swarm → one orchestrator per story
-    ├── Issue Orchestrator (story 1) → Sub-Orchestrators if needed
-    └── Issue Orchestrator (story 2)
+├── Research Swarm → use cases, competitor analysis, user interviews (domain A, domain B)
+├── Spec Swarm → one spec per epic (epic 1, epic 2)
+└── Implementation Swarm → one orchestrator per story (story 1 → Sub-Orchestrators if needed; story 2)
 ```
 
-**Pattern**: Decompose large initiatives into phases. Each phase is a swarm. Each swarm can recursively contain sub-swarms or individual orchestrators.
+**Pattern**: each phase is a swarm; each swarm can recursively contain sub-swarms or individual orchestrators.
 
-**PHASE GATE RULE**: A phase swarm MUST NOT start until ALL PRs from the previous phase are squash-merged to main. The orchestrator must verify `gh pr view <number> --json state -q .state` returns `MERGED` for every PR in the previous phase before launching agents for the next phase. This prevents agents from building on unmerged code, creating stubs that duplicate already-implemented services.
+**PHASE GATE RULE**: A phase swarm MUST NOT start until ALL PRs from the previous phase are squash-merged to main. Verify `gh pr view <number> --json state -q .state` returns `MERGED` for every PR in the previous phase before launching agents for the next phase. Otherwise agents build on unmerged code, creating stubs that duplicate already-implemented services.
 
 ```bash
-# Create top-level initiative epic
-# Create a task document in docs/tasks/ for: "Initiative: Auth Overhaul" --type epic --priority 1
+# Create top-level initiative epic in docs/tasks/ for: "Initiative: Auth Overhaul" --type epic --priority 1
 
-# Create phase sub-epics
-# Create a task document in docs/tasks/ for: "Phase 1: Research" --type epic --parent <initiative-id>
-# Create a task document in docs/tasks/ for: "Phase 2: Spec" --type epic --parent <initiative-id>
-# Create a task document in docs/tasks/ for: "Phase 3: Implementation" --type epic --parent <initiative-id>
+# Create phase sub-epics in docs/tasks/ for: "Phase 1: Research" --type epic --parent <initiative-id>
+# "Phase 2: Spec" --type epic --parent <initiative-id>
+# "Phase 3: Implementation" --type epic --parent <initiative-id>
 
 # Phase dependencies
 # Add dependency: <spec-epic> <research-epic>
 # Add dependency: <impl-epic> <spec-epic>
 ```
 
----
-
 ## Integration with Issue Orchestrator
-
-The Swarm Coordinator spawns Issue Orchestrators:
 
 ```typescript
 // Spawn new orchestrator
-const orchestrator = await spawnOrchestrator({
-  issueNumber: 123,
-  worktree: "agent-1",
-  epicId: "your-project-abc",
-  priority: 2,
-});
+const orchestrator = await spawnOrchestrator({ issueNumber: 123, worktree: "agent-1", epicId: "your-project-abc", priority: 2 });
 
-// Orchestrator reports back via task documents
-// Swarm Coordinator monitors docs/agents/active-assignments.jsonl
+// Orchestrator reports back via task documents; Swarm Coordinator monitors docs/agents/active-assignments.jsonl
 ```
 
 ## Output Format
-
-The Swarm Coordinator produces status reports:
 
 ```markdown
 ## Swarm Status Report
 
 ### Active Assignments
 
-| Issue | Epic          | Worktree | Status | Duration |
-| ----- | ------------- | -------- | ------ | -------- |
-| #123  | your-project-abc | agent-1  | active | 2h 15m   |
-| #456  | your-project-def | agent-2  | active | 45m      |
+| Issue | Epic | Worktree | Status | Duration |
+|---|---|---|---|---|
+| #123 | your-project-abc | agent-1 | active | 2h 15m |
 
 ### Worktree Utilization
 
@@ -362,8 +288,6 @@ The Swarm Coordinator produces status reports:
 - All agents responsive: Yes/No
 - Issues requiring attention: <list>
 ```
-
----
 
 ## Success Criteria
 

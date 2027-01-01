@@ -11,7 +11,7 @@ import qualified Data.Text as T
 text :: Text
 text = "hello"  -- Automatically Text.pack "hello"
 
-bytestring :: ByteString  
+bytestring :: ByteString
 bytestring = "hello"  -- Automatically ByteString.pack "hello"
 
 -- Works with any IsString instance
@@ -52,14 +52,14 @@ handleResult = \case
   Right val -> processValue val
 ```
 
-### MultiWayIf  
+### MultiWayIf
 ```haskell
 {-# LANGUAGE MultiWayIf #-}
 
 gradeToLetter :: Int -> Char
 gradeToLetter grade = if
   | grade >= 90 -> 'A'
-  | grade >= 80 -> 'B'  
+  | grade >= 80 -> 'B'
   | grade >= 70 -> 'C'
   | grade >= 60 -> 'D'
   | otherwise -> 'F'
@@ -79,13 +79,13 @@ applyToEach f (x, y) = (f x, f y)
 withResource :: (forall a. Resource -> IO a) -> IO a
 withResource action = bracket acquireResource releaseResource action
 
--- Church encoding  
+-- Church encoding
 type ChurchInt = forall a. (a -> a) -> a -> a
 
 churchZero :: ChurchInt
 churchZero = \f x -> x
 
-churchOne :: ChurchInt  
+churchOne :: ChurchInt
 churchOne = \f x -> f x
 ```
 
@@ -105,7 +105,7 @@ renderWidget (Widget w) = render w
 -- Existential with constraints
 data SomeStorable = forall a. Storable a => SomeStorable a
 
-sizeOfSomeStorable :: SomeStorable -> Int  
+sizeOfSomeStorable :: SomeStorable -> Int
 sizeOfSomeStorable (SomeStorable x) = sizeOf x
 ```
 
@@ -117,13 +117,13 @@ sizeOfSomeStorable (SomeStorable x) = sizeOf x
 {-# LANGUAGE FlexibleInstances #-}
 
 -- Allow complex constraints
-complexFunction :: (MonadReader Config m, MonadError AppError m, MonadIO m) 
+complexFunction :: (MonadReader Config m, MonadError AppError m, MonadIO m)
                 => UserId -> m User
 complexFunction userId = do
   config <- ask
   -- ... implementation
 
--- Allow overlapping instances (be careful!)  
+-- Allow overlapping instances (be careful!)
 instance Show (a -> b) where
   show _ = "<function>"
 
@@ -141,19 +141,19 @@ instance {-# OVERLAPPING #-} Show (Int -> Int) where
 pattern Empty :: [a]
 pattern Empty = []
 
-pattern NonEmpty :: a -> [a] -> [a]  
+pattern NonEmpty :: a -> [a] -> [a]
 pattern NonEmpty x xs = x:xs
 
 {-# COMPLETE Empty, NonEmpty #-}  -- Tell GHC patterns are exhaustive
 
 safeLast :: [a] -> Maybe a
 safeLast Empty = Nothing
-safeLast (NonEmpty x Empty) = Just x  
+safeLast (NonEmpty x Empty) = Just x
 safeLast (NonEmpty _ xs) = safeLast xs
 
 -- Unidirectional patterns for complex matching
 pattern AuthenticatedUser :: Text -> Request -> User
-pattern AuthenticatedUser username request <- 
+pattern AuthenticatedUser username request <-
   (lookupUser request -> Just (User username _ _))
 ```
 
@@ -164,7 +164,7 @@ pattern AuthenticatedUser username request <-
 {-# LANGUAGE DeriveGeneric #-}
 import GHC.Generics
 
-data User = User 
+data User = User
   { name :: Text
   , age :: Int
   } deriving (Generic)
@@ -189,7 +189,7 @@ data Tree a = Leaf a | Branch (Tree a) (Tree a)
 mapTree :: (a -> b) -> Tree a -> Tree b
 mapTree = fmap  -- Uses derived Functor
 
-sumTree :: Num a => Tree a -> a  
+sumTree :: Num a => Tree a -> a
 sumTree = sum   -- Uses derived Foldable
 ```
 
@@ -200,7 +200,7 @@ sumTree = sum   -- Uses derived Foldable
 class Serializable a where
   serialize :: a -> ByteString
   deserialize :: ByteString -> Either String a
-  
+
 -- Use default implementations
 data Point = Point Int Int
   deriving (Generic, Serializable)  -- Uses DeriveAnyClass
@@ -216,12 +216,12 @@ import Control.Lens
 data User = User
   { _userName :: Text
   , _userAge :: Int
-  , _userEmail :: Text  
+  , _userEmail :: Text
   } deriving (Show, Eq)
 
 makeLenses ''User  -- Generates lenses at compile time
 
--- Usage  
+-- Usage
 updateUserAge :: Int -> User -> User
 updateUserAge newAge = userAge .~ newAge
 ```
@@ -232,7 +232,7 @@ updateUserAge newAge = userAge .~ newAge
 ```haskell
 {-# LANGUAGE RecordWildCards #-}
 
-data User = User 
+data User = User
   { userName :: Text
   , userAge :: Int
   , userEmail :: Text
@@ -242,7 +242,7 @@ data User = User
 processUser :: User -> Text
 processUser User{..} = userName <> " (" <> show userAge <> ")"
 
--- In construction  
+-- In construction
 createUser :: Text -> Int -> Text -> User
 createUser userName userAge userEmail = User{..}
 ```
@@ -257,8 +257,8 @@ strictMap _ [] = []
 strictMap f (!x:xs) = f x : strictMap f xs
 
 -- Strict let bindings
-processData :: [Int] -> Int  
-processData xs = 
+processData :: [Int] -> Int
+processData xs =
   let !len = length xs    -- Evaluated immediately
       !sum' = sum xs
   in sum' `div` len
@@ -275,7 +275,7 @@ processData xs =
 
 -- Use with caution
 {-# LANGUAGE UndecidableInstances #-} -- Can cause infinite loops
-{-# LANGUAGE IncoherentInstances #-} -- Breaks type system guarantees  
+{-# LANGUAGE IncoherentInstances #-} -- Breaks type system guarantees
 {-# LANGUAGE OverlappingInstances #-} -- Use OVERLAPPING pragma instead
 ```
 

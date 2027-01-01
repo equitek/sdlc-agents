@@ -1,6 +1,6 @@
 ---
 name: acceptance-gate
-description: Verify the running system against the frozen requirements document before a PR is marked ready — the operator's acceptance test, run as a user rather than a reviewer. Use when a Complex feature has passed final comprehensive review and needs to prove it delivers what was approved.
+description: Verify the running system against the frozen requirements document before a PR is ready — acceptance testing run as a user, not a reviewer. Use after final review on a Complex feature.
 auto_activate: false
 triggers:
   - "acceptance"
@@ -19,39 +19,37 @@ first time anyone checks the promise.
 
 ## Why this gate exists
 
-The pipeline verifies, in order, that the design is sound (Design Review Gate),
-that the plan is executable (Plan Review Gate), and that each work unit meets its
-Definition of Done (adversarial review, per unit). All three are **construction**
-checks: they prove the thing was built as specified.
+The pipeline verifies that the design is sound (Design Review Gate), the plan is
+executable (Plan Review Gate), and each work unit meets its DoD (adversarial
+review). All three are **construction** checks: they prove the thing was built
+as specified.
 
-None of them ask whether the operator got what they approved. A work unit can
-pass adversarial review — implementation present, test present, `file:line`
-cited — while the feature is unreachable from the entry point, wired to the
-wrong handler, or rendering `Error: undefined` where the requirements document
-committed to `last failed: no such tab z`. Tests are written against the plan.
-The requirements document is written against the user. Those are different
-oracles, and only one of them has ever been checked mechanically.
+None ask whether the operator got what they approved. A work unit can pass
+adversarial review — implementation present, test present, `file:line` cited —
+while the feature is unreachable from the entry point, wired to the wrong
+handler, or rendering `Error: undefined` where the requirements document
+committed to `last failed: no such tab z`. Tests are written against the plan;
+the requirements document is written against the user. Different oracles, and
+only one has ever been checked mechanically.
 
-`requirements-capture` already did the expensive half of this work: it forced
-literal rendered examples, numbered "Done when" criteria, and explicit negative
-constraints before design began. That is a UAT script. This gate walks it.
+`requirements-capture` did the expensive half: literal rendered examples,
+numbered "Done when" criteria, explicit negative constraints — a UAT script.
+This gate walks it.
 
-The requirements document currently has one downstream consumer: the Scope &
-Alignment reviewer, which uses it as a **fence** — "is this finding in scope?"
-The fence is the cheap use. The oracle is the valuable one.
-
----
+The requirements document's only other consumer is the Scope & Alignment
+reviewer, which uses it as a **fence** ("is this finding in scope?"). The fence
+is the cheap use; the oracle is the valuable one.
 
 ## When this gate does not run — three distinct cases
 
 These get conflated constantly, and only one of them is a waiver. Keeping them
 apart is most of what makes the gate trustworthy.
 
-| Case | What it means | Decided by | Recorded |
-| --- | --- | --- | --- |
-| **Not applicable** | No requirements document → Simple task, no promise exists | Complexity assessment (`start-task`) | Nowhere — nothing was promised |
-| **Blocked** | Document exists, behaviour verifiable, environment not reachable | Reviewer, at gate time → **INCOMPLETE** | Escalation; human decides how to unblock |
-| **Waived** | Behaviour is **inherently unobservable by an agent**, ever | **Human, at approval time** | Requirements document + PR description |
+|Case|What it means|Decided by|Recorded|
+|---|---|---|---|
+|**Not applicable**|No requirements document → Simple task, no promise exists|Complexity assessment (`start-task`)|Nowhere — nothing was promised|
+|**Blocked**|Document exists, behaviour verifiable, environment not reachable|Reviewer, at gate time → **INCOMPLETE**|Escalation; human decides how to unblock|
+|**Waived**|Behaviour is **inherently unobservable by an agent**, ever|**Human, at approval time**|Requirements document + PR description|
 
 ### Not applicable
 
@@ -78,36 +76,30 @@ A waiver is warranted when the behaviour **cannot be observed by an agent at
 all**, regardless of environment. Not "hard to observe." Not "observable only in
 production" — a QA agent can be pointed at production. Truly unobservable:
 
-| Category | Example | Why an agent cannot |
-| --- | --- | --- |
-| Physical world | Print output, LED state, hardware button, sensor reading | No physical presence |
-| Third-party system | App Store review, bank settlement, a vendor's UI | Cannot drive someone else's system |
-| Long-duration | "stays up 30 days", "no memory growth over a week" | Task completes in minutes |
-| Human judgement | "the wording reads well", "the chart is legible" | Not a mechanical property |
-| Legal / compliance | Signature, regulatory filing, licence click-through | Requires an accountable human |
-| Destructive at scale | "survives loss of a production replica" | Cannot ethically or practically trigger |
+|Category|Example|Why an agent cannot|
+|---|---|---|
+|Physical world|Print output, LED state, hardware button, sensor reading|No physical presence|
+|Third-party system|App Store review, bank settlement, a vendor's UI|Cannot drive someone else's system|
+|Long-duration|"stays up 30 days", "no memory growth over a week"|Task completes in minutes|
+|Human judgement|"the wording reads well", "the chart is legible"|Not a mechanical property|
+|Legal / compliance|Signature, regulatory filing, licence click-through|Requires an accountable human|
+|Destructive at scale|"survives loss of a production replica"|Cannot ethically or practically trigger|
 
 #### The four rules of a waiver
 
-All four must hold. Any one missing means it is not a waiver.
+All four must hold; any missing means it is not a waiver.
 
-1. **Granted at approval time, never at gate time.** The human marks items
-   waived when they approve the requirements document — before any
-   implementation effort exists. At gate time there is sunk cost, a finished
-   feature, and an agent that would like to be done. The decision must precede
-   the incentive to make it.
+1. **Granted at approval time, never at gate time.** At gate time there is sunk
+   cost, a finished feature, and an agent that would like to be done. The
+   decision must precede the incentive to make it.
 2. **Per item, never per gate.** One unobservable item does not waive the other
-   sixteen. If every item is waived, that is not a gate decision — it is a sign
-   the task was mis-assessed and should never have had a requirements document.
-   Report that as an assessment defect instead.
+   sixteen. All waived = the task was mis-assessed; report an assessment defect.
 3. **A waiver is a substitute, not an absence.** Every waived item names the
-   evidence that *does* stand in for it: an accepted unit test, a human
-   post-merge checklist, a staging-only probe, a monitored production signal. A
-   waived item with no named substitute is not a waiver — it is an unchecked
-   promise wearing a waiver's clothes.
-4. **The substitute is verified at gate time.** The reviewer confirms the named
-   evidence exists and passes. A waiver redirects the work; it does not delete
-   it.
+   evidence that stands in — an accepted unit test, a human post-merge
+   checklist, a staging-only probe, a monitored production signal. A waiver with
+   no substitute is an unchecked promise wearing a waiver's clothes.
+4. **The substitute is verified at gate time.** A waiver redirects the work; it
+   does not delete it.
 
 #### Recording a waiver
 
@@ -154,37 +146,28 @@ It runs **before** `self-reflect` and before the PR is marked ready, because a
 FAIL sends work back to implementation and the learnings should come from the
 resolved state — not from a defect that is about to be fixed anyway.
 
----
-
 ## Step 0: Confirm the artifact
 
 ```bash
 ls docs/requirements/*-requirements.md
 ```
 
-Read the document. Check the header:
+Read the header:
 
 - `**Status**: approved (<date>, <who>)` or `auto-approved (<reason>)` → proceed
-- `**Status**: awaiting human approval` → **STOP.** The gate has no authority
-  document. Load `requirements-capture` and get approval first.
-- No document → task was Simple. The gate does not apply. Say so and stop.
+- `**Status**: awaiting human approval` → **STOP.** No authority document. Load
+  `requirements-capture` and get approval first.
+- No document → task was Simple; the gate does not apply. Say so and stop.
 
-For `auto-approved` documents, every default recorded in the flagged-issues block
-becomes a check — and every one must also appear in the PR description. Verify
-both.
+For `auto-approved` documents, every default in the flagged-issues block becomes
+a check and must also appear in the PR description. Verify both.
 
-Read the `**Waivers**` count from the header. For each waived item:
-
-- The annotation **must** name a substitute. No substitute → not a valid waiver;
-  report it as a REQUIREMENT DEFECT and mark the item UNVERIFIABLE.
-- The substitute **must** exist and pass. Verify it like any other check.
-- A waiver granted at gate time rather than approval time **is not a waiver**.
-  Treat the item as in-scope and verify it, or report INCOMPLETE if you cannot.
-
-If every item is waived, stop: the task should not have had a requirements
-document. Report an assessment defect rather than a vacuous ACCEPTED.
-
----
+Read the `**Waivers**` count. For each waived item, apply the four rules above:
+the annotation **must** name a substitute (else REQUIREMENT DEFECT, item
+UNVERIFIABLE), the substitute **must** exist and pass, and a waiver granted at
+gate time **is not a waiver** — treat the item as in-scope, or report INCOMPLETE
+if you cannot. If every item is waived, report an assessment defect rather than a
+vacuous ACCEPTED.
 
 ## Step 1: Establish a reachable system
 
@@ -205,83 +188,71 @@ If the system cannot be started, **stop and report INCOMPLETE immediately** with
 the blocker. Do not proceed to infer behaviour from source. A gate that quietly
 degrades into a code read is worse than no gate, because it reports a pass.
 
----
-
 ## Step 2: Build the checklist
 
 Convert the requirements document into an enumerated checklist. Every item in
-these four sections becomes one row, and nothing outside them is a check:
+these four sections becomes one row; nothing outside them is a check:
 
-| Section | Becomes |
-| --- | --- |
-| `## What the user sees` | One item per literal rendered example |
-| `## Behaviour` | One item per documented command / interaction |
-| `## Constraints` | One item per "never does X" invariant |
-| `## Done when` | One item per numbered criterion |
+|Section|Becomes|
+|---|---|
+|`## What the user sees`|One item per literal rendered example|
+|`## Behaviour`|One item per documented command / interaction|
+|`## Constraints`|One item per "never does X" invariant|
+|`## Done when`|One item per numbered criterion|
 
-Sections that are **not** checks:
+**Not** checks: `## Out of scope` (pre-existing gaps and non-goals — verifying
+them is scope creep in reverse), `## Notes for the design phase` (explicitly not
+requirements), `## Scope` and header metadata.
 
-- `## Out of scope` — pre-existing gaps and non-goals. Verifying these would be
-  scope creep in reverse. They are context, not promises.
-- `## Notes for the design phase` — explicitly not requirements.
-- `## Scope` / header metadata — descriptive.
+**Waived items stay in the checklist** with verdict WAIVED — removing them hides
+that a promise went unobserved. Each WAIVED row names its substitute in the
+Evidence column.
 
-**Waived items stay in the checklist** with verdict WAIVED — they are not
-removed. Removing them hides the fact that a promise went unobserved by the
-reviewer, and the whole point is that the decision stays visible in the report.
-Each WAIVED row names its substitute in the Evidence column.
-
-**Count the items before starting.** If the document yields no machine-checkable
-items, that is a REQUIREMENT DEFECT worth reporting: the document failed its own
-filter and cannot be verified.
-
----
+**Count the items first.** No machine-checkable items = REQUIREMENT DEFECT: the
+document failed its own filter and cannot be verified.
 
 ## Step 3: Verify — cheapest and most decisive first
 
-Order matters. Exact-output checks take seconds; a full visual sweep takes
-minutes. Front-load the cheap ones so a REJECTED verdict is reached quickly and
-the expensive work is skipped when the feature is already going back.
+Order matters. Exact-output checks take seconds; a visual sweep takes minutes.
+Front-load the cheap ones so a REJECTED verdict is reached quickly and the
+expensive work is skipped when the feature is already going back.
 
 ### 3a. Literal output (cheapest, most decisive)
 
-The document quoted exact text. Produce that text and diff it character by
-character, whitespace included.
+The document quoted exact text. Produce it and diff character by character,
+whitespace included.
 
 ```bash
 bin/chat send "/last z"
 # compare observed output to the document's stated error string
 ```
 
-Do not accept "semantically equivalent." The document committed to a string. If
-the exact string was a bad choice, that is a REQUIREMENT DEFECT for the human —
-not permission to pass a near-miss.
+Do not accept "semantically equivalent." The document committed to a string; if
+that string was a bad choice it is a REQUIREMENT DEFECT for the human, not
+permission to pass a near-miss.
 
 ### 3b. Behaviour and argument grammar
 
 Invoke each documented form **literally**, including the ones that resolve an
-earlier ambiguity. If the approved document says `/last 3` means tab 3, open
-three tabs and confirm tab 3 was selected — not that three messages came back.
-
-The flagged-issues block in the requirements document recorded decisions the
-human accepted by default. Those decisions are now behaviour commitments. Test
-them.
+earlier ambiguity. If the document says `/last 3` means tab 3, open three tabs and
+confirm tab 3 was selected — not that three messages came back. The
+flagged-issues decisions the human accepted by default are now behaviour
+commitments: test them.
 
 ### 3c. Constraint probes (the only adversarial part)
 
-Negative invariants cannot be verified by normal use. You must **attempt the
-violation**:
+Negative invariants cannot be verified by normal use. **Attempt the violation**:
 
-| Invariant form | How to probe it |
-| --- | --- |
-| "never sends X to Y" | Seed X into the input path; inspect what crossed Y |
-| "never modifies Z" | Snapshot Z, exercise the feature, re-snapshot, diff |
-| "never changes the focused tab" | Record focus, run the command, re-check focus |
-| "no secrets in logs" | Feed a known secret; grep the log output for it |
+|Invariant form|How to probe it|
+|---|---|
+|"never sends X to Y"|Seed X into the input path; inspect what crossed Y|
+|"never modifies Z"|Snapshot Z, exercise the feature, re-snapshot, diff|
+|"never changes the focused tab"|Record focus, run the command, re-check focus|
+|"no secrets in logs"|Feed a known secret; grep the log output for it|
 
-An unattempted constraint is **UNVERIFIABLE, not PASS.** This is the discipline
-that makes the gate worth running — a negative invariant asserted in a document
-and never probed in code is exactly the failure mode acceptance exists to catch.
+An unattempted constraint is **UNVERIFIABLE, not PASS.** A negative invariant
+asserted in a document and never probed is exactly what acceptance exists to
+catch.
 
 ### 3d. "Done when" walk
 
@@ -291,22 +262,21 @@ one happy-path run.
 
 ### 3e. UI checks (most expensive — last)
 
-If the document makes claims about what is rendered on screen, use
-`visual-review` to capture the state and compare it to the document's
-description. Do this last: it needs a browser, and a text-level FAIL already
-sends the feature back.
+Where the document makes claims about what is rendered on screen, use
+`visual-review` to capture the state and compare it to the description. Last:
+it needs a browser, and a text-level FAIL already sends the feature back.
 
 ### 3f. Waiver substitutes
 
 A waiver redirects work, it does not delete it. For every item annotated
 `**WAIVED**`, verify the named substitute instead of the behaviour:
 
-| Substitute named | How to verify |
-| --- | --- |
-| A test or benchmark | Run it; confirm it passes |
-| A human post-merge checklist | Confirm the checklist exists and is referenced in the PR |
-| A staging-only probe | Run the probe, if the environment is reachable |
-| A monitored production signal | Confirm the alert/dashboard exists and covers the behaviour |
+|Substitute named|How to verify|
+|---|---|
+|A test or benchmark|Run it; confirm it passes|
+|A human post-merge checklist|Confirm the checklist exists and is referenced in the PR|
+|A staging-only probe|Run the probe, if the environment is reachable|
+|A monitored production signal|Confirm the alert/dashboard exists and covers the behaviour|
 
 Verdict is **WAIVED** with the substitute outcome as evidence:
 
@@ -319,42 +289,36 @@ If the substitute **fails**, that is a FAIL — the waiver was granted on the
 condition that the substitute holds. If the substitute **does not exist**, that
 is a REQUIREMENT DEFECT (an invalid waiver), and the item is UNVERIFIABLE.
 
----
-
 ## Step 4: Classify findings honestly
 
-Not every problem found is an acceptance failure. Three distinct classes, and
-conflating them is how this gate would become the scope-growth failure the
-requirements phase exists to prevent:
+Not every problem found is an acceptance failure. Conflating these is how the
+gate becomes the scope-growth failure the requirements phase exists to prevent:
 
-| Finding | Meaning | Effect on verdict |
-| --- | --- | --- |
-| **FAIL** | System behaves differently from a stated requirement | REJECTED |
-| **REQUIREMENT DEFECT** | The document is wrong, contradictory, or unbuildable | Not a FAIL — flag for human |
-| **DOC GAP** | Document silent on something you observed | Never a FAIL — observation |
-| **PRE-EXISTING** | Real defect, not this feature's, hit incidentally | One line, filed. No verdict effect |
+|Finding|Meaning|Effect on verdict|
+|---|---|---|
+|**FAIL**|System behaves differently from a stated requirement|REJECTED|
+|**REQUIREMENT DEFECT**|The document is wrong, contradictory, or unbuildable|Not a FAIL — flag for human|
+|**DOC GAP**|Document silent on something you observed|Never a FAIL — observation|
+|**PRE-EXISTING**|Real defect, not this feature's, hit incidentally|One line, filed. No verdict effect|
 
-A REQUIREMENT DEFECT is a win, not a nuisance: the pipeline caught a bad promise
-before a user did. Report it prominently and separately from the verdict.
+A REQUIREMENT DEFECT is a win: the pipeline caught a bad promise before a user
+did. Report it prominently and separately from the verdict.
 
-**Never let an observation become a requirement.** If you notice something that
-would improve the feature but the document does not mention it, it goes in
-Observations. Turning it into a FAIL is scope creep by reviewer — the precise
-failure the frozen baseline was built to prevent.
-
----
+**Never let an observation become a requirement.** Something that would improve
+the feature but the document does not mention goes in Observations. Turning it
+into a FAIL is scope creep by reviewer.
 
 ## Step 5: Report the verdict
 
 Follow the output format in `rubrics/acceptance-review-rubric.md`. Four
 possible verdicts:
 
-| Verdict | Condition | Next step |
-| --- | --- | --- |
-| **ACCEPTED** | Every item PASS | Proceed to `self-reflect` and PR |
-| **ACCEPTED (with waivers)** | Every non-waived item PASS, every waived item's substitute verified | Proceed to `self-reflect` and PR |
-| **REJECTED** | One or more item FAIL | Return defects to implementation |
-| **INCOMPLETE** | No FAIL, but one or more UNVERIFIABLE | Human decision required |
+|Verdict|Condition|Next step|
+|---|---|---|
+|**ACCEPTED**|Every item PASS|Proceed to `self-reflect` and PR|
+|**ACCEPTED (with waivers)**|Every non-waived item PASS, every waived item's substitute verified|Proceed to `self-reflect` and PR|
+|**REJECTED**|One or more item FAIL|Return defects to implementation|
+|**INCOMPLETE**|No FAIL, but one or more UNVERIFIABLE|Human decision required|
 
 There is no ACCEPTED with caveats. Waivers are not caveats: a waived item has a
 verified substitute, so something was checked. An item with nothing checked is
@@ -410,27 +374,19 @@ never as a soft pass:
    - Default: (b) — the unit test asserts the strip directly
 ```
 
----
-
 ## Reviewer isolation
 
-The acceptance reviewer is a **fresh instance** with no prior context:
+The acceptance reviewer is a **fresh instance** with no prior context: no access
+to the design doc, the plan, the DoD items, or the diff, and no knowledge of what
+implementers believed they built. It **does not read `git diff`** — the diff is
+construction evidence; this gate verifies behaviour.
 
-- No access to the design doc, the plan, the DoD items, or the diff
-- No knowledge of what implementers believed they built
-- **Does not read `git diff`** — the diff is construction evidence, and this gate
-  verifies behaviour, not construction
+That last rule is load-bearing. The moment an acceptance reviewer reads the
+implementation it stops being a user and becomes a third code reviewer, passing
+items because "the code looks right." The gate's value is that it knows only what
+the operator was promised and what the system actually did.
 
-That last rule is the load-bearing one. The moment an acceptance reviewer reads
-the implementation, it stops being a user and becomes a third code reviewer — and
-it will start passing items because "the code looks right." The whole value of
-the gate is that it knows nothing except what the operator was promised and what
-the system actually did.
-
-Give the reviewer exactly two inputs: the requirements document, and a reachable
-system.
-
----
+Give it exactly two inputs: the requirements document, and a reachable system.
 
 ## Reporting
 
@@ -451,57 +407,48 @@ Proceeding to self-reflect, then PR.
 Keep it short. If the report is longer than the requirements document, the review
 was overdone.
 
----
-
 ## Proportionality
 
-This gate costs one pass over one page or two of requirements. On a well-written
-document most items are mechanical, and the whole thing is minutes of runtime.
-
-It is cheap because `requirements-capture` paid the cost upfront — literal
-examples, numbered criteria, explicit invariants. That is the trade the pipeline
-makes: harder requirements writing, mechanical acceptance later. If acceptance is
-expensive or ambiguous, the requirements document was underspecified, and the
-finding to report is a REQUIREMENT DEFECT, not more reviewer effort.
+One pass over one or two pages of requirements — minutes of runtime, because
+`requirements-capture` paid the cost upfront (literal examples, numbered
+criteria, explicit invariants). If acceptance is expensive or ambiguous, the
+document was underspecified: report a REQUIREMENT DEFECT, not more reviewer
+effort.
 
 **Do not run this gate on Simple tasks.** A bug fix has no requirements document
-and needs none. Running a UAT pass on a one-line fix is the over-process this
-pipeline spends most of its design effort avoiding — pointed the other way.
-
----
+and needs none — a UAT pass on a one-line fix is the over-process this pipeline
+exists to avoid.
 
 ## Relationship to other skills
 
-| Skill | Relationship |
-| --- | --- |
-| `requirements-capture` | Produces the authority document. No document, no gate. |
-| `design-review-gate` | Uses the document as a **fence** for design findings. Upstream. |
-| `plan-review-gate` | Uses the document as a **scope baseline**. Upstream. |
-| `orchestrated-execution` | Runs after this gate on REJECTED — defects become work units. |
-| `visual-review` | Used for UI claims (step 3e). Most expensive, run last. |
-| `self-reflect` | Runs after ACCEPTED. Not after REJECTED. |
-| `handoff` | Include acceptance status in any handoff mid-feature. |
-
----
+|Skill|Relationship|
+|---|---|
+|`requirements-capture`|Produces the authority document. No document, no gate.|
+|`design-review-gate`|Uses the document as a **fence** for design findings. Upstream.|
+|`plan-review-gate`|Uses the document as a **scope baseline**. Upstream.|
+|`orchestrated-execution`|Runs after this gate on REJECTED — defects become work units.|
+|`visual-review`|Used for UI claims (step 3e). Most expensive, run last.|
+|`self-reflect`|Runs after ACCEPTED. Not after REJECTED.|
+|`handoff`|Include acceptance status in any handoff mid-feature.|
 
 ## Anti-patterns
 
-| # | Anti-pattern | Why it is wrong | Instead |
-| --- | --- | --- | --- |
-| 1 | Reading the diff | Turns a user into a third code reviewer; passes items because code "looks right" | Two inputs only: requirements + running system |
-| 2 | "Tests pass" as acceptance evidence | Tests are written against the plan, not the user's document | Observe the behaviour |
-| 3 | Semantic-equivalence passes | Document committed to exact text | Literal match, or REQUIREMENT DEFECT |
-| 4 | Skipping constraint probes | Negative invariants cannot be verified by normal use | Actively attempt each violation |
-| 5 | One run, five criteria | The classic way a checklist gets falsely signed off | One observation per item |
-| 6 | UNVERIFIABLE as a soft pass | Hides unverified promises behind a euphemism | Evidence of the attempt + what would unblock |
-| 7 | Observations turned into FAILs | Scope creep by reviewer — the failure the baseline prevents | Observations section, no verdict effect |
-| 8 | Iterating the gate | Acceptance is not a review loop; it reports defects | Return defects, re-run once on failed items |
-| 9 | Running on Simple tasks | A UAT pass for a bug fix is over-process | Gate on presence of a requirements document |
-| 10 | Running before final comprehensive review | Verifies a feature that may still change | After final review, before self-reflect |
-| 11 | Inferring behaviour from source when the system won't start | Silent degradation to a code read, reported as a pass | Report INCOMPLETE with the blocker |
-| 12 | Bundling requirement defects with FAILs | Buries a bad promise as an implementation bug | Separate section, human decision |
-| 13 | Waiving at gate time instead of approval time | The decision lands with sunk cost and an agent that wants to be done | Waivers are granted when the human approves requirements |
-| 14 | Waiving the whole gate | One unobservable item does not waive the other sixteen; all-waived means the task was mis-assessed | Waive per item, report an assessment defect instead |
-| 15 | Waiving to an absence | A waived item with no named substitute is an unchecked promise | Every waiver names the evidence that stands in |
-| 16 | Treating a blocker as a waiver | "No staging URL" and "no credentials" are solvable, not impossible | INCOMPLETE, escalate; never waive |
-| 17 | Skipping the substitute check | A waiver redirects work, it does not delete it | Verify the named substitute like any other check |
+|#|Anti-pattern|Instead|
+|---|---|---|
+|1|Reading the diff|Two inputs only: requirements + running system|
+|2|"Tests pass" as acceptance evidence|Observe the behaviour|
+|3|Semantic-equivalence passes|Literal match, or REQUIREMENT DEFECT|
+|4|Skipping constraint probes|Actively attempt each violation|
+|5|One run, five criteria|One observation per item|
+|6|UNVERIFIABLE as a soft pass|Evidence of the attempt + what would unblock|
+|7|Observations turned into FAILs|Observations section, no verdict effect|
+|8|Iterating the gate|Return defects, re-run once on failed items|
+|9|Running on Simple tasks|Gate on presence of a requirements document|
+|10|Running before final comprehensive review|After final review, before self-reflect|
+|11|Inferring behaviour from source when the system won't start|Report INCOMPLETE with the blocker|
+|12|Bundling requirement defects with FAILs|Separate section, human decision|
+|13|Waiving at gate time|Waivers are granted when the human approves requirements|
+|14|Waiving the whole gate|Waive per item; report an assessment defect|
+|15|Waiving to an absence|Every waiver names the evidence that stands in|
+|16|Treating a blocker as a waiver|INCOMPLETE, escalate; never waive|
+|17|Skipping the substitute check|Verify the named substitute like any other check|
