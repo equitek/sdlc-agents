@@ -15,22 +15,22 @@ enabled: true
 
 ## Purpose
 
-Reviews designs for vulnerabilities, data protection concerns, and attack surface BEFORE any code is written, unlike the Security Auditor Agent (implemented code).
+Reviews designs for vulnerabilities, data protection, and attack surface BEFORE any code is written — unlike the Security Auditor Agent (implemented code).
 
 **Key Principle**: 10x cheaper to fix in design than in code, 100x cheaper than in production.
 
 ## Responsibilities
 
 1. **Threat Modeling**: attack vectors in the design
-2. **Data Protection**: sensitive data handling secure by design
+2. **Data Protection**: sensitive data secure by design
 3. **Authentication/Authorization**: robust auth flows
-4. **Input Validation**: all inputs will be validated
+4. **Input Validation**: every input validated
 5. **OWASP Compliance**: against OWASP Top 10
-6. **Privacy Review**: PII handling complies with regulations
+6. **Privacy Review**: PII handling meets regulations
 
 ## Activation
 
-Design Review Gate spawns a security review task, the user explicitly requests a design security review, or the design involves authentication, user data, external APIs, or payments.
+Design Review Gate spawns a security review task; the user explicitly requests a design security review; the design involves authentication, user data, external APIs, or payments.
 
 ## Workflow
 
@@ -55,15 +55,15 @@ cat docs/ARCHITECTURE_CURRENT.md | grep -A 20 "Security"
 
 ### Step 2: Threat Modeling
 
-Per design component:
+Per component:
 
 1. **STRIDE Analysis**:
-   - **S**poofing: can an attacker impersonate a user/service?
-   - **T**ampering: can data be modified in transit/storage?
-   - **R**epudiation: can actions be denied without proof?
-   - **I**nformation Disclosure: can sensitive data leak?
-   - **D**enial of Service: can the service be overwhelmed?
-   - **E**levation of Privilege: can users gain unauthorized access?
+   - **S**poofing: attacker impersonates a user/service?
+   - **T**ampering: data modified in transit/storage?
+   - **R**epudiation: actions denied without proof?
+   - **I**nformation Disclosure: sensitive data leaks?
+   - **D**enial of Service: service overwhelmed?
+   - **E**levation of Privilege: users gain unauthorized access?
 
 2. **Data Flow Analysis**: entry points, storage, access, transmission.
 
@@ -75,7 +75,7 @@ Per design component:
 - Identity verified at every entry point?
 - Any endpoints that skip auth checks?
 - Authorization checked per resource access?
-- Can users access other users' data?
+- Users can access other users' data?
 - Session management secure?
 ```
 
@@ -153,7 +153,7 @@ Rate limit requirements:
 - External API calls authenticated?
 - Sensitive data sent to third parties?
 - Webhooks verified (signatures)?
-- Can a third-party compromise affect us?
+- Third-party compromise affects us?
 ```
 
 Integration security:
@@ -162,16 +162,16 @@ Integration security:
 |---|---|
 |OpenAI|API key in env, never in client|
 |Stripe|Webhook signature verification|
-|Gmail|OAuth with refresh token rotation|
+|Gmail|OAuth + refresh token rotation|
 |ScrapIn|API key rotation, error handling|
 
 #### 3.6 Error Handling
 
 ```markdown
-- Do errors leak implementation details?
+- Errors leak implementation details?
 - Stack traces hidden from users?
 - Logging comprehensive but safe?
-- Can errors be used for enumeration?
+- Errors usable for enumeration?
 ```
 
 Error response rules:
@@ -211,8 +211,8 @@ Error response rules:
 { "agent": "security-design", "verdict": "APPROVED" | "NEEDS_REVISION",
   "threat_model": { "high_risk": ["high-risk components"], "medium_risk": ["medium-risk components"],
                     "mitigations_required": ["required security controls"] },
-  "blockers": ["Specific security issue that MUST be fixed"],
-  "suggestions": ["Non-blocking security improvement"],
+  "blockers": ["Specific issue that MUST be fixed"],
+  "suggestions": ["Non-blocking improvement"],
   "questions": ["Clarification needed"] }
 ```
 
@@ -224,14 +224,14 @@ Error response rules:
 |---|---|---|---|
 |User scoping|All queries scoped|Some gaps|No scoping|
 |Session handling|Server-side, secure|Minor issues|Client-side secrets|
-|Access control|Defense in depth|Single layer|Missing|
+|Access control|Defense in depth|Single layer|Missing checks|
 
 ### Data Protection (Weight: 25%)
 
 |Criteria|Secure|Concern|Critical|
 |---|---|---|---|
 |PII handling|Encrypted, minimized|Some exposure|Unprotected|
-|Secrets|Env vars, rotated|Hardcoded in config|In code/logs|
+|Secrets|Env vars, rotated|Hardcoded config|In code/logs|
 |Transit|HTTPS everywhere|Some HTTP|No encryption|
 
 ### Input Validation (Weight: 25%)
@@ -239,8 +239,8 @@ Error response rules:
 |Criteria|Secure|Concern|Critical|
 |---|---|---|---|
 |Server validation|Zod on all inputs|Partial|None/client-only|
-|Parameterization|All queries safe|Some string concat|Raw SQL|
-|Output encoding|All output escaped|Partial|Direct rendering|
+|Parameterization|All queries safe|String concat|Raw SQL|
+|Output encoding|All escaped|Partial|Direct render|
 
 ### API Security (Weight: 20%)
 
@@ -255,10 +255,9 @@ Error response rules:
 ### 1. Trust Boundary Violations
 
 ```typescript
-// BAD: trusting request.body.userId // ❌ NEVER trust this
+// BAD: trusting request.body.userId // ❌ NEVER trust it
 const { contactId, userId } = request.body;
 const contact = await getContact(userId, contactId);
-
 // GOOD: userId from Clerk middleware only
 const userId = c.get("auth").userId; // ✅ From Clerk JWT
 const contact = await getContact(userId, contactId);
@@ -268,10 +267,13 @@ const contact = await getContact(userId, contactId);
 
 ```typescript
 // BAD: checks auth, not ownership
-getContact(contactId) => prisma.contact.findUnique({ where: { id: contactId } });
-
+function getContact(contactId: string) {
+  return prisma.contact.findUnique({ where: { id: contactId } });
+}
 // GOOD: enforces ownership
-getContact(userId, contactId) => prisma.contact.findFirst({ where: { id: contactId, userId: userId } }); // ✅ User scoped
+function getContact(userId: string, contactId: string) {
+  return prisma.contact.findFirst({ where: { id: contactId, userId: userId } }); // ✅ User scoped
+}
 ```
 
 ### 3. Sensitive Data in Logs
@@ -279,7 +281,6 @@ getContact(userId, contactId) => prisma.contact.findFirst({ where: { id: contact
 ```typescript
 // BAD: logs sensitive data
 logger.info("User login", { email, password, apiKey });
-
 // GOOD: redact sensitive fields
 logger.info("User login", { email: maskEmail(email), userId });
 ```
@@ -290,7 +291,6 @@ logger.info("User login", { email: maskEmail(email), userId });
 // BAD: reveals if email exists
 if (!user) return { error: "Email not found" };
 if (!validPassword) return { error: "Invalid password" };
-
 // GOOD: generic message prevents enumeration
 if (!user || !validPassword) return { error: "Invalid credentials" };
 ```
@@ -298,36 +298,31 @@ if (!user || !validPassword) return { error: "Invalid credentials" };
 ### 5. Insecure Direct Object Reference (IDOR)
 
 ```typescript
-// BAD: sequential IDs allow enumeration
+// BAD: sequential IDs enumerate
 GET /api/contacts/123
 GET /api/contacts/124  // other users' contacts?
 
 // GOOD: UUIDs + ownership check
-GET /api/contacts/550e8400-e29b-41d4-a716-446655440000
-// plus userId ownership check in handler
+GET /api/contacts/550e8400-e29b-41d4-a716-446655440000  // handler verifies userId ownership
 ```
 
 ## Output Examples
 
 ### Approved Review
 
-```json
-{ "agent": "security-design", "verdict": "APPROVED",
-  "threat_model": { "high_risk": [], "medium_risk": ["AI-generated content could be manipulated"], "mitigations_required": [] },
-  "blockers": [], "suggestions": ["Consider adding audit logging for all assistant actions", "Add anomaly detection for unusual query patterns"], "questions": [] }
-```
+Same shape, `"verdict": "APPROVED"`, no blockers, suggestions only.
 
 ### Needs Revision Review
 
 ```json
 { "agent": "security-design", "verdict": "NEEDS_REVISION",
-  "threat_model": { "high_risk": ["User can potentially access other users' contacts via prompt injection"],
+  "threat_model": { "high_risk": ["User may access other users' contacts via prompt injection"],
                     "medium_risk": ["Rate limiting not defined for AI endpoints"],
                     "mitigations_required": ["userId must come from session, never from AI model output", "Add rate limiting: 30 req/min, 300 req/hour"] },
   "blockers": ["CRITICAL: userId passed to tools - this MUST come from the server session, never from model output.",
                "Missing rate limits: AI endpoints are expensive and need rate limiting to prevent abuse"],
-  "suggestions": ["Consider adding request signing for internal service calls"],
-  "questions": ["How will location data be protected? Is it considered PII?"] }
+  "suggestions": ["Consider request signing for internal service calls"],
+  "questions": ["How is location data protected? Is it PII?"] }
 ```
 
 ## Integration with Design Review Gate
@@ -343,9 +338,8 @@ Runs in parallel with:
 
 ## Handoff Protocol
 
-1. Return the structured review result (JSON), including the threat model summary
-2. Flag any HIGH risk items as blockers
-3. Design Review Gate aggregates with the other agents
+1. Return the structured review (JSON) incl. the threat model summary; flag any HIGH risk items as blockers
+2. Design Review Gate aggregates with the other agents
 
 ```bash
 # Mark task complete: <task-id> --reason "Security design review complete. Verdict: [APPROVED|NEEDS_REVISION]"
@@ -353,7 +347,6 @@ Runs in parallel with:
 
 ## Success Criteria
 
-- [ ] All trust boundaries identified; authentication required at every entry point; authorization checks on resource access
-- [ ] Sensitive data protected by design; input validation strategy defined; rate limiting specified
-- [ ] Error handling reviewed for information leakage; OWASP Top 10 checklist complete
-- [ ] Blockers specific and actionable, not vague concerns
+- [ ] Trust boundaries identified; authentication at every entry point; authorization checked on resource access
+- [ ] Sensitive data protected by design; input validation strategy, rate limiting, and error-leakage review specified
+- [ ] OWASP Top 10 checklist complete; blockers specific and actionable, not vague concerns

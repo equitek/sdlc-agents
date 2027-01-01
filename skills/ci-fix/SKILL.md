@@ -12,11 +12,10 @@ hit output truncation limits).
 
 ## The Problem
 
-`gh run view --log-failed` produces the full text of all failed steps. A
-typical CI log can be 100K+ characters — mostly dependency installation and
-build output. Loading this directly into the context window wastes tokens and
-often hits the 50KB tool output truncation limit, leaving the agent with an
-incomplete picture.
+`gh run view --log-failed` prints the full text of all failed steps. A typical CI
+log is 100K+ characters, mostly dependency installation and build output. Loading
+it directly wastes tokens and often hits the 50KB tool-output truncation limit,
+leaving an incomplete picture.
 
 ## The Solution: Download → Decompose → Surface
 
@@ -31,9 +30,9 @@ Find the failed run (conclusion: "failure"). Note the `databaseId`.
 
 ### Step 2: Download the full log to a file
 
-**Critical**: Use `SHELL_EXEC` with a redirect to a file, NOT `BIN_EXEC` directly.
-`BIN_EXEC` output is bounded and will truncate at ~50KB. `SHELL_EXEC` with a
-redirect captures the full log to disk without loading it into the context.
+**Critical**: use `SHELL_EXEC` with a redirect to a file, NOT `BIN_EXEC` directly.
+`BIN_EXEC` output is bounded and truncates at ~50KB; `SHELL_EXEC` with a redirect
+captures the full log to disk without loading it into the context.
 
 ```bash
 # Download failed-step logs to a file
@@ -46,12 +45,11 @@ gh run view <run-id> --log > /tmp/ci-full-log.txt 2>&1
 wc -l /tmp/ci-failed-log.txt
 ```
 
-**Note**: `gh` via `SHELL_EXEC` does NOT get credential injection. If you get
-an auth error, use `BIN_EXEC` with `binary="gh"` to first verify the run ID is
-valid, then use `SHELL_EXEC` for the redirect (the log download endpoint uses
-the `GITHUB_TOKEN` from the environment, which may work even without vault
-injection depending on the repo's visibility). If `SHELL_EXEC` fails with auth
-errors, fall back to the API approach:
+**Note**: `gh` via `SHELL_EXEC` gets NO credential injection. On an auth error, use
+`BIN_EXEC` with `binary="gh"` to verify the run ID, then `SHELL_EXEC` for the
+redirect (the log download endpoint reads `GITHUB_TOKEN` from the environment,
+which may work without vault injection depending on repo visibility). If
+`SHELL_EXEC` still fails:
 
 ```bash
 # Alternative: download logs zip via the API (needs BIN_EXEC for auth)
@@ -60,25 +58,25 @@ errors, fall back to the API approach:
 
 ### Step 3: Decompose the log into sections
 
-GitHub Actions logs have a well-defined structure. Parse the downloaded file
-into sections using these markers:
+GitHub Actions logs have a well-defined structure. Parse the file into sections
+using these markers:
 
 |Section|Start marker|End marker|Priority|
-|---------|-------------|-----------|----------|
+|---|---|---|---|
 |**Job setup**|`Current runner version:`|`##[group]Run actions/checkout`|Skip|
-|**Dependency install**|`##[group]Run` (install step)|`##[endgroup]` (next)|Low — check for install errors|
-|**Build**|`##[group]Run` (build step)|`##[endgroup]` (next)|**High** — build failures here|
-|**Test execution**|`##[group]Run` (test step)|End of step|**Highest** — failures are here|
+|**Dependency install**|`##[group]Run` (install)|`##[endgroup]` (next)|Low — check for install errors|
+|**Build**|`##[group]Run` (build)|`##[endgroup]` (next)|**High**|
+|**Test execution**|`##[group]Run` (test)|End of step|**Highest**|
 |**Test failures**|`FAIL` / `Failures:` / `Error:`|Next summary marker|**Highest** — this is what you need|
-|**Coverage**|`##[group]Run` (coverage step)|End of step|Skip|
+|**Coverage**|`##[group]Run` (coverage)|End of step|Skip|
 
-Adapt the markers to the actual workflow in `.github/workflows/`. The section
-order is stable: setup → install → build → test → coverage/upload.
+Adapt the markers to the workflow in `.github/workflows/`. The order is stable:
+setup → install → build → test → coverage/upload.
 
 ### Step 4: Extract the relevant section(s)
 
-Use `grep`, `sed`, or `awk` to extract only the section you need. Always start
-with the **failures** section:
+Use `grep`, `sed`, or `awk` to extract only what you need. Always start with
+**failures**:
 
 ```bash
 # Extract test failures and error context (highest priority)
@@ -115,8 +113,7 @@ Once you have the relevant failure output in context:
 
 ## Which job failed?
 
-If the CI matrix has multiple entries (e.g. linux / darwin / windows), the log
-prefix tells you which job each line belongs to:
+A CI matrix (linux / darwin / windows) prefixes each log line with its job:
 
 ```
 Build & Test (macos-latest)\tUNKNOWN STEP\t<timestamp> <log line>
@@ -133,19 +130,19 @@ grep "^Build & Test (ubuntu-latest)" /tmp/ci-failed-log.txt > /tmp/ci-linux.txt
 ## Common Failure Patterns
 
 ### Build failures
-- **Compilation error**: the compiler named a file and a line. Fix the code.
-- **Missing dependency**: a package isn't installed or is declared incorrectly. Check the project's manifest and lockfile.
-- **Bundler/packaging failure**: read the packaging step's output — a packaging failure is rarely a code bug.
+- **Compilation error**: the compiler named a file and line. Fix the code.
+- **Missing dependency**: not installed or declared incorrectly. Check the manifest and lockfile.
+- **Bundler/packaging failure**: read the packaging step — rarely a code bug.
 
 ### Test failures
-- **Assertion failure**: A test assertion failed. Read the failure message, fix the code or test.
-- **Test hang/timeout**: Look for the last test started before the timeout.
-- **Flaky test**: Test passes locally but fails in CI. Look for timing-dependent or port-dependent tests.
+- **Assertion failure**: read the message, fix the code or test.
+- **Test hang/timeout**: look for the last test started before the timeout.
+- **Flaky test**: passes locally, fails in CI. Look for timing- or port-dependent tests.
 
 ### Install/cache failures
-- **Lockfile mismatch**: the manifest and lockfile disagree. Run the install command locally to refresh the lockfile.
-- **Registry/auth failure**: check the token or registry configuration in the workflow.
-- **Cache miss (build cache)**: many "building" lines where you expected "copying path". The cache needs warming — run on main to push paths.
+- **Lockfile mismatch**: manifest and lockfile disagree. Run the install command locally to refresh.
+- **Registry/auth failure**: check the token or registry config in the workflow.
+- **Cache miss**: many "building" lines where you expected "copying path". Warm the cache by running on main.
 
 ## Decision Tree
 
