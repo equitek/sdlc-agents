@@ -126,7 +126,7 @@ Adapters (*-adapter.ts)
 
 ## Overview
 
-<what will be built>
+<what will be built, 1-2 sentences>
 
 ## Requirements Summary
 
